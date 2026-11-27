@@ -1,0 +1,60 @@
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Random \texttt{tree} LCNs, large scale: errors against the certified CJT (SCIP) endpoints, per size ($10$ instances each). MAE and SD are over atoms; max is the largest error of either endpoint; out/in are the fractions of atoms whose interval contains / is contained in the reference interval (tolerance $10^{-4}$); solved counts give timeouts (t) and memory-outs (m); time is the median total time in seconds over the solved instances. Exact inference over the $2^n$ joint is run only for $n \le 15$; its \emph{solved} instances may hold uncertified (dual) endpoints, hence its large errors.}
+\label{tab:full-tree-large}
+\begin{tabular}{rlrrrrrrrlr}
+\toprule
+$n$ & Method & MAE$_l$ & SD$_l$ & MAE$_u$ & SD$_u$ & max & out & in & solved & time \\
+\midrule
+10 & CJT (SCIP), reference & \multicolumn{7}{l}{certified endpoints 200/200, instances 10/10} & 10/10 & 0.88 \\
+ & Exact (SCIP) & .0677 & .1600 & .1093 & .1930 & .9166 & 1.000 & 0.222 & 9/10 (1t) & 3180 \\
+ & ARIEL & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 12.6 \\
+ & CJT (ipopt) & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 2.17 \\
+ & CVE & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 0.75 \\
+ & CVE$_\varepsilon$ ($\varepsilon{=}0.01$) & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 0.80 \\
+ & IVBP & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 0.20 \\
+ & CDVE & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 0.28 \\
+\midrule
+20 & CJT (SCIP), reference & \multicolumn{7}{l}{certified endpoints 400/400, instances 10/10} & 10/10 & 1.72 \\
+ & ARIEL & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 32.1 \\
+ & CJT (ipopt) & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 5.67 \\
+ & CVE & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 0.85 \\
+ & CVE$_\varepsilon$ ($\varepsilon{=}0.01$) & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 0.94 \\
+ & IVBP & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 0.40 \\
+ & CDVE & 0 & 0 & 0 & .0001 & .0016 & 0.995 & 1.000 & 10/10 & 0.66 \\
+\midrule
+30 & CJT (SCIP), reference & \multicolumn{7}{l}{certified endpoints 600/600, instances 10/10} & 10/10 & 2.80 \\
+ & ARIEL & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 53.1 \\
+ & CJT (ipopt) & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 8.87 \\
+ & CVE & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 1.15 \\
+ & CVE$_\varepsilon$ ($\varepsilon{=}0.01$) & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 1.22 \\
+ & IVBP & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 0.59 \\
+ & CDVE & 0 & 0 & 0 & 0 & .0002 & 0.997 & 1.000 & 10/10 & 1.11 \\
+\midrule
+40 & CJT (SCIP), reference & \multicolumn{7}{l}{certified endpoints 800/800, instances 10/10} & 10/10 & 3.83 \\
+ & ARIEL & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 71.1 \\
+ & CJT (ipopt) & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 15.0 \\
+ & CVE & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 1.66 \\
+ & CVE$_\varepsilon$ ($\varepsilon{=}0.01$) & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 1.78 \\
+ & IVBP & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 0.79 \\
+ & CDVE & .0001 & .0010 & 0 & .0007 & .0183 & 0.983 & 1.000 & 10/10 & 1.61 \\
+\midrule
+50 & CJT (SCIP), reference & \multicolumn{7}{l}{certified endpoints 1000/1000, instances 10/10} & 10/10 & 5.10 \\
+ & ARIEL & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 88.9 \\
+ & CJT (ipopt) & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 19.5 \\
+ & CVE & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 2.23 \\
+ & CVE$_\varepsilon$ ($\varepsilon{=}0.01$) & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 2.46 \\
+ & IVBP & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 1.03 \\
+ & CDVE & .0002 & .0040 & .0001 & .0016 & .0848 & 0.986 & 1.000 & 10/10 & 2.19 \\
+\midrule
+100 & CJT (SCIP), reference & \multicolumn{7}{l}{certified endpoints 2000/2000, instances 10/10} & 10/10 & 10.7 \\
+ & ARIEL & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 134 \\
+ & CJT (ipopt) & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 52.0 \\
+ & CVE & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 6.84 \\
+ & CVE$_\varepsilon$ ($\varepsilon{=}0.01$) & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 7.56 \\
+ & IVBP & 0 & 0 & 0 & 0 & 0 & 1.000 & 1.000 & 10/10 & 2.02 \\
+ & CDVE & .0001 & .0014 & 0 & .0004 & .0344 & 0.964 & 1.000 & 10/10 & 5.30 \\
+\bottomrule
+\end{tabular}
+\end{table}
