@@ -11,6 +11,21 @@ sys.path.insert(0, os.path.join(_ROOT, "experiments", "slurm"))
 import taskpool as tp  # noqa: E402
 
 
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _logs_in_tmp(tmp_path, monkeypatch):
+    monkeypatch.setattr(tp, "LOG_ROOT", str(tmp_path / "logroot"))
+
+
+def test_logs_live_off_the_repository(tmp_path):
+    pool = _pool(tmp_path, "a.tasks", 1)
+    logs = os.path.join(pool.state, "logs")
+    assert os.path.islink(logs)
+    assert os.path.realpath(logs).startswith(str(tmp_path / "logroot"))
+
+
 def _pool(tmp_path, name, n):
     p = tmp_path / name
     p.write_text("".join(f"echo {name} {i}\n" for i in range(n)))

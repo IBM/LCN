@@ -145,6 +145,8 @@ def make_resolve(tasks_jsonl, out):
 # ----------------------------------------------------------------------
 
 _UNIQ = f"{socket.gethostname()}.{os.getpid()}"
+LOG_ROOT = os.environ.get("LCN_TASK_LOGS",
+                          "/proj/guardian/radu/data/lcn_task_logs")
 
 
 def _is_index(name):
@@ -157,7 +159,21 @@ class Pool:
     def __init__(self, task_file):
         self.path = os.path.abspath(task_file)
         self.state = self.path + ".state"
-        for sub in ("claim", "done", "logs", "requeued", "tmp"):
+        # Task logs (engine output, up to ~15 MB each) live OFF the home
+        # quota: logs/ is a symlink to LOG_ROOT (2026-11-28, 38 GB of logs
+        # in the repository hit the /u/radu quota and every task's record
+        # write failed).
+        os.makedirs(self.state, exist_ok=True)
+        logs = os.path.join(self.state, "logs")
+        if not os.path.lexists(logs):
+            target = os.path.join(LOG_ROOT, os.path.basename(self.state),
+                                  "logs")
+            os.makedirs(target, exist_ok=True)
+            try:
+                os.symlink(target, logs)
+            except FileExistsError:
+                pass
+        for sub in ("claim", "done", "requeued", "tmp"):
             os.makedirs(os.path.join(self.state, sub), exist_ok=True)
         self._n = None
 
