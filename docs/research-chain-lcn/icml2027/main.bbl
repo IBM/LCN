@@ -1,4 +1,4 @@
-\begin{thebibliography}{33}
+\begin{thebibliography}{34}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -136,6 +136,12 @@ Lauritzen, S.~L. and Spiegelhalter, D.~J.
   their application to expert systems.
 \newblock \emph{Journal of the Royal Statistical Society, Series B},
   50\penalty0 (2):\penalty0 157--224, 1988.
+
+\bibitem[Lauritzen et~al.(1990)Lauritzen, Dawid, Larsen, and
+  Leimer]{lauritzen1990}
+Lauritzen, S.~L., Dawid, A.~P., Larsen, B.~N., and Leimer, H.-G.
+\newblock Independence properties of directed {M}arkov fields.
+\newblock \emph{Networks}, 20\penalty0 (5):\penalty0 491--505, 1990.
 
 \bibitem[Levi(1980)]{levi80book}
 Levi, I.

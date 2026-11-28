@@ -111,7 +111,7 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-    Logical Credal Networks (LCNs) combine propositional formulas with imprecise probability bounds. Exact inference has so far required a nonconvex program over all $2^n$ joint states, and the only approximate method, ARIEL, carries no guarantee. We introduce Credal Junction Tree (CJT), an exact algorithm for LCNs whose structure is a chain graph: it replaces the joint by the cluster marginals of a junction tree, imposes each sentence and independence assertion on a cluster, and solves a nonconvex program with $O(n\,2^{w+1})$ variables, $w+1$ being the largest cluster size. Under conditions it checks mechanically, the global optimum is the exact lower and upper probability. As a complementary route, we compile LCNs into credal networks, characterize the family-realizable LCNs on which this preserves the exact bounds, and adapt three credal-network algorithms to the result. On $740$ synthetic LCNs with up to $100$ propositions, CJT with a global solver certifies every endpoint on trees, polytrees and $3$-trees and $82$--$99\%$ of them on DAGs, whereas the joint formulation is certified only up to about six propositions. On family-realizable LCNs the compiled methods match the certified bounds within seconds; outside that class, as on $14$ realistic LCNs, they remain sound but loosen with every non-realizable sentence.
+    Logical Credal Networks (LCNs) combine propositional formulas with imprecise probability bounds. The existing exact method solves a nonconvex program over all $2^n$ joint states, and the only approximate method, ARIEL, carries no guarantee. We introduce Credal Junction Tree (CJT), an exact algorithm for LCNs whose structure is a chain graph: it replaces the joint by the cluster marginals of a junction tree, imposes each sentence and independence assertion on a cluster, and solves a nonconvex program with $O(n\,2^{w+1})$ variables, $w+1$ being the largest cluster of the tree it builds. Under conditions it checks mechanically, the global optimum is the exact lower and upper probability. As a complementary route, we compile LCNs into credal networks, characterize the sentences the compilation represents exactly, give sufficient conditions under which it preserves the exact bounds, and run three credal-network algorithms on the result. On $740$ synthetic LCNs with up to $100$ propositions and treewidth at most $3$, CJT with a global solver certifies every endpoint on trees, polytrees and $3$-trees, whose programs are linear or nearly so, and $82$--$99\%$ of the endpoints on DAGs, whose programs are nonconvex ($70\%$ at $n{=}100$); the joint formulation is certified only up to six to eight propositions. On family-realizable LCNs, interval belief propagation is exact on the polytree-shaped sets and coordinate descent comes within $10^{-4}$ of the certified bounds on $98.8\%$ of the endpoints, both in seconds at $n{=}100$. Outside that class, as on $14$ realistic LCNs, credal variable elimination stays provably outer on DAG-structured LCNs but loosens with every non-realizable sentence, and ARIEL, which carries no guarantee, is an order of magnitude more accurate.
 \end{abstract}
 
 %% ================================================================
@@ -124,11 +124,9 @@ Combining logical and probabilistic reasoning is a long-standing goal of Artific
 \emph{Logical Credal Networks} (LCNs)~\citep{marinescu2022neurips} were introduced to address this gap: they allow \emph{imprecise} specifications of the form $\alpha \leq P(\phi\,|\,\varphi) \leq \beta$ over arbitrary propositional formulas, with no acyclicity restriction. An LCN defines a set of probability distributions consistent with its constraints and a local Markov condition, and inference amounts to computing tight lower and upper bounds on the probabilities of query formulas. This flexibility makes LCNs well suited to causal reasoning with partial knowledge, robust decision making, and trustworthy neuro-symbolic systems, but it also makes inference considerably harder than in Bayesian or classical credal networks \citep{pearl88,cozman2000credal}. The only exact method optimizes a nonconvex program over the full joint distribution, with one variable for each of the $2^n$ truth assignments \citep{marinescu2022neurips}, which confines it to a handful of propositions; the only approximate method is the ARIEL message-passing scheme~\citep{marinescu2023lcn}.
 
 \paragraph{Contribution.}
-We show that exact LCN inference need not pay the $2^n$ cost. Our main contribution is \emph{Credal Junction Tree} (CJT), an exact algorithm for LCNs whose structure is a chain graph. Building on the chain-graph factorization of LCNs established by \citet{cozman23a}, CJT moralizes and triangulates the chain graph, builds a junction tree, and replaces the global joint distribution by one local marginal per cluster, tied together by separator-consistency constraints. The LCN's probabilistic sentences are imposed on the clusters that contain them, and its independence assertions are either entailed by the tree's topology, reduced to equivalent smaller assertions that fit in a cluster, or implied by one constraint per node of a topologically ordered tree. The resulting nonlinear program has $O(n\,2^{w+1})$ variables instead of $2^n$, where $w+1$ is the largest cluster size of the tree it builds, and we prove that, under conditions that the algorithm checks for each instance, its certified global optimum is the exact LCN bound. CJT needs only the chain graph's \emph{structure}: unlike the approaches below, it never compiles the LCN into a credal network, never solves per-family local problems and never enumerates extreme points, so it is not affected by the relaxation those steps introduce.
+We show that exact LCN inference need not pay the $2^n$ cost. Our main contribution is \emph{Credal Junction Tree} (CJT), an exact algorithm for LCNs whose structure is a chain graph. Building on the chain-graph factorization of LCNs established by \citet{cozman23a}, CJT moralizes and triangulates the chain graph, builds a junction tree, and replaces the global joint distribution by one local marginal per cluster, tied together by separator-consistency constraints. Sentences are imposed on the clusters that contain them, and independence assertions are entailed by the tree, reduced to equivalent assertions that fit in a cluster, or implied by one constraint per node of a topologically ordered tree. The resulting nonlinear program has $O(n\,2^{w+1})$ variables instead of $2^n$, $w+1$ being the largest cluster of the tree it builds, and under conditions checked for each instance its certified global optimum is the exact LCN bound. CJT uses only the chain graph's \emph{structure}, so it is not affected by the relaxation that compiling to a credal network introduces.
 
-Our second contribution is a systematic \emph{credal-network compilation} of chain-graph LCNs, which makes the machinery of credal networks \citep{cozman2000credal,maua2020ijar,l2u,antonucci2015approxlp} available for LCN inference. The compilation replaces the LCN's distribution set by the strong extension of a credal network over the chain components, which contains it when the LCN factorizes (as every DAG-structured LCN does), and we identify conditions, centred on \emph{family-realizable} sentences, under which the two have the same bounds. We adapt credal variable elimination (CVE, with its FPTAS), interval belief propagation (IVBP) and coordinate descent (CDVE) to the compiled network, with exactness and inner-bound guarantees under evidence. Scored against the endpoints that CJT certifies, the experiments show that the two routes are complementary: CJT certifies exact bounds for LCNs with $100$ propositions, far beyond the $2^n$ formulation; on family-realizable LCNs the compiled methods match them at a fraction of the cost; and the compiled bounds degrade, soundly, with the number of non-realizable sentences.
-
-The Appendix contains the proofs, detailed descriptions of all algorithms with worked examples, and the full experimental results.
+Our second contribution is a systematic \emph{credal-network compilation} of chain-graph LCNs, which makes the machinery of credal networks \citep{cozman2000credal,maua2020ijar,l2u,antonucci2015approxlp} available for LCN inference. It replaces the LCN's distribution set by the strong extension of a credal network over the chain components, which contains it when the LCN factorizes (as every DAG-structured LCN does), and we identify conditions, centred on \emph{family-realizable} sentences, under which the two have the same bounds. We run credal variable elimination (CVE, with its FPTAS), interval belief propagation (IVBP) and coordinate descent (CDVE) on the compiled network. Scored against the endpoints that CJT certifies, the experiments show that the two routes are complementary. CJT certifies exact bounds for LCNs with $100$ propositions, far beyond the $2^n$ formulation, although on DAGs, where its program is genuinely nonconvex, it leaves $30\%$ of the endpoints uncertified at $n{=}100$. On family-realizable LCNs, IVBP and CDVE reach the certified bounds at a fraction of CJT's cost (IVBP exactly on polytree-shaped networks, CDVE within $10^{-4}$ on $98.8\%$ of the endpoints). Off that class, the CVE bounds stay outer on DAG-structured LCNs but degrade with the number of non-realizable sentences, and ARIEL, which carries no guarantee, is an order of magnitude more accurate.
 
 %% ================================================================
 \section{Background}
@@ -158,9 +156,9 @@ Credal networks attach credal sets to the families of a fixed DAG. A \emph{Logic
 \end{equation}
 which is defined for every distribution $p$ and linear in $p$.
 
-The \emph{primal graph} $G_P$ of an LCN has a \emph{proposition node} per atom and a \emph{formula node} $v_\varphi$ per formula $\varphi$ of a sentence, a single positive literal being identified with its atom's node ($v_X=X$) and self-loops omitted (Fig.~\ref{fig:primal}). A Type-1 sentence $s$ adds the edges $v_{\varphi_s}\to X$, and a Type-2 sentence the edges $X'\to v_{\psi_s}$, $v_{\psi_s}\to v_{\varphi_s}$ and $v_{\varphi_s}\to X$, for all $X\in\atoms(\varphi_s)$, $X'\in\atoms(\psi_s)$; if $\tau_s=\mathrm{True}$, the edges between $v_{\varphi_s}$ and its atoms are bi-directed \citep{marinescu2022neurips}. The \emph{structure} of the LCN is the mixed graph over $\bX$ obtained as follows \citep{cozman23a}: (i) for each sentence with $\tau_s=\mathrm{True}$, place an undirected edge between any two atoms of $\varphi_s$; (ii) for each Type-2 sentence, add a directed edge from each atom of $\psi_s$ to each atom of $\varphi_s$; (iii) replace every pair of edges $A \leftrightarrows B$ by an undirected edge; (iv) remove duplicate edges. With $\tau_s=\mathrm{False}$ the atoms of $\varphi_s$ are thus not linked to each other.
+The \emph{primal graph} $G_P$ of an LCN has a \emph{proposition node} per atom and a \emph{formula node} $v_\varphi$ per occurrence of a formula $\varphi$ in a sentence (identical formulas in different sentences get distinct nodes), a single positive literal being identified with its atom's node ($v_X=X$) and self-loops omitted (Fig.~\ref{fig:primal}). A Type-1 sentence $s$ adds the edges $v_{\varphi_s}\to X$, and a Type-2 sentence the edges $X'\to v_{\psi_s}$, $v_{\psi_s}\to v_{\varphi_s}$ and $v_{\varphi_s}\to X$, for all $X\in\atoms(\varphi_s)$, $X'\in\atoms(\psi_s)$; if $\tau_s=\mathrm{True}$, the edges between $v_{\varphi_s}$ and its atoms are bi-directed \citep{marinescu2022neurips}. The \emph{structure} of the LCN is the mixed graph over $\bX$ obtained as follows \citep{cozman23a}: (i) for each sentence with $\tau_s=\mathrm{True}$, place an undirected edge between any two atoms of $\varphi_s$; (ii) for each Type-2 sentence, add a directed edge from each atom of $\psi_s$ to each atom of $\varphi_s$; (iii) replace every pair of edges $A \leftrightarrows B$ by an undirected edge; (iv) remove duplicate edges. With $\tau_s=\mathrm{False}$ the atoms of $\varphi_s$ are thus not linked to each other.
 
-The parents $\pa_P(X)$ of an atom $X$ in $G_P$ are the atoms that reach $X$ via a directed path whose intermediate nodes (if any) are formula nodes, and its descendants $\mathrm{de}_P(X)$ are defined in Appendix~\ref{sec:prelim-dlcn}.
+The parents $\pa_P(X)$ of an atom $X$ in $G_P$ are the atoms that reach $X$ via a directed path whose intermediate nodes (if any) are formula nodes, and its descendants $\mathrm{de}_P(X)$ are the atoms $Y\neq X$ reached from $X$ by a directed path of $G_P$ none of whose intermediate nodes is in $\pa_P(X)$ (Appendix~\ref{sec:prelim-dlcn}).
 
 \begin{definition}[LMC(LCN)]\label{def:lmc-lcn}
     Given an LCN $\cL$ with primal graph $G_P$, every atom $X$ is independent of its non-parent non-descendants $\bN_X=\bX\setminus(\{X\}\cup\pa_P(X)\cup\mathrm{de}_P(X))$ given $\pa_P(X)$: the assertion $(X\indep\bN_X\mid\pa_P(X))$, for each $X$ with $\bN_X\neq\varnothing$.
@@ -226,10 +224,10 @@ where $\mathrm{bd}_G(\cT_i)$ is the set of parents of $\cT_i$'s nodes outside $\
 
 Contracting each chain component into a single node turns $G$ into the \emph{component DAG} $D$, whose node set $\bV$ ($m=|\bV|$) is in bijection with the components. For a node $v\in\bV$, $\ch_v\subseteq\bX$ is the set of atoms of its component, $\Pa(v)$ the set of its parent nodes in $D$, and $\pa_v=\bigcup_{u\in\Pa(v)}\ch_u$ the set of atoms of its parent components; $\pi$ denotes an assignment of $\pa_v$. Each $v$ is a variable whose values are the joint states of $\ch_v$, \emph{compound} (and multi-valued) when $|\ch_v|\ge2$. A distribution $p$ \emph{factorizes along $D$} if $p(\bx)=\prod_v\theta_v(\bx_{\ch_v}\mid\bx_{\pa_v})$ for \emph{family tables} $\theta_v$ whose rows $\theta_{v,\pi}$ are distributions over the states of $\ch_v$; since $\mathrm{bd}_G(\cT_i)\subseteq\pa_v$, \eqref{eq:factorization} implies this. The pairs $(\ch_v,\pa_v)$ are the \emph{families}, $\ch_v\cup\pa_v$ the \emph{family scopes}, and a sentence $s$ is \emph{attached} to family $v$ if $\atoms(s)\subseteq\ch_v\cup\pa_v$.
 
-\paragraph{Chain-graph LCNs.} \citet{cozman23a} show that when the structure of an LCN is a chain graph over its atoms, LMC(LCN) (Definition~\ref{def:lmc-lcn}) coincides with LMC(C), so every strictly positive member of $\DLCN$ factorizes along $D$. We call such an LCN a \emph{chain-graph LCN} and consider only these; its components, $D$ and families are those of its structure. Every accepted structure is checked to be a chain graph (Appendix~\ref{sec:prelim-gaps}). An LCN is \emph{factorizing} if every $p\in\DLCN$ factorizes along $D$. A DAG-structured LCN (every component a single atom) is factorizing, and every product of its family tables satisfies its LMC (Lemma~\ref{lem:dag}); with compound components only the strictly positive members are guaranteed to factorize (Remark~\ref{rem:posclosure}).
+\paragraph{Chain-graph LCNs.} \citet{cozman23a} show that when the structure of an LCN is a chain graph over its atoms, LMC(LCN) (Definition~\ref{def:lmc-lcn}) is equivalent to LMC(C) for strictly positive distributions (the two need not coincide as sets of assertions; Remark~\ref{rem:posclosure}), so every strictly positive member of $\DLCN$ factorizes along $D$. We call such an LCN a \emph{chain-graph LCN} and consider only these; its components, $D$ and families are those of its structure. An LCN is \emph{factorizing} if every $p\in\DLCN$ factorizes along $D$. A DAG-structured LCN (every component a single atom) is factorizing, and every product of its family tables satisfies its LMC (Lemma~\ref{lem:dag}); with compound components only the strictly positive members are guaranteed to factorize (Remark~\ref{rem:posclosure}).
 
 %% ================================================================
-\section{Exact LCN Inference at Treewidth Cost}
+\section{Exact LCN Inference over Cluster Marginals}
 \label{sec-cjt}
 %% ================================================================
 
@@ -277,31 +275,29 @@ $\langle A_{\be},y_C\rangle=1$, linear objective
 $\readoffcc_a(y)=\langle A_{a\wedge\be},y_C\rangle$ on a cluster $C\supseteq\{a\}\cup\bE$).
 The rows for the LMC assertions $\Lambda$ need care, since an assertion
 $(X\indep\bY\mid\bZ)$ may involve more atoms than any cluster holds. CJT
-discharges each assertion in one of three ways (Appendix~\ref{sec:algo-host}).
-If $\bZ$ separates $X$ from $\bY$ in $G^\ast(T)$ the assertion is
-\emph{separator-entailed}: every joint reconstructed from consistent cluster
-marginals satisfies it, so no row is needed. Otherwise $\bY$ can be replaced by
-its part $\bY_{\mathrm{in}}$ still connected to $X$ once $\bZ$ is removed; the
-resulting assertion is equivalent to the original for every such joint, and is
-usually small enough to be hosted, if necessary after widening the tree.
-Alternatively, eliminating the component DAG $D$ in reverse topological order
-gives a tree on which the single row $(v\indep N_v\setminus\Pa(v)\mid\Pa(v))$ per
-node $v$, with $\{v\}\cup N_v$ its elimination clique, implies every assertion,
-provided each row follows from one LCN assertion and every LCN assertion is a
-d-separation of $D$ between unions of whole nodes
-(Proposition~\ref{prop:ordered}; both conditions are checked).
+discharges each in one of three ways (Appendix~\ref{sec:algo-host}). It is
+\emph{separator-entailed} when $\bZ$ separates $X$ from $\bY$ in $G^\ast(T)$:
+every joint reconstructed from consistent cluster marginals satisfies it, so no
+row is needed. Otherwise $\bY$ is \emph{reduced} to its part $\bY_{\mathrm{in}}$
+still connected to $X$ once $\bZ$ is removed, an equivalent assertion for every
+such joint, hosted after widening the tree if necessary. Alternatively, on the
+\emph{ordered} tree obtained by eliminating $D$ in a reverse topological order
+chosen by min-fill, one row $(v\indep N_v\setminus\Pa(v)\mid\Pa(v))$ per node $v$,
+with $\{v\}\cup N_v$ its elimination clique, implies every assertion that is a
+d-separation of $D$ between whole nodes, provided each row follows from one LCN
+assertion; the others are reduced and hosted on the same tree
+(Proposition~\ref{prop:ordered}; all conditions are checked).
 
 \begin{example}
-For the LCN of Figure~\ref{fig:alarm}, $T$ has the clusters $\{B,E,A\}$,
-$\{A,C,D\}$, $\{E,A\}$ and $\{E\}$. The assertions $(C\indep B,E\mid A,D)$ and
-$(D\indep B,E\mid A,C)$ are separator-entailed, because every path from $C$ or $D$
-to $B$ or $E$ passes through $A$; the assertion $(B\indep E)$ is not, since $B$ and
-$E$ are adjacent in $G^\ast(T)$, and is imposed on $\{B,E,A\}$ as two bilinear
-rows. The program has $22$ variables and $24$ constraints, against $2^5=32$
-variables for the joint (Appendix~\ref{sec:cjt-example}).
+For the LCN of Figure~\ref{fig:alarm}, $T$ has the clusters $\{B,E,A\}$ and
+$\{A,C,D\}$, plus the subsumed clusters $\{B,E\}$ and $\{E\}$. The assertions
+$(C\indep B,E\mid A,D)$ and $(D\indep B,E\mid A,C)$ are separator-entailed (every
+path from $C$ or $D$ to $B$ or $E$ passes through $A$); $(B\indep E)$ is imposed on
+$\{B,E,A\}$ as two bilinear rows. The program has $22$ variables and $24$
+constraints, against $2^5=32$ variables for the joint (Appendix~\ref{sec:cjt-example}).
 \end{example}
 
-The hypotheses H1--H4 below are checked for each instance (H1 by testing that the clusters containing each atom are connected, H2 and H4 by searching for hosts; H3 holds by construction unless an assertion had to be relaxed). When H4 fails for a query, CJT builds a tree augmented by the query and evidence nodes. Each endpoint is solved by spatial branch-and-bound (SCIP) and, if uncertified, reported by its dual bound, so every SCIP interval is outer, and exact when H1--H4 hold and both endpoints are certified (Appendix~\ref{sec:algo-solve}).
+The hypotheses H1--H4 below are checked for each instance (H1 by testing that the clusters containing each atom are connected, H2 and H4 by searching for hosts; H3 holds by construction unless an assertion had to be relaxed). When H4 fails for a query, CJT builds a tree augmented by the query and evidence nodes. Each endpoint is solved by spatial branch-and-bound (SCIP) and, if uncertified, reported by its dual bound, so every SCIP interval of the cluster program is outer, and exact when H1--H4 hold and both endpoints are certified (Appendix~\ref{sec:algo-solve}). When a sentence has no host or no tree fits the width budget, CJT falls back to a local solve of the $2^n$ program, which carries no guarantee (Remark~\ref{rem:oracle}).
 
 \begin{theorem}[exactness]\label{thm:cjt}
 Let $\cL$ be a chain-graph LCN with LMC assertions $\Lambda$ and
@@ -318,78 +314,57 @@ common cluster. Then the optima of the CJT program are $\min_{p\in\DLCN}P_p(a)$
 and $\max_{p\in\DLCN}P_p(a)$, and the infimum and supremum of its
 Charnes--Cooper form are $\inf$ and $\sup$ of $P_p(a\mid\be)$ over
 $\{p\in\DLCN:p(\be)>0\}$, the program being infeasible iff that set is empty.
-Without H1, H2 and the second half of H3, these values are still outer bounds.
+If only H4 and the first half of H3 hold, these values are still outer bounds.
 \end{theorem}
 
 The proof (Appendix~\ref{sec:theory}) shows two inclusions. Projecting any
-$p\in\DLCN$ onto the clusters yields a feasible point with the same objective
-value (first half of H3), which gives the outer bound. Conversely, by H1 any
-feasible point is the set of cluster marginals of a joint that factorizes over
-the clusters (Lemma~\ref{lem:rip}); that joint satisfies every sentence by H2 and
-every LMC assertion by H3, so it belongs to $\DLCN$. The reconstruction handles
-zero separator marginals, where the junction-tree formula has undefined ratios,
-and uses no positivity assumption.
+$p\in\DLCN$ onto the clusters gives a feasible point with the same value (first
+half of H3). Conversely, by H1 any feasible point is the set of cluster marginals
+of a joint that factorizes over the clusters (Lemma~\ref{lem:rip}, which handles
+zero separator marginals without positivity), and that joint is in $\DLCN$ by H2
+and H3.
 
 \begin{theorem}[size]\label{thm:cjt-size}
 Let $w+1$ be the number of atoms in the largest cluster of $T$ and $m\le n$ the
-number of nodes of $D$. The CJT program has $\sum_{C}2^{|C|}\le m\,2^{w+1}$
+number of nodes of $D$; bucket elimination creates one cluster per node, so $T$
+has at most $m$ clusters. The CJT program has $\sum_{C}2^{|C|}\le m\,2^{w+1}$
 variables, at most $(m-1)\,2^{w}$ separator equalities, two rows per sentence,
 and $2^{|\bY|+|\bZ|}\le 2^{w}$ rows per imposed assertion $(X\indep\bY\mid\bZ)$, of
-which $2^{|\bZ|}(2^{|\bY|}-1)$ are independent. When H3 holds at most $n$
-assertions are imposed, hence $O(n\,2^w)$ independence rows. Evidence adds one
-variable and one row.
+which $2^{|\bZ|}(2^{|\bY|}-1)$ suffice. When H3 holds at most $n$ assertions are
+imposed, hence $O(n\,2^w)$ independence rows. In Charnes--Cooper form, evidence
+adds the scale $r$, the row $\langle A_{\be},y_C\rangle=1$, the bound $r\ge1$ and
+the $\sum_C2^{|C|}$ bounds $y\le r$.
 \end{theorem}
 
-Here $w$ is the width of the tree actually built (widening can increase it). The bound concerns the formulation, not the solving time: the program is nonconvex and its global optimization is not polynomial in its size, but it is exponential in $w$ rather than in $n$. CJT uses no local credal sets, and its target is $\DLCN$ itself.
+Here $w$ is the width of the tree actually built, which widening can increase. The bound concerns the formulation, not the solving time: global optimization of the nonconvex program is not polynomial in its size.
 
 
 %% ================================================================
-\section{Approximate Inference via Credal Network Compilation}
+\section{Credal-Network Compilation}
 \label{sec-lcn-to-credal}
 %% ================================================================
 
-An alternative to solving the LCN program, exactly as CJT does or approximately,
-is to compile the LCN into a credal network (Section~\ref{sec-cn}) and use the
-algorithms developed for those.
+An alternative to solving the LCN program is to compile the LCN into a credal
+network (Section~\ref{sec-cn}) and use the algorithms developed for those.
 
 \subsection{The Chain Graph Approximation for LCNs}
 Given a chain-graph LCN $\mathcal{L}$ over propositions $\bX=\{X_1,\ldots,X_n\}$, we approximate $\DLCN$ by the strong extension $\DSE$ of an induced credal network over the component DAG $D$ (Section~\ref{sec-background}): node $v$ is a variable over the joint states of $\ch_v$ (multi-valued when compound) with parents $\Pa(v)$. For each assignment $\pi$ of $\pa_v$, the local credal set $K_{v,\pi}$ (Definition~\ref{def:localset}) is the set of rows $\rho(\ch_v\mid\pi)$ of the joints $\rho$ on the family scope $\ch_v\cup\pa_v$ that satisfy the sentences attached to $v$ and have $\rho(\pi)>0$ \citep{marinescu2022neurips}; no LMC equality is imposed. By the Charnes--Cooper transformation \citep{charnes1962flp} it is the projection of a linear program's feasible set, a polytope: an interval for a single-atom child; for a compound child, whose per-state box can be strictly larger, we compute its vertices with an LP oracle. An infeasible program gives, by convention, the simplex. Let $K_v=\prod_\pi K_{v,\pi}$; tables $\theta_v$ have rows $\theta_{v,\pi}$.
 
 
 
-\begin{example}
-    Figure \ref{fig:cn} shows the credal network induced by the chain-graph factorization of the LCN from Figure \ref{fig:alarm}. Any joint distribution in $\mathcal P_{\mathrm{SE}}$ factorizes as
-    $P(B)\cdot P(E) \cdot P(A\mid B,E) \cdot P(C,D\mid A)$. A partial local credal set $K(A\mid B,E)$ is given in Figure \ref{fig:cset}; the local fractional LPs that compute it are in Figure~\ref{fig:flp} (Appendix~\ref{sec:example}).
-\end{example}
+For the LCN of Figure~\ref{fig:alarm}, the induced credal network has the nodes $B$, $E$, $A$ and the compound $C\text{-}D$, and every member of $\mathcal P_{\mathrm{SE}}$ factorizes as $P(B)\,P(E)\,P(A\mid B,E)\,P(C,D\mid A)$ (Figures~\ref{fig:factorization} and~\ref{fig:flp}, Appendix~\ref{sec:example}).
 
-\begin{figure}[t]
-  \centering
-  \begin{subfigure}{0.45\linewidth}
-    \includegraphics[width=\textwidth]{figs/fig-cn.png}
-    \caption{Credal network}
-    \label{fig:cn}
-  \end{subfigure}
-  \hfill
-  \begin{subfigure}{0.45\linewidth}
-    \includegraphics[width=.8\textwidth]{figs/fig-cset2.png}
-    \caption{Local credal set}
-    \label{fig:cset}
-  \end{subfigure}
-  \caption{The credal network for the chain-graph factorization of the LCN from Figure \ref{fig:alarm}.}
-  \label{fig:factorization}
-\end{figure}
 
-Given a reference credal set $\mathcal{R}$ with true query bounds $[\underline{q}^\star,\overline{q}^\star]$, an estimated interval is \emph{exact} when it equals the true bounds, an \emph{outer bound} when it encloses them, and an \emph{inner bound} when it is enclosed by them, and \emph{unreliable} otherwise. The first question is whether compiling can lose any LCN member:
+Against the true bounds of a query, an estimated interval is \emph{exact} if equal to them, \emph{outer} if it encloses them, \emph{inner} if enclosed by them, and \emph{unreliable} otherwise. Can compiling lose an LCN member?
 
 \begin{proposition}[inclusion]\label{prop:inclusion}
   For any factorizing chain-graph LCN, $\DLCN \subseteq \mathcal P_{\mathrm{SE}}\subseteq\DSE$. Consequently, any inference algorithm that is \emph{exact} or \emph{outer} for $\DSE$ computes valid \emph{outer bounds} for $\DLCN$, for every marginal and every conditional query with $\hi P_{\DLCN}(\be)>0$ (Definition~\ref{def:cond}).
 \end{proposition}
-Rows of positive weight are locally feasible, the others free (Appendix~\ref{sec:incl}); without factorization, see Remark~\ref{rem:posclosure}.
 
 \subsection{Family-realizable Sentences}
 \label{sec:realizable}
 
-The proposed approximation introduces two looseness gaps. First, each $K_{v,\pi}$ is computed per family in isolation, so it may admit rows that no global $p\in \DLCN$ realizes: it ignores the sentences not attached to $v$ and all LMC equalities, including those inside the family scope. So the rows $K^{\mathrm{true}}_{v,\pi}$ of members of $\DLCN$ satisfy $K^{\mathrm{true}}_{v,\pi}\subseteq K_{v,\pi}$ (Appendix~\ref{sec:incl}), sometimes strictly. Second, even with $K_{v,\pi} = K_{v,\pi}^{\mathrm{true}}$, the free product of \eqref{eq:pse} lets each family pick its rows independently, which can violate a sentence spanning several families or an LMC assertion that constrains a family's table. We therefore identify conditions under which $\mathcal P_{\mathrm{SE}} = \DLCN$, so that $\DSE$ and $\DLCN$ have the same bounds.
+The approximation has two looseness gaps. First, each $K_{v,\pi}$ is computed per family in isolation, ignoring the sentences not attached to $v$ and all LMC equalities, so the rows $K^{\mathrm{true}}_{v,\pi}$ of members of $\DLCN$ satisfy $K^{\mathrm{true}}_{v,\pi}\subseteq K_{v,\pi}$, sometimes strictly (Appendix~\ref{sec:incl}). Second, even with $K_{v,\pi} = K_{v,\pi}^{\mathrm{true}}$, the free product \eqref{eq:pse} lets each family pick its rows independently, which can violate a sentence spanning several families or an LMC assertion that constrains a family's table. We therefore identify conditions under which $\mathcal P_{\mathrm{SE}} = \DLCN$.
 
 \begin{definition}[family-realizable sentence]\label{def:realizable}
 Let $\mathcal L$ be a chain-graph LCN with families $\{(\ch_v,\pa_v)\}$, and let $s$ be a sentence
@@ -417,7 +392,7 @@ Let $\mathcal L$ be a consistent chain-graph LCN with exact local sets (no box f
 \end{proposition}
 
 
-Under these hypotheses every row of a local set enforces the sentences realizable at it (Lemma~\ref{lem:noGapA}), and a product $q$ of tables has family marginal $q(\pi)\,\theta_{v,\pi}$ (Lemma~\ref{lem:marg}), so every sentence holds at $q$, which satisfies the LMC by (iii). When (iii) fails, i.e.\ the LMC constrains a family's table, CJT is the exact method; the hypotheses and exact polytopes are needed (Appendix~\ref{sec:fr-counter}).
+Under these hypotheses every row of a local set enforces the sentences realizable at it (Lemma~\ref{lem:noGapA}), and a product $q$ of tables has family marginal $q(\pi)\,\theta_{v,\pi}$ (Lemma~\ref{lem:marg}), so every sentence holds at $q$, which satisfies the LMC by (iii). When (iii) fails, CJT is the exact method; Appendix~\ref{sec:fr-counter} shows that the hypotheses and exact polytopes are needed.
 
 \subsection{Credal-Network Algorithms}
 \label{sec-cn-algos}\label{sec-cve}\label{sec-ibp}\label{sec-cdve}
@@ -426,28 +401,27 @@ The compiled network can be queried with any credal-network algorithm. We adapt 
 \emph{Credal Variable Elimination} (CVE) extends variable elimination \citep{zhang-poole96,dechter-book} to credal networks by propagating finite sets of \emph{pairs} of non-negative functions \citep{maua2012ijar,maua2020ijar}: the query potential $\{(1-t,t)\}$, $t$ the indicator of $a$, splits each product of vertices into $p_\theta(\neg a,\be)$ and $p_\theta(a,\be)$, and the bounds are the extrema of $q/(p+q)$ over the final pairs. The query node is eliminated last, and every query-free potential is reduced to the pairs whose normalized functions are vertices of the convex hull of the set, which preserves both extrema since the ratio is linear-fractional in each function (Lemma~\ref{lem:hull}). Its variant CVE$_\varepsilon$ adds the $\alpha$-quotient of the FPTAS of \citet{maua2012ijar}. \emph{Interval Belief Propagation} (IVBP) runs the sum-product algorithm \citep{kschischang2001factor} on the factor graph of the credal network with \emph{credal messages}, the vertices of the convex hull of the normalized message vectors (for binary nodes an interval, as in 2U \citep{2u}); every update is projective in each input, so the hulls propagate without loss on a polytree. \emph{Coordinate Descent with Variable Elimination} (CDVE) follows ApproxLP \citep{antonucci2015approxlp}: it optimizes one family's rows at a time, each step a linear-fractional program over the product of the rows' credal sets whose coefficients are computed by variable elimination and which Dinkelbach's method solves exactly, with $R=8$ random restarts. All three report $[0,1]$ when $\overline P(\be)=0$.
 
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering\small
-\caption{Guarantees and cost of the credal-network algorithms. $m$: nodes; $d$: maximum domain size; $w^*$: induced width; $C$: maximum number of pairs of a (reduced) potential, polynomial for CVE$_\varepsilon$ when $w^*$ and $d$ are bounded \citep{maua2012ijar}. The guarantees for $\DLCN$ hold under Proposition~\ref{prop:suff}.}
+\caption{Guarantees (for $\DSE$, any evidence, in exact arithmetic) and cost of the credal-network algorithms. $m$: nodes; $d$: maximum domain size; $w^*$: induced width; $C$: maximum number of pairs of a (reduced) potential, polynomial in $1/\varepsilon$ for CVE$_\varepsilon$ when $w^*$ and $d$ are bounded \citep{maua2012ijar}. Costs: Theorems~\ref{thm:cve-cplx} and~\ref{thm:cdve-cplx}. The same guarantees hold for $\DLCN$ under Proposition~\ref{prop:suff}.}
 \label{tab:cn-algos}
-\begin{tabular}{llll}
+\begin{tabular}{lll}
 \toprule
-Method & for $\DSE$ (any evidence) & for $\DLCN$ & cost \\
+Method & guarantee & cost \\
 \midrule
-CVE & exact (Thm.~\ref{thm:cve}) & exact & $O(m\,C^2 d^{w^*+1})$ per query node (Thm.~\ref{thm:cve-cplx}) \\
-CVE$_\varepsilon$ & inner, within factor $1{+}\varepsilon$ (Prop.~\ref{prop:cve-fptas}) & same & as CVE, $C$ polynomial in $1/\varepsilon$ \\
-IVBP & exact on polytrees (Thm.~\ref{thm:ibp}); none if loopy & same & per sweep, Thm.~\ref{thm:ibp-cplx} \\
-CDVE & inner & same & $O(m\,d^{w^*+1})$ space (Thm.~\ref{thm:cdve-cplx}) \\
+CVE & exact (Thm.~\ref{thm:cve}) & $O(m\,C^2 d^{w^*+1})$ per node \\
+CVE$_\varepsilon$ & inner, $1{+}\varepsilon$ (Prop.~\ref{prop:cve-fptas}) & as CVE \\
+IVBP & exact, polytrees (Thm.~\ref{thm:ibp}) & per sweep (Thm.~\ref{thm:ibp-cplx}) \\
+CDVE & inner & $O(m\,d^{w^*+1})$ space \\
 \bottomrule
 \end{tabular}
-
-\end{table*}
+\end{table}
 
 \begin{proposition}[guarantees]\label{prop:cn-guarantees}
-Let $\cL$ be a chain-graph LCN, $a$ an atom and $\be$ evidence with $\overline P(\be)>0$. CVE computes the infimum and supremum of $p(a\mid\be)$ over $\{p\in\DSE:p(\be)>0\}$ for the compiled local sets, with or without evidence and for compound nodes; IVBP computes the same bounds when the compiled credal network is a polytree; CVE$_\varepsilon$ and CDVE return inner bounds for $\DSE$, CVE$_\varepsilon$ within a factor $1+\varepsilon$. Under the hypotheses of Proposition~\ref{prop:suff} these statements hold with $\DLCN$ in place of $\DSE$; for a factorizing $\cL$ the exact ones are outer bounds for $\DLCN$ (Proposition~\ref{prop:inclusion}). Otherwise, the inner bounds of CVE$_\varepsilon$ and CDVE have no determined relation to the LCN interval.
+Let $\cL$ be a chain-graph LCN, $a$ an atom and $\be$ evidence with $\overline P_{\DSE}(\be)>0$. In exact arithmetic, CVE computes the infimum and supremum of $p(a\mid\be)$ over $\{p\in\DSE:p(\be)>0\}$ for the compiled local sets, with or without evidence and for compound nodes; IVBP computes the same bounds when the compiled credal network is a polytree; CVE$_\varepsilon$ and CDVE return inner bounds for $\DSE$, CVE$_\varepsilon$ within a factor $1+\varepsilon$. Under the hypotheses of Proposition~\ref{prop:suff} these statements hold with $\DLCN$ in place of $\DSE$. For a factorizing $\cL$ with $\overline P_{\DLCN}(\be)>0$, the exact ones are outer bounds for $\DLCN$ (Proposition~\ref{prop:inclusion}). Otherwise, the inner bounds of CVE$_\varepsilon$ and CDVE have no determined relation to the LCN interval.
 \end{proposition}
 
-The proofs (Appendices~\ref{sec-full-cve}--\ref{sec-full-cdve}) show that every reduction keeps, for each way the rest of the computation can weight an element, one at least as good for each bound (exactly for the hull, up to $\alpha^2$ for a quotient; Lemma~\ref{lem:cover}), and that on a polytree the inputs of every IVBP update depend on disjoint rows (Lemma~\ref{lem:proj}). On loopy networks IVBP is a heuristic with no guarantee in either direction, and with multi-valued nodes its vertex sets can grow exponentially, as expected from the NP-hardness of polytree inference with ternary variables \citep{maua2014jair}.
+The proofs (Appendices~\ref{sec-full-cve}--\ref{sec-full-cdve}) show that every reduction keeps an element at least as good for each bound (Lemma~\ref{lem:cover}), and that on a polytree the inputs of every IVBP update depend on disjoint rows (Lemma~\ref{lem:proj}). On loopy networks IVBP has no guarantee in either direction, and with multi-valued nodes its vertex sets can grow exponentially \citep{maua2014jair}.
 
 
 %% ================================================================
@@ -474,25 +448,22 @@ We evaluate CJT and the three compiled methods against the exact method of \cite
 
 \textbf{Benchmarks.~}
 \emph{Random LCNs} come in four topologies, each generated so that every sentence is family-realizable (Definition~\ref{def:realizable}): \texttt{tree}, \texttt{polytree} (a DAG whose skeleton is a forest, at most two parents per atom), \texttt{ktree} (a $3$-tree, each atom conditioned on the full conjunction of its three clique parents) and \texttt{dag} (at most two parents, moralized treewidth $\le 3$). Each topology has a \emph{small} ($n \in \{5,\dots,10\}$) and a \emph{large} ($n \in \{10,20,30,40,50,100\}$) set with $10$ instances per size, $480$ instances in all. Each atom gets one interval sentence, a prior or a conditional on a full conjunction of its parents (Appendix~\ref{sec-random-full}). \texttt{tree} and \texttt{polytree} compile to polytree credal networks; \texttt{ktree} and \texttt{dag} are loopy. \emph{Almost-realizable LCNs} add $m\in\{0,1,2,4,8\}$ non-realizable sentences of three kinds (non-root marginals \texttt{nr1}, mixture conditionals \texttt{nr2}, cross-family sentences \texttt{nr3}) to the \texttt{tree} and \texttt{dag} instances with $n\in\{10,20\}$ ($200$ instances), plus a $60$-instance ablation by kind (Appendix~\ref{sec-nr-bench}). Neither change touches the structure graph, and all $740$ instances are consistent by construction.
-\emph{Realistic LCNs} (\texttt{real}) are $14$ LCNs not built to be family-realizable: $10$ with $4$--$11$ atoms on the structure of classical Bayesian networks (e.g.\ \texttt{asia}, \texttt{cancer}, \texttt{alarm}) and $4$ application-style LCNs with $6$--$24$ atoms (maintenance and referral chains), the ones of a larger collection that the reference can certify (Appendix~\ref{sec-real-full}). All queries are marginals without evidence.
+\emph{Realistic LCNs} (\texttt{real}) are $14$ LCNs not built to be family-realizable: $10$ with $4$--$11$ atoms on the structure of classical Bayesian networks (e.g.\ \texttt{asia}, \texttt{cancer}, \texttt{alarm}) and $4$ application-style LCNs with $6$--$24$ atoms (maintenance and referral chains). The application LCNs are the $4$ of a collection of $16$ on which the reference certifies at least one endpoint; of the other $12$, nine have no certified endpoint and three are inconsistent (Appendix~\ref{sec-real-full}). All queries are marginals without evidence.
 
 \textbf{Reference and metrics.~}
-The reference is CJT solved by SCIP. Its structural conditions (H1--H4 of Theorem~\ref{thm:cjt}) hold on every instance, all through the ordered construction with no relaxed assertion, so each endpoint SCIP certifies (proven optimal, or a primal--dual gap $\le 10^{-4}$) is an exact LCN bound. We score a method only on certified endpoints and report the mean absolute error of the lower and upper bounds ($\mathrm{MAE}_l$, $\mathrm{MAE}_u$), the fractions of atoms on which a method's interval contains (\emph{outer}) or is contained in (\emph{inner}) the reference, and the total time including the credal-network compilation. The exact method over the $2^n$ joint is \emph{not} a usable reference: with SCIP it certifies all endpoints only up to $n\approx6$, and with \texttt{ipopt} it errs by $0.07$--$0.20$ when it finishes (Appendix~\ref{sec-exact-baseline}). We also run CJT with \texttt{ipopt} (CJT$_{\text{ipopt}}$) and CVE$_\varepsilon$ with $\varepsilon{=}0.01$ (settings in Appendix~\ref{sec-setup}).
+The reference is CJT solved by SCIP. Its structural conditions (H1--H4 of Theorem~\ref{thm:cjt}) hold on every instance, all through the ordered construction with no relaxed assertion, so each endpoint SCIP certifies (proven optimal, or a primal--dual gap $\le 10^{-4}$) is an exact LCN bound. We score a method only on certified endpoints and report the mean absolute error of the lower and upper bounds ($\mathrm{MAE}_l$, $\mathrm{MAE}_u$), the fractions of atoms on which a method's interval contains (\emph{outer}) or is contained in (\emph{inner}) the reference, and the total time including the credal-network compilation. The exact method over the $2^n$ joint is \emph{not} a usable reference: with SCIP it certifies all endpoints only up to six to eight atoms, and with \texttt{ipopt} it errs by $0.07$--$0.20$ (Appendix~\ref{sec-exact-baseline}). We also run CJT with \texttt{ipopt} (CJT$_{\text{ipopt}}$) and CVE$_\varepsilon$ with $\varepsilon{=}0.01$ (settings in Appendix~\ref{sec-setup}).
 
 \textbf{CJT certifies exact bounds at scale.~}
-SCIP certifies all $17{,}700$ endpoints of the \texttt{tree}, \texttt{polytree} and \texttt{ktree} sets, in a median of $11$--$19$ seconds at $n{=}100$; on \texttt{dag} it certifies $98.6\%$ of the small-set endpoints and $81.6\%$ of the large-set ones, in a median of $787$ seconds at $n{=}100$ (one instance timed out). The largest cluster has $2$--$8$ atoms, against the $2^n$ joint that exact inference cannot handle beyond $n\approx 6$. With \texttt{ipopt} instead of SCIP, the same program is exact on most sets but is trapped in local optima on DAGs (MAE up to $0.034$ at $n{=}10$, worst endpoint $0.83$): the global solver, not the formulation, is what makes the bounds trustworthy.
+SCIP certifies all $17{,}700$ endpoints of the \texttt{tree}, \texttt{polytree} and \texttt{ktree} sets (median $11$--$19$ seconds at $n{=}100$), whose programs are linear or nearly so (Table~\ref{tab:reference}). On \texttt{dag}, whose programs are nonconvex, it certifies $98.6\%$ of the small-set and $81.6\%$ of the large-set endpoints ($70\%$ at $n{=}100$, median $787$ seconds). With \texttt{ipopt}, the same program is trapped in local optima on DAGs (MAE up to $0.034$, worst endpoint $0.83$): on nonconvex programs the global solver is what makes the bounds trustworthy.
 
 \textbf{Family-realizable LCNs: the compilation is exact and cheap.~}
-On all $480$ random instances the compiled methods behave as the theory predicts (Table~\ref{tab:summary}, Figure~\ref{fig:main}a,b). CVE and CVE$_\varepsilon$ match every certified endpoint ($\mathrm{MAE}<10^{-5}$; three of over $17{,}000$ endpoints miss by at most $2.2\times10^{-4}$, of the order of the certification tolerance), confirming $\mathcal P_{\mathrm{SE}}=\DLCN$ (Proposition~\ref{prop:suff}). CDVE is inner on every atom, as it must be here (Section~\ref{sec-cdve}), and within $10^{-4}$ of CVE on more than $98.8\%$ of the endpoints (worst miss $0.085$), at $5$--$16$ seconds for $n{=}100$. IVBP is exact on every \texttt{tree} and \texttt{polytree} instance (Theorem~\ref{thm:ibp}) and is the fastest method everywhere ($2$--$11$ seconds at $n{=}100$); on the loopy \texttt{ktree} and \texttt{dag} sets its MAE stays below $3\times 10^{-3}$, but its interval contains the reference on only $90$--$97\%$ of the atoms, so loopy IVBP is neither an outer nor an inner bound. CVE's exact potentials exhaust the $8$\,GB budget on large \texttt{ktree} and \texttt{dag} instances ($15$ and $49$ of $60$ solved); the FPTAS raises this to $36$ and $59$. ARIEL is exact on \texttt{tree}, has MAEs of $3\times10^{-4}$--$4\times10^{-3}$ elsewhere with a worst endpoint of $0.38$, carries no guarantee and is the slowest approximate method at scale ($123$--$156$ seconds at $n{=}100$).
+On all $480$ random instances the compiled methods behave as the theory predicts (Table~\ref{tab:summary}, Figure~\ref{fig:main}a,b). CVE and CVE$_\varepsilon$ match the certified endpoints ($\mathrm{MAE}<10^{-5}$) except three of over $17{,}000$, which miss by up to $2.2\times10^{-4}$, above the $10^{-4}$ certification tolerance. CDVE is inner on every atom and within $10^{-4}$ of CVE on $98.8\%$ of the endpoints (worst miss $0.085$), in $5$--$16$ seconds at $n{=}100$. IVBP is exact on every \texttt{tree} and \texttt{polytree} instance (Theorem~\ref{thm:ibp}) and the fastest method ($2$--$11$ seconds at $n{=}100$); on the loopy \texttt{ktree} and \texttt{dag} sets its MAE stays below $3\times 10^{-3}$, but it contains the reference on only $90$--$97\%$ of the atoms, so it is neither outer nor inner. CVE exhausts the $8$\,GB budget on large \texttt{ktree} and \texttt{dag} instances ($15$ and $49$ of $60$ solved; $36$ and $59$ with the FPTAS). ARIEL has MAEs up to $4\times10^{-3}$ and takes $123$--$156$ seconds at $n{=}100$.
 
 \textbf{Almost-realizable LCNs: the gap is outer and grows with $m$.~}
-Once sentences are non-realizable, CVE, CVE$_\varepsilon$ and CDVE return the same intervals (to within $2\times10^{-3}$), and IVBP the same ones on trees, so the error that remains is the compilation gap $\DLCN\subsetneq\mathcal P_{\mathrm{SE}}$ itself, not the error of any one algorithm. It is outer (CVE contains the reference on $99.9\%$ of the atoms, Proposition~\ref{prop:inclusion}) and grows with $m$ (Figure~\ref{fig:main}c): at $n{=}10$ the mean endpoint error rises from $0$ to $0.03$--$0.04$ for one sentence and $0.14$ for eight, and the intervals become $1.3$ to $2.3$ times as wide as the reference; at $n{=}20$ the same $m$ costs about half as much. Non-root marginals (\texttt{nr1}) are by far the most damaging kind (MAE $0.15$ and width ratio $3.9$ for $m{=}4$ tight sentences, against $0.03$--$0.05$ for the other two kinds). CJT remains exact (it certifies $95.6$--$99.7\%$ of the endpoints, although each added sentence makes the DAG instances harder: median $19$ seconds at $m{=}0$, $168$ at $m{=}8$), and ARIEL, which never compiles, stays within $0.013$ MAE --- the most accurate approximation here, but without a guarantee. CJT$_{\text{ipopt}}$ also degrades with $m$ (MAE up to $0.10$), again through local optima.
+Once sentences are non-realizable, CVE, CVE$_\varepsilon$ and CDVE return the same intervals (within $3\times10^{-3}$), as does IVBP on trees, so the remaining error is the compilation gap itself. CVE contains the reference on $99.9\%$ of the atoms (Proposition~\ref{prop:inclusion} guarantees all of them on these DAG-structured instances), and the gap grows with $m$ (Figure~\ref{fig:main}c): at $n{=}10$ the mean endpoint error rises from $0$ to $0.03$--$0.04$ for one sentence and $0.14$ for eight, with intervals $1.3$--$2.3$ times as wide as the reference, and about half that at $n{=}20$. Non-root marginals are the most damaging kind (MAE $0.15$ for $m{=}4$, against $0.03$--$0.05$). CJT certifies $95.6$--$99.7\%$ of the endpoints, and ARIEL, which never compiles, stays within $0.013$ MAE, an order of magnitude below CVE ($0.04$), but without a guarantee.
 
-\textbf{Realistic LCNs: compilation is sound but loose.~}
-SCIP certifies $86\%$ of the \texttt{real} endpoints ($10$ of $14$ instances fully; Table~\ref{tab:summary}, Appendix~\ref{sec-real-full}); only on \texttt{alarm} does every solve reach the time limit without a bound. Exact inference over the joint certifies the same bounds on the three smallest instances, but hundreds of times slower. All instances are DAG-structured, but all except \texttt{asia} have non-realizable sentences ($1$--$28$ per scored instance, mostly non-root marginals). As predicted, CVE, CVE$_\varepsilon$ and CDVE return the same intervals: exact on \texttt{asia}, and outer on every atom elsewhere, but $1.1$--$8$ times as wide as the reference ($3.5$ on average for CDVE). They finish within $90$ seconds, except CVE on the largest application LCN ($n{=}24$), which runs out of memory. ARIEL is the most accurate approximation (MAE $0.011$) but misses the certified interval on $2\%$ of the atoms, and CJT$_{\text{ipopt}}$ falls into a local optimum on \texttt{tank} (endpoint error $0.80$).
-
-\textbf{Summary.~}
-The two routes are complementary. On family-realizable LCNs compilation loses nothing, and CDVE and IVBP reach the exact bounds in seconds at $n{=}100$. Off that class, as on the realistic LCNs, the compiled bounds are sound but loose, and CJT with a global solver is the method that certifies the exact answer.
+\textbf{Realistic LCNs: compilation is outer but loose.~}
+SCIP certifies $86\%$ of the \texttt{real} endpoints ($10$ of $14$ instances fully, none on \texttt{alarm}; Appendix~\ref{sec-real-full}). The joint formulation certifies the same bounds on the three smallest instances, in $0.6$ seconds on \texttt{toy} (CJT: $0.8$) but $612$ and $988$ seconds on \texttt{cancer} and \texttt{earthquake} (CJT: $1$--$2$). All instances are DAG-structured, and all except \texttt{asia} have non-realizable sentences ($1$--$28$, mostly non-root marginals). CVE, CVE$_\varepsilon$ and CDVE return the same intervals in our runs: exact on \texttt{asia}, outer elsewhere (guaranteed for CVE, observed for CDVE), but $1.1$--$8$ times as wide as the reference. ARIEL is the most accurate (MAE $0.011$, CVE $0.135$) but misses the certified interval on $2\%$ of the atoms.
 
 
 %% ================================================================
@@ -500,14 +471,14 @@ The two routes are complementary. On family-realizable LCNs compilation loses no
 \label{sec-related}
 %% ================================================================
 
-Exact inference in LCNs has so far been limited to constrained nonlinear optimization over the full joint distribution~\citep{marinescu2022neurips}, and approximate inference to the ARIEL message-passing algorithm~\citep{marinescu2023lcn}; related work has addressed abductive reasoning~\citep{marinescu2024neurips} and the chain-graph factorization of LCNs~\citep{cozman23a}. CJT turns that factorization into an exact algorithm. It is related to junction-tree methods for Bayesian networks \citep{spiegelhalter88,jensen90}, which compute marginals by propagating messages over a cluster tree; CJT uses the same running-intersection structure, but, since an LCN defines a nonconvex set of distributions rather than a single one, it imposes calibration as constraints of one optimization problem rather than computing it by message passing, and it must additionally discharge the LCN's independence assertions on the tree. Credal networks (CNs) \citep{cozman2000credal} generalize Bayesian networks by replacing precise conditional probabilities with credal sets; despite the hardness of exact inference \citep{maua2020ijar,maua2014jair}, the area has produced a rich algorithmic toolbox, including 2U/L2U~\citep{l2u}, GL2U~\citep{antonucci2010} and ApproxLP~\citep{antonucci2015approxlp}. Our compilation makes this toolbox applicable to LCNs, and the family-realizability condition identifies when doing so loses no precision. Arithmetic circuits \citep{darwiche2003differential,darwiche2009book} compile the network polynomial of a precise network and exploit determinism and local structure to go beyond the treewidth bound. They are complementary to our methods: LCN inference optimizes over a nonconvex set of distributions, so a circuit can represent the objective but not replace the optimization. The coefficients that CDVE computes for a family are the partial derivatives of the network polynomial with respect to that family's parameters, which one backward pass over a circuit returns for all families at once; determinism in an LCN (bounds of $0$ or $1$) likewise fixes cluster states of the CJT program to zero. LCNs also relate to probabilistic logics such as ProbLog, DeepProbLog~\citep{manhaeve2018deepproblog}, MLNs and PSL, but allow imprecise assessments.
+Exact inference in LCNs has so far been limited to constrained nonlinear optimization over the full joint distribution~\citep{marinescu2022neurips}, and approximate inference to ARIEL~\citep{marinescu2023lcn}; related work addresses abductive reasoning~\citep{marinescu2024neurips} and the chain-graph factorization of LCNs~\citep{cozman23a}. CJT uses the running-intersection structure of junction-tree methods \citep{spiegelhalter88,jensen90}, but imposes calibration as constraints of one optimization problem over a nonconvex set, and must also discharge the LCN's independence assertions on the tree. Credal networks \citep{cozman2000credal} have a rich algorithmic toolbox, including 2U/L2U~\citep{l2u}, GL2U~\citep{antonucci2010} and ApproxLP~\citep{antonucci2015approxlp}; our compilation makes it applicable to LCNs, and family realizability identifies when doing so loses no precision. Arithmetic circuits \citep{darwiche2003differential,darwiche2009book} exploit determinism and local structure beyond the treewidth bound; they can represent the objective of LCN inference, but not replace the optimization. LCNs also relate to probabilistic logics such as ProbLog, DeepProbLog~\citep{manhaeve2018deepproblog}, MLNs and PSL, but allow imprecise assessments.
 
 %% ================================================================
 \section{Conclusion}
 \label{sec-conclusion}
 %% ================================================================
 
-We introduced Credal Junction Tree (CJT), an exact inference algorithm for chain-graph LCNs that replaces the $2^n$-variable joint formulation by a nonlinear program over junction-tree cluster marginals, exponential in the treewidth rather than in the number of propositions, and proved that, under conditions it checks mechanically, its certified optimum gives the exact lower and upper probabilities. As a complementary route, we compiled chain-graph LCNs into credal networks, characterized the family-realizable LCNs on which this preserves the exact bounds, and adapted three credal-network algorithms to it. Empirically, CJT with a global solver certifies exact bounds on LCNs with $100$ propositions; on family-realizable LCNs the compiled methods match them in seconds, and outside that class, as on realistic LCNs, their bounds are sound but loose, while ARIEL is tight but unguaranteed. Next steps include compiled representations for non-root marginals, which would close most of the measured gap, and memory-bounded variants of CVE.
+CJT replaces the $2^n$-variable joint formulation of LCN inference by a nonlinear program over junction-tree cluster marginals, exponential in the width of the tree it builds, whose certified optimum is exact under mechanically checked conditions; it certifies exact bounds for $100$ propositions. Credal-network compilation is exact on family-realizable LCNs and outer but loose beyond them, where ARIEL is tighter.
 
 \label{end-of-main}
 
@@ -538,9 +509,6 @@ This paper presents work whose goal is to advance the field of Machine Learning.
 \section{Preliminaries}
 \label{sec:prelim}
 %% ================================================================
-
-\noindent\textbf{Note on this revision.} The appendix has been rewritten throughout: the proofs, the detailed descriptions of all algorithms and the experimental evaluation were revised, and the full descriptions of CVE, IVBP and CDVE moved here from the main text (Appendices~\ref{sec-full-cve}--\ref{sec-full-cdve}). Sections marked \emph{(new)} have no counterpart in the submitted version; text in blue is new or changed.
-
 
 A Logical Credal Network specifies imprecise probabilistic knowledge by
 bounding the probabilities of propositional formulas: a \emph{sentence} is either
@@ -739,6 +707,23 @@ the atoms of $\varphi_s$ are pairwise joined by undirected structure edges; with
 $\tau_s=\mathrm{False}$ the edges point from $v_{\varphi_s}$ to its atoms only, and
 the atoms of $\varphi_s$ are not joined. When $\varphi_s$ has at most one atom the
 flag changes neither $\pa_P$, $\mathrm{de}_P$ nor the structure.
+
+\paragraph{Parents and descendants in $G_P$.}
+$G_P$ has one formula node per \emph{occurrence} of a non-atomic formula in a
+sentence: two sentences that share a formula get two distinct nodes. For an atom
+$X$,
+\begin{itemize}
+  \item $\pa_P(X)$ is the set of atoms $Y\neq X$ with a directed path
+    $Y\to\cdots\to X$ in $G_P$ all of whose intermediate nodes (if any) are formula
+    nodes;
+  \item $\mathrm{de}_P(X)$ is the set of atoms $Y\neq X$ with a directed path
+    $X\to\cdots\to Y$ in $G_P$ none of whose intermediate nodes lies in $\pa_P(X)$
+    (a parent of $X$ may be an endpoint, but not an intermediate node).
+\end{itemize}
+Per-occurrence nodes are needed for Lemma~\ref{lem:dag}. If identical formulas
+shared a node, the sentences $P(X\mid Y\wedge Z)$ and $P(Y\wedge Z\mid U)$ would
+create the path $U\to v_{Y\wedge Z}\to X$, making $U$ a parent of $X$ although the
+structure has no edge $U\to X$.
 
 \paragraph{The set $\DLCN$.}
 The Local Markov Condition (Definition~\ref{def:lmc-lcn}) attaches to the program
@@ -1073,8 +1058,8 @@ Let $\cL$ be a chain-graph LCN and $\DLCN^{+}=\{p\in\DLCN:\ p(\bx)>0\ \forall\bx
 its strictly positive part. Then
 \begin{enumerate}
   \item[(a)] every $p\in\DLCN^+$ factorizes along $D$, with
-  $\theta_{v,\pi}=p(\ch_v\mid\pi)$: $p$ satisfies LMC(LCN), which equals LMC(C)
-  \citep{cozman23a}, so by positivity it factorizes as in
+  $\theta_{v,\pi}=p(\ch_v\mid\pi)$: $p$ satisfies LMC(LCN), which for strictly
+  positive distributions is equivalent to LMC(C) \citep{cozman23a}, so it factorizes as in
   \eqref{eq:factorization} \citep{cowell99}, and
   $\mathrm{bd}_G(\cT_v)\subseteq\pa_v$;
   \item[(b)] $\DLCN^+\subseteq\mathcal P_{\mathrm{SE}}$: every row of $p$ has
@@ -1094,6 +1079,15 @@ $\DLCN\setminus\overline{\DLCN^+}$, and $\DLCN^+$ may be empty (e.g.\ when a
 sentence forces a probability to $0$); on a non-factorizing compound LCN the
 credal-network bounds need not be outer for $\DLCN$
 (\texttt{fr\_counter\_factorizing}, Section~\ref{sec:fr-counter}).
+
+The two Markov conditions in (a) need not coincide as sets of assertions. For
+the structure $C-D-E$, $E\to F$ (sentences $P(C\oplus D)$ and $P(D\oplus E)$ with
+$\tau=\mathrm{True}$, and $P(F\mid E)$), LMC(LCN) gives $(C\indep E,F\mid D)$,
+$(D\indep F\mid C,E)$, $(E\indep C\mid D)$ and $(F\indep C,D\mid E)$. LMC(C)
+gives $(C\indep E\mid D)$, $(E\indep C\mid D)$ and $(F\indep C,D\mid E)$, and no
+assertion for $D$, since every node other than $D$ is in $\mathrm{bd}_G(D)$ or
+$\mathrm{de}_G(D)$. The two lists are equivalent through the global Markov
+property, which requires positivity in general.
 \end{remark}
 
 Every statement below about \emph{sets} is made for $\mathcal P_{\mathrm{SE}}$;
@@ -1175,7 +1169,7 @@ $\bE$ (possibly empty). The cluster budget $\beta$ bounds $|C|$
 (\texttt{max\_cluster\_atoms}, $\beta=16$ by default).
 
 \begin{algorithm}[t]
-\caption{\textsc{CJT}: marginal bounds at treewidth cost}
+\caption{\textsc{CJT}: marginal bounds over cluster marginals}
 \label{alg:cjt}
 \begin{algorithmic}[1]
 \Require sentences $\Sigma$, LMC assertions $\Lambda$, component DAG $D$ with family
@@ -1243,7 +1237,18 @@ co-occur in some scope --- eliminating at each step a vertex whose elimination
 adds fewest fill-in edges. The \emph{ordered} order eliminates the nodes of the
 component DAG $D$ in \emph{reverse topological} order; on the resulting
 tree every LMC assertion can be discharged by one hosted row per node, with no
-widening (Proposition~\ref{prop:ordered}). The choice between the two trees is
+widening (Proposition~\ref{prop:ordered}). Any reverse topological order will do,
+so the order only affects the width. CJT chooses it greedily: at each step it
+eliminates the remaining sink of $D$ (a node with no remaining child) whose
+elimination adds the fewest fill-in edges to the interaction graph, breaking ties
+by the smaller resulting cluster (in atoms) and then by name. A fixed
+lexicographic topological order made the width depend on the names of the atoms.
+On a DAG ``ladder'' of treewidth $3$ (root $h$; $c_i$ with parent $h$; $d_i$ with
+parents $c_i$ and $d_{i-1}$) it gave clusters of $k+1$ atoms under one naming and
+of $4$ under another; the greedy order gives $4$ under both. The ordered tree's
+width is the induced width of the chosen reverse topological order. It is at
+least the treewidth of the interaction graph, and we do not bound it by the
+treewidth in general. The choice between the two trees is
 described at the end of Section~\ref{sec:algo-host}. For either order, buckets are
 formed along the order, each scope placed in the bucket of the first order node
 it contains; a bucket's cluster is the union of its scopes and of the messages of
@@ -1258,11 +1263,7 @@ running-intersection property \citep{beeri83,spiegelhalter88}. Since this proper
 which Lemma~\ref{lem:rip} rests, the implementation does not rely on the
 construction but \emph{checks} it on the final tree (\texttt{rip\_holds}): for every
 atom, the clusters containing it must induce a connected subtree of $T$
-(Definition~\ref{def:d5}); otherwise the result is not reported as exact. (An
-earlier version excluded the query node from elimination on the augmented tree of
-Section~\ref{sec:algo-solve}; the buckets whose message was that node alone became
-separate roots, so several components shared the query atom with no separator
-tying its copies together. The check catches exactly this.)
+(Definition~\ref{def:d5}); otherwise the result is not reported as exact.
 
 Each cluster's atom set is the union of the atoms of its nodes; a compound
 node contributes all atoms of its chain component at once, so a cluster may be
@@ -1338,14 +1339,20 @@ checks pass:
 (i) \emph{soundness} --- each row follows from a single LCN assertion with the same
 conditioning set by symmetry and decomposition, i.e.\ $\ch_v$ lies on one side and
 the atoms of $N_v\setminus\Pa(v)$ on the other (\texttt{\_lmc\_entails}); and
-(ii) \emph{completeness} --- every LCN assertion is, at node level, a d-separation
-of $D$ between pairwise disjoint sets of nodes, each of $X$, $\bY$, $\bZ$ being the
-union of the atoms of whole nodes. By Proposition~\ref{prop:ordered}, (i) gives the
-first half of H3 and (ii) the second. Check (ii) fails whenever an atom of a
-compound node carries an LMC assertion, since its siblings are among its LCN
-parents and hence in its conditioning set, which splits the node (as in the worked
-example of Section~\ref{sec:cjt-example}); in practice the ordered tree is
-therefore accepted only for DAG-structured LCNs. (For completeness, a compound
+(ii) \emph{completeness} --- every LCN assertion is either, at node level, a
+d-separation of $D$ between pairwise disjoint sets of nodes, each of $X$, $\bY$,
+$\bZ$ being the union of the atoms of whole nodes (it is then implied by the rows),
+or a \emph{residual}. A residual is, for instance, an assertion of an atom of a
+compound node, whose siblings are among its LCN parents and hence in its
+conditioning set, which splits the node (as in the worked example of
+Section~\ref{sec:cjt-example}). Each residual is reduced against $G^\ast(T)$
+(Lemma~\ref{lem:reduce}), and it is then either separator-entailed or imposed on a
+hosting cluster of the same tree, with no widening; the tree is rejected if some
+residual has no host. By Proposition~\ref{prop:ordered}, (i) gives the first half
+of H3 and (ii) the second (part (d) for the residuals). Residuals used to reject
+the ordered tree outright, and the min-fill fallback could then widen a
+treewidth-$3$ LCN to a single $n$-atom cluster or relax its assertions. On a
+collider chain with one compound node, the hybrid keeps width $3$ with H3. (For completeness, a compound
 $\ch_v=(x_1,\dots,x_k)$ would be imposed through the chain
 $x_i\indep \bR\mid\pa_v,x_{<i}$, $i=1,\dots,k$, with $\bR$ the atoms of
 $N_v\setminus\Pa(v)$, which is equivalent to the block row by contraction one way
@@ -1418,12 +1425,16 @@ structurally exact. Endpoints computed by the direct fallback use a local solver
 and carry no guarantee.
 \end{remark}
 
-\begin{remark}[A local solver yields an inner bound]\label{rem:ipoptinner}
+\begin{remark}[A local solver yields an inner bound when the program is exact]\label{rem:ipoptinner}
 Solved instead by a local method from a finite set of starting points --- keeping
 the smallest minimum and largest maximum found --- the procedure returns, at
-feasible points, a value no more extreme than the true optimum in each direction,
-so the interval is contained in the exact one, an \emph{inner} bound in the sense
-of Definition~\ref{def:char}. Points accepted within the solver's feasibility
+feasible points, a value no more extreme than the optimum of the program in each
+direction. When H1--H4 hold, that optimum is the exact LCN bound
+(Theorem~\ref{thm:d5}), so the interval is contained in the exact one, an
+\emph{inner} bound in the sense of Definition~\ref{def:char}. When they do not
+(an assertion was relaxed, or H1 fails), the feasible set strictly contains the
+projection of $\DLCN$, and a local optimum can lie beyond the true bound, so no
+inner guarantee holds. Points accepted within the solver's feasibility
 tolerance can violate this slightly, so the ipopt variant carries no formal
 guarantee. The implementation starts ipopt from uniform cluster marginals and
 restarts it from random points (at most four times) only when the result is
@@ -1496,12 +1507,14 @@ builds
 because $X\cup\bY\cup\bZ\subseteq C$ gives $|\bY|+|\bZ|\le w$. For each $\bz$ the
 rows summed over $\by$ vanish identically,
 $\sum_{\by}\bigl(P(x,\by,\bz)P(\bz)-P(x,\bz)P(\by,\bz)\bigr)=P(x,\bz)P(\bz)-P(x,\bz)P(\bz)=0$,
-so one row per $\bz$ is redundant and $2^{|\bZ|}(2^{|\bY|}-1)$ of them are
-independent. When H3 holds the imposed assertions number at most $n$: at most
+so one row per $\bz$ is redundant and the remaining $2^{|\bZ|}(2^{|\bY|}-1)$
+suffice (Lemma~\ref{lem:semigraphoid}(vi); we do not claim they are linearly
+independent). When H3 holds the imposed assertions number at most $n$: at most
 $|\Lambda|\le n$ on a min-fill tree (the LMC gives at most one assertion per atom,
 and reduction replaces an assertion by one), and at most one per atom of each node
-on an ordered tree. (Relaxation can impose up to $|\bY_{\mathrm{in}}|\le w$
-consequences per relaxed assertion.) This gives $O(n\,2^{w})$ independence rows.
+on an ordered tree. (Relaxation can impose up to $|\bY_{\mathrm{in}}|\le n$
+consequences per relaxed assertion; $\bY_{\mathrm{in}}$ is unhostable by definition,
+so it need not fit in a cluster.) This gives $O(n\,2^{w})$ independence rows.
 Under evidence the scaled program adds the variable $r$ and the normalization row
 $\langle A_{\be},y_{C_{\be}}\rangle=1$; the implementation also adds the valid
 inequalities $r\ge1$ and $y_{C,i}\le r$ of Section~\ref{sec:nlp}, which are implied
@@ -1789,7 +1802,12 @@ Bucket elimination along a min-fill order produces the four clusters
   C_1=\{B,E,A\},\qquad C_2=\{A,C,D\},\qquad C_3=\{E,A\},\qquad C_4=\{E\},
 \]
 with tree edges $C_1-C_3$, $C_2-C_3$ and $C_3-C_4$ and separators
-$\{E,A\}$, $\{A\}$ and $\{E\}$ (Figure~\ref{fig:cjt-example}(c)). The largest
+$\{E,A\}$, $\{A\}$ and $\{E\}$ (Figure~\ref{fig:cjt-example}(c)). We show this
+min-fill construction because it exercises the reduction of
+Lemma~\ref{lem:reduce}. For this LCN the implementation selects the ordered tree
+of Section~\ref{sec:algo-host}, with $C_3=\{B,E\}$ in place of $\{E,A\}$. That
+tree is the same size (22 variables, 24 constraints) and gives the same certified
+endpoints as the solution reported below. The largest
 cluster has three atoms, so $w=2$. The compound node $CD$ contributes both of its
 atoms to $C_2$ at once, which is why that cluster has three atoms although it
 comes from a family with only two nodes. The clusters containing each atom are
@@ -2165,6 +2183,13 @@ graph on the nodes in which two nodes are adjacent iff their atoms share a clust
   directed local Markov property of $D$, so every distribution satisfying
   $\Lambda$ satisfies $v\indep(\text{non-descendants}\setminus\Pa(v))\mid\Pa(v)$, and
   \eqref{eq:ordered-row} follows by decomposition, by (a).
+\item[(d)] More generally, split $\Lambda$ into the assertions that are
+  d-separations of $D$ between disjoint sets of whole nodes and the remaining
+  \emph{residuals}. Impose the rows \eqref{eq:ordered-row}, and for every residual
+  $(X\indep\bY\mid\bZ)$ impose $(X\indep\bY_{\mathrm{in}}\mid\bZ)$ of
+  Lemma~\ref{lem:reduce} on a hosting cluster (nothing if
+  $\bY_{\mathrm{in}}=\varnothing$). Then the second half of H3 holds, and the first
+  half holds if each row is implied as in (c).
 \end{enumerate}
 \end{proposition}
 
@@ -2258,17 +2283,28 @@ obtained from one assertion of $\Lambda$ by symmetry and decomposition, every
 distribution satisfying $\Lambda$ satisfies it (semi-graphoid axioms). The
 DAG-structured case is Lemma~\ref{lem:dag} followed by decomposition, since
 $N_v\setminus\Pa(v)$ consists of non-descendants of $v$ that are not parents (a).
+
+(d) Let $p$ factorize over the cliques of $G^\ast(T)$ and satisfy the imposed
+rows. By (b) it satisfies every d-separation of $D$ between whole nodes, hence every
+non-residual assertion. For a residual, $p$ satisfies
+$X\indep\bY_{\mathrm{in}}\mid\bZ$ (imposed, or vacuous when
+$\bY_{\mathrm{in}}=\varnothing$), which by Lemma~\ref{lem:reduce} is equivalent
+under $p$ to $X\indep\bY\mid\bZ$. The first half is unchanged: a residual's reduced
+form is implied by the residual itself through decomposition, so every
+distribution satisfying $\Lambda$ satisfies it.
 \end{proof}
 
 The implementation checks, per instance, the two conditions (i) and (ii) of
-Section~\ref{sec:algo-host} that make Proposition~\ref{prop:ordered}(c)
-applicable; in (ii) each of $X$, $\bY$, $\bZ$ must be the union of the atoms of
-whole nodes, since conditioning on one atom of a compound node is not
-conditioning on the node. If either check fails, the ordered tree is discarded and
-the min-fill triage is used. They fail when an assertion splits a compound node,
-as in the worked example of Section~\ref{sec:cjt-example} and in the
-\texttt{smokers} example; for the latter the min-fill triage widens to a single
-$9$-atom cluster, which is exact but no cheaper than the direct program.
+Section~\ref{sec:algo-host} that make Proposition~\ref{prop:ordered}(c)--(d)
+applicable; in (ii) an assertion counts as implied only if each of $X$, $\bY$, $\bZ$
+is the union of the atoms of whole nodes, since conditioning on one atom of a
+compound node is not conditioning on the node. Otherwise it is a residual. If a
+row fails (i) or a residual has no host, the ordered tree is discarded and the
+min-fill triage is used. Check (i) fails when the block row of a compound child
+is not implied by a single assertion (the \texttt{new3} example). A residual has no
+host when its reduced scope spans clusters of the ordered tree (the
+\texttt{smokers} example); there the min-fill triage widens to a single $9$-atom
+cluster, which is exact but no cheaper than the direct program.
 
 Theorem~\ref{thm:cjt} of the main text is restated verbatim below as
 Theorem~\ref{thm:d5}; Theorem~\ref{thm:cjt-size} is proved in
@@ -2289,7 +2325,7 @@ common cluster. Then the optima of the CJT program are $\min_{p\in\DLCN}P_p(a)$
 and $\max_{p\in\DLCN}P_p(a)$, and the infimum and supremum of its
 Charnes--Cooper form are $\inf$ and $\sup$ of $P_p(a\mid\be)$ over
 $\{p\in\DLCN:p(\be)>0\}$, the program being infeasible iff that set is empty.
-Without H1, H2 and the second half of H3, these values are still outer bounds.
+If only H4 and the first half of H3 hold, these values are still outer bounds.
 \end{theorem}
 
 \begin{proof}
@@ -2913,7 +2949,19 @@ Section~\ref{sec:fr-counter} gives an example for each.
 \paragraph{Testing the hypotheses.} \texttt{realizability.realizability\_report} returns
 \texttt{fully\_realizable} (by Lemma~\ref{lem:invariance}), \texttt{locally\_feasible} and
 \texttt{infeasible\_rows}, \texttt{exact\_local\_sets} and \texttt{inexact\_rows},
-\texttt{dag\_structured}, and \texttt{product\_markov}; factorization is not tested. The
+\texttt{dag\_structured}, \texttt{product\_markov} and \texttt{factorizing}. The last is a sound
+sufficient test (\texttt{factorizing\_certified}). For a DAG, the local Markov property
+(every node independent of its non-descendants given its parents) is equivalent to
+factorization without positivity \citep{lauritzen1990}. So $\DLCN$ factorizes along $D$ if,
+for every node $v$, $(\ch_v\indep\atoms(\mathrm{nd}_D(v)\setminus\Pa(v))\mid\pa_v)$ follows
+from a single LMC assertion by symmetry, decomposition and weak union. The test returns
+\emph{true} when every such statement does (always for DAG-structured LCNs,
+Lemma~\ref{lem:dag}) and \emph{unknown} otherwise. A compound node with a non-parent
+non-descendant is typically \emph{unknown}: its block statement follows from the
+atom-wise LMC only through the intersection property. It is \emph{unknown} on the running
+example (Figure~\ref{fig:alarm}) and on both non-factorizing examples below, and
+\emph{true} on \texttt{fr\_counter\_box}, whose compound child has only its parent as a
+non-descendant. The
 product-Markov test (\texttt{lmc\_factorized}) returns \emph{true} without testing when every
 component is a single atom (justified by Lemma~\ref{lem:dag}). Otherwise, for LCNs with at most $14$
 atoms, it evaluates every LMC assertion in the joint form of Definition~\ref{def:ci}, over all
@@ -2985,6 +3033,29 @@ Without evidence the strong-extension bounds happen to contain the LCN ones ($P(
 against $[0.048,0.9]$). Hence for compound LCNs the outer guarantee of the compiled methods requires
 factorization; without it they bound only the closure of the strictly positive part of $\DLCN$
 (Remark~\ref{rem:posclosure}).
+
+\paragraph{Factorization fails even when every other hypothesis holds.}
+The previous example fails three hypotheses at once. The following one isolates
+factorization (\texttt{examples/fr\_counter\_nonfactorizing.lcn}). Let
+$Z\to Y\to\{C,D\}$ with $0.4\le P(Z)\le0.6$, $0.4\le P(Y\mid Z),P(Y\mid\lnot Z)\le0.6$,
+$0.3\le P(C\mid Y),P(C\mid\lnot Y)\le0.7$ and
+$0.2\le P(C\wedge D\mid Y),P(C\wedge D\mid\lnot Y)\le0.8$ (with $\tau$). Every sentence has
+form R1 or R2, and the LCN is locally feasible, product-Markov and has exact local
+sets. Its LMC is $(C\indep Z\mid Y,D)$ and $(D\indep Z\mid Y,C)$. The member
+$Z\sim\mathrm{Bern}(\tfrac12)$, $Y$ independent of $Z$ with $P(Y)=\tfrac12$, $C=D=\lnot Z$
+satisfies every sentence and both assertions, and it has $P(C\mid Z{=}1)=0$. Every
+member of $\mathcal P_{\mathrm{SE}}$ has $C$ independent of $Z$ given $Y$, and CVE
+gives $P(C\mid Z{=}1)\in[0.3,0.7]$: not even an outer bound, although
+Proposition~\ref{prop:suff-app} holds in every hypothesis it can test except
+factorization.
+
+\paragraph{Full realizability is needed on its own.}
+Let $A\to B$ with $P(A)=0.5$, $0.2\le P(B\mid A),P(B\mid\lnot A)\le0.8$ and the
+non-root marginal $P(B)=0.5$ (\texttt{examples/fr\_counter\_nonroot.lcn}). The LCN is
+DAG-structured (hence factorizing and product-Markov), consistent, locally feasible
+and has exact local sets, but $s_4$ is realizable in no family. $\DLCN$ forces
+$P(B)=0.5$. The local set of $B$ ignores $s_4$ at the family level, so the compiled
+network gives $P(B)\in[0.2,0.8]$: outer (Proposition~\ref{prop:incl}) but not exact.
 
 \paragraph{Local feasibility.}
 Let $U\to X$ with $0\le P(U)\le1$, $0.8\le P(X\mid U)\le1$, $0\le P(X\mid U)\le0.2$ and
@@ -3172,22 +3243,37 @@ covering argument (Lemma~\ref{lem:cover}(3)); keeping two at most doubles the si
 \paragraph{Numerical tolerances.} All three engines work on the enumerated vertices, which
 are exact only to floating-point precision: the LRS vertices of the alarm example sum to
 one only to about $4\cdot10^{-7}$. The removal decisions of $\prune_{\mathrm{hull}}$
-(\texttt{hull\_vertices}) use the following thresholds; each fallback keeps rows, and keeping
-a row is always sound.
+(\texttt{hull\_vertices}) are made \emph{scale-aware}, because under strong
+evidence the coordinates of one potential can differ by many orders of magnitude.
+An absolute rounding or rank threshold then deletes genuine extreme points. With
+40 aligned evidence atoms on each of two branches of a tree, it turned an exact
+interval $[0.0499,0.9244]$ into a single point. The thresholds are as follows.
 \begin{itemize}
-  \item Rays are deduplicated after rounding to $15$ decimals.
+  \item Before any test, every coordinate (column) of the potential is divided by its
+    maximum over the rows. This is a positive diagonal map, which sends vertices to
+    vertices and extreme rays to extreme rays, so nothing is lost. Rays are then
+    normalized and deduplicated at a \emph{relative} precision of $2^{-40}$ per entry,
+    which never rounds a positive entry to zero.
+  \item If the positive entries of some column still span more than nine orders of
+    magnitude, every row is kept.
   \item The rays are projected onto their affine hull by an SVD; singular values below
     $10^{-12}\cdot\mathrm{scale}\cdot\max(1,\sqrt{k})$ are cut, with $k$ the number of rows
-    and $\mathrm{scale}=\max(1,\max|\hat f|)$. Rank $0$ keeps one row and rank $1$ keeps the
-    two endpoints (closed form).
+    and $\mathrm{scale}=\max(1,\max|\hat f|)$ after the column scaling. Rank $0$ keeps one
+    row and rank $1$ keeps the two endpoints (closed form).
   \item qhull is used up to affine dimension $7$; dimensions $6$ and $7$ only with at most
     $5000$ rows.
   \item Otherwise, or if qhull fails, Clarkson's LP vertex test is used for at most $1000$
     rows. A row is removed only if a convex combination of other rows reproduces it to
     relative residual $10^{-10}$. Above $1000$ rows every row is kept.
 \end{itemize}
-IVBP (Appendix~\ref{sec-full-ibp}) merges message vertices that agree to $12$ decimals, and
-raises an error when one update would enumerate more than $200\,000$ corners.
+The remaining thresholds (the SVD cut and qhull's own facet merging) are
+floating-point decisions. They are not proved to keep every vertex, so the
+exactness statements below hold in exact arithmetic, and the implementation is
+checked against brute-force enumeration and against CDVE's inner intervals.
+IVBP (Appendix~\ref{sec-full-ibp}) merges message vertices at the same relative
+precision and orders the two vertices of a binary message by its odds $x_1/x_0$ (by
+$x_1$ alone, vectors near $(10^{-20},1)$ all compare equal). It raises an error
+when one update would enumerate more than $200\,000$ corners.
 
 \subsection{Algorithm}
 \label{sec:algorithm}
@@ -3254,6 +3340,23 @@ Two heuristics are supported; both hold $Z$ out of the ordering.
 
 \subsection{Running Example}
 \label{sec:example}
+
+\begin{figure}[ht]
+  \centering
+  \begin{subfigure}{0.3\textwidth}
+    \includegraphics[width=\textwidth]{figs/fig-cn.png}
+    \caption{Credal network}
+    \label{fig:cn}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.3\textwidth}
+    \includegraphics[width=.8\textwidth]{figs/fig-cset2.png}
+    \caption{Local credal set}
+    \label{fig:cset}
+  \end{subfigure}
+  \caption{The credal network for the chain-graph factorization of the LCN from Figure~\ref{fig:alarm}: any joint distribution in $\mathcal P_{\mathrm{SE}}$ factorizes as $P(B)\,P(E)\,P(A\mid B,E)\,P(C,D\mid A)$; (b) shows part of the local credal set $K(A\mid B,E)$.}
+  \label{fig:factorization}
+\end{figure}
 
 \begin{figure}[ht]
   \centering
@@ -3479,8 +3582,8 @@ u+v,\hat f_k\rangle>0$, and by Lemma~\ref{lem:hull}(b) (with $b=u+v$, $a=u$, $\m
 the kept rays) $R_{u,v}(\hat f)$ is a convex combination of the defined values
 $R_{u,v}(\hat f_k)$, with weights $\mu_k\propto\lambda_k\langle u+v,\hat f_k\rangle$. So some
 kept pair has a defined value at least, and some at most, $R_{u,v}(f,f)$. (The kept set is
-computed with the tolerances listed above; each fallback keeps more rows, which preserves
-the covering.)
+computed in floating point with the scale-aware tests listed above; the argument
+is for exact arithmetic.)
 
 (3) \emph{Quotient.} Pairs with $p=q=0$ are handled by (1). Let $(p,q)$ be removed and
 $(r,s)$ a kept member of its class, both scaled to mass $1$ (which changes no $R_{u,v}$). On
@@ -3596,7 +3699,8 @@ respect to $\DLCN$.
 
 \emph{Step 7 (precision).} The argument is exact for the vertices the compiler enumerated;
 the computed values carry their floating-point error (about $4\cdot10^{-7}$ for LRS) and the
-hull tolerances listed above, whose fallbacks only keep pairs.
+floating-point hull tests listed above, which are scale-aware but not proved to keep
+every vertex.
 \end{proof}
 
 \begin{proof}[Proof of Proposition~\ref{prop:cve-fptas}]
@@ -3753,10 +3857,13 @@ empty, IVBP reports $[0,1]$ for every atom and does not flag the result as exact
 
 \paragraph{Schedule.}
 The factors are updated in topological order, then in reverse topological order,
-alternating, until a sweep changes no message (Hausdorff distance of the vertex
-sets at most $10^{-12}$; at most $\max(T,2m+2)$ sweeps). On a loopy graph the tolerance is
-$\tau=10^{-6}$ and at most $T=100$ sweeps are run. Message vertices are merged at $12$
-decimals, and an update that would enumerate more than $200\,000$ corners raises an error.
+alternating, until a sweep changes no message. On a polytree that means
+identical vertex sets at relative precision $2^{-40}$, at most $\max(T,2m+2)$
+sweeps; an absolute threshold could stop while messages still differ in tiny
+coordinates that decide the bounds. On a loopy graph the stopping rule is a
+Hausdorff distance of at most $\tau=10^{-6}$, with at most $T=100$ sweeps. Message
+vertices are merged at relative precision $2^{-40}$, and an update that would
+enumerate more than $200\,000$ corners raises an error.
 
 \begin{algorithm}[t]
 \caption{Interval Belief Propagation (IVBP)}
@@ -3774,7 +3881,7 @@ decimals, and an update that would enumerate more than $200\,000$ corners raises
     \State $M_{f_V\to V}\gets$ $\pi$-message; $M_{f_V\to U}\gets$ $\lambda$-message,
            for $U\in\Pa(V)$
   \EndFor
-  \If{no message changed by more than $\tau$ ($10^{-12}$ on a polytree)}
+  \If{no message changed by more than $\tau$ (none changed, on a polytree)}
     \State \textbf{break}
   \EndIf
 \EndFor
