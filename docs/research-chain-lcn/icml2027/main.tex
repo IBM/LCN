@@ -1339,10 +1339,14 @@ checks pass:
 (i) \emph{soundness} --- each row follows from a single LCN assertion with the same
 conditioning set by symmetry and decomposition, i.e.\ $\ch_v$ lies on one side and
 the atoms of $N_v\setminus\Pa(v)$ on the other (\texttt{\_lmc\_entails}); and
-(ii) \emph{completeness} --- every LCN assertion is either, at node level, a
-d-separation of $D$ between pairwise disjoint sets of nodes, each of $X$, $\bY$,
-$\bZ$ being the union of the atoms of whole nodes (it is then implied by the rows),
-or a \emph{residual}. A residual is, for instance, an assertion of an atom of a
+(ii) \emph{completeness} --- every LCN assertion is either implied by the rows or a
+\emph{residual}. It is implied when it follows from a d-separation
+$(\hat X\indep\hat Y\mid\hat Z)$ of $D$ between disjoint sets of whole nodes by weak
+union and decomposition. That is, $\hat X$ and $\hat Y$ are the nodes of $X$ and
+$\bY$, every node of $\hat Z$ lies wholly in $\bZ$, and the other atoms of $\bZ$
+belong to $\hat X$ or $\hat Y$. An example is $(C_1\indep F\mid P,C_2)$ for a
+compound node $\{C_1,C_2\}$ with parent $P$ and an independent factor $F$
+(\texttt{examples/cjt\_compound\_exogenous.lcn}). A residual is, for instance, an assertion of an atom of a
 compound node, whose siblings are among its LCN parents and hence in its
 conditioning set, which splits the node (as in the worked example of
 Section~\ref{sec:cjt-example}). Each residual is reduced against $G^\ast(T)$
@@ -2183,9 +2187,9 @@ graph on the nodes in which two nodes are adjacent iff their atoms share a clust
   directed local Markov property of $D$, so every distribution satisfying
   $\Lambda$ satisfies $v\indep(\text{non-descendants}\setminus\Pa(v))\mid\Pa(v)$, and
   \eqref{eq:ordered-row} follows by decomposition, by (a).
-\item[(d)] More generally, split $\Lambda$ into the assertions that are
-  d-separations of $D$ between disjoint sets of whole nodes and the remaining
-  \emph{residuals}. Impose the rows \eqref{eq:ordered-row}, and for every residual
+\item[(d)] More generally, split $\Lambda$ into the assertions that follow, by
+  weak union and decomposition, from a d-separation of $D$ between disjoint sets
+  of whole nodes, and the remaining \emph{residuals}. Impose the rows \eqref{eq:ordered-row}, and for every residual
   $(X\indep\bY\mid\bZ)$ impose $(X\indep\bY_{\mathrm{in}}\mid\bZ)$ of
   Lemma~\ref{lem:reduce} on a hosting cluster (nothing if
   $\bY_{\mathrm{in}}=\varnothing$). Then the second half of H3 holds, and the first
@@ -2285,8 +2289,9 @@ DAG-structured case is Lemma~\ref{lem:dag} followed by decomposition, since
 $N_v\setminus\Pa(v)$ consists of non-descendants of $v$ that are not parents (a).
 
 (d) Let $p$ factorize over the cliques of $G^\ast(T)$ and satisfy the imposed
-rows. By (b) it satisfies every d-separation of $D$ between whole nodes, hence every
-non-residual assertion. For a residual, $p$ satisfies
+rows. By (b) it satisfies every d-separation of $D$ between whole nodes, and by the
+semi-graphoid rules (weak union, decomposition) every assertion that follows from
+one, hence every non-residual assertion. For a residual, $p$ satisfies
 $X\indep\bY_{\mathrm{in}}\mid\bZ$ (imposed, or vacuous when
 $\bY_{\mathrm{in}}=\varnothing$), which by Lemma~\ref{lem:reduce} is equivalent
 under $p$ to $X\indep\bY\mid\bZ$. The first half is unchanged: a residual's reduced

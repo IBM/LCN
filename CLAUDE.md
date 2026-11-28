@@ -120,6 +120,22 @@ There is **no** `lcn/inference/legacy/` package — it was removed; the active e
     - `ktree_sweep_fr_ar` (k = 1–6, n ∈ {20, 50});
     - `dag_tw_sweep_fr_ar` (caps 4–6, n ∈ {20, 50, 100});
     - `nr_{tree,dag}_large_ar` (m ∈ {0, 2, 8, 16} at n ∈ {20, 50, 100}).
+- **Phase 2b realistic chain-graph sets** (`tools/cg_benchmarks.py --sets cg_lp cg_nonconvex cg_random [cg_scotus] [--probe S]`):
+  - Generator repo `/Users/radu/git/IBM/lcn_chain_graph`, branch `icml-benchmarks`:
+    - explicit `; True` on multi-atom φ;
+    - structure knobs `exogenous_every`, `shared_cause_stride`, `cross_link_prob` / `max_cross_parents`, attached to single-atom components only;
+    - `generate --max-parent-components/--parent-window`;
+    - Supreme Court `num_justices=k` (3–9; needs the court data, absent on the Mac).
+  - Gates:
+    - this repo's chain components must equal the generator's;
+    - CJT structurally exact (H3 + RIP, no relaxation or fallback, width ≤ 12);
+    - optional SCIP probe: an all-infeasible program means *inconsistent*, which is dropped; an uncertified endpoint goes to `<set>_hard`.
+  - Each set has a `MANIFEST.json` (commit, parameters, width, nonlinear rows, `factorizing`, non-realizable count, rejected candidates with reasons). The evidence sidecars `<name>.evidence.json` come from the families' query templates; use them with `run_experiment.py --evidence-sidecar` (results in `evq/`, `evidence_atoms = -1`, K = `q` in a SLURM manifest).
+  - **Pairing rule:**
+    - `shared_cause` and `cross_link` keep CJT exact only on families whose compound components are sinks (alarm_cascade, wildfire). On the others (maintenance, clinic referral, specialist board) they put a non-parent predecessor in a compound node's elimination clique; the block row then needs the intersection property, so H3 fails.
+    - `exogenous_every` works on every family.
+    - Random graphs with compound components fail H3 at n ≥ 50.
+  - CJT `_implied_by_node_dsep`: an atom-level assertion counts as implied by the ordered rows when it follows from a node-level d-separation by weak union and decomposition (e.g. (C1 ⟂ F | P, C2) for a compound node {C1, C2}; `examples/cjt_compound_exogenous.lcn`).
 - **`lcn_chain_graph` instances** (`benchmarks/chain_graph`, `benchmarks/junkyu`; generator repo `/Users/radu/git/IBM/lcn_chain_graph`):
   - That repo treats every multi-atom φ as undirected (implicitly τ = True). This repo parses an absent flag as τ = False, so its files are DAG-structured here.
   - `benchmarks/chain_graph_tau` appends `; True` to every multi-atom φ (the generator's intended structure). It has compound components of 2–5 atoms, n up to 64. CJT takes the hybrid ordered tree with H3. It is `factorizing: unknown`; CVE was measured not to be outer on `alarm_response` with evidence (checked against `exact_scip`).

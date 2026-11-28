@@ -38,6 +38,8 @@ else
     read -r DIR RUN EV < <(sed -n "${SLURM_ARRAY_TASK_ID}p" "${MANIFEST:-experiments/slurm/manifest.txt}")
 fi
 EVIDENCE=${EV:-$EVIDENCE}
+# K = "q": each instance's own query evidence (<instance>.evidence.json).
+if [ "$EVIDENCE" = "q" ]; then EVARGS="--evidence-sidecar"; else EVARGS="--evidence-atoms $EVIDENCE"; fi
 if [ -z "${DIR:-}" ] || [ -z "${RUN:-}" ]; then
     echo "no (dir, run) for array index ${SLURM_ARRAY_TASK_ID:-none}" >&2
     exit 1
@@ -55,7 +57,7 @@ for ((i = 0; i < N_SHARDS; i++)); do
     "$PY" experiments/run_experiment.py \
         --input-dir "benchmarks/$DIR" --benchmark "$DIR" \
         --runs "$RUN" --shard "$i/$N_SHARDS" \
-        --output-dir "$OUT_DIR" --evidence-atoms "$EVIDENCE" \
+        --output-dir "$OUT_DIR" $EVARGS \
         --time-limit "$TIME_LIMIT" --memory-limit "$MEM_GB" \
         --num-threads 1 --no-cache --exact-threshold 15 \
         --verbosity 1 < /dev/null &

@@ -1145,6 +1145,35 @@ def _lmc_entails(lcn, x_atoms, rest_atoms, cond_atoms):
     return False
 
 
+def _implied_by_node_dsep(G, node_atoms, node_of, a):
+    """True iff the atom-level assertion ``a`` = (X _||_ Y | Z) follows from a
+    d-separation of the node DAG G by weak union and decomposition, hence holds
+    in every joint that factorizes along G (no positivity needed).
+
+    With X^ = nodes of X, Y^ = nodes of Y and Z^ = the nodes of Z outside
+    X^ u Y^: if X^, Y^ are disjoint, every node of Z^ lies wholly in Z, the
+    remaining atoms of Z are atoms of X^ or Y^ (e.g. the siblings of X in its
+    compound node), and Z^ d-separates X^ from Y^, then the block statement
+    (atoms(X^) _||_ atoms(Y^) | atoms(Z^)) holds; weak union moves those
+    remaining atoms into the conditioning set and decomposition drops the rest
+    of atoms(X^) and atoms(Y^). This covers the whole-node case and, e.g.,
+    (C1 _||_ F | P, C2) for a compound node {C1, C2} with parent P."""
+    import networkx as nx
+    X = {node_of[t] for t in a.event1}
+    Y = {node_of[t] for t in a.event2}
+    if not X or not Y or X & Y:
+        return False
+    Zatoms = set(a.event3)
+    Zn = {node_of[t] for t in Zatoms} - X - Y
+    if any(not set(node_atoms[v]) <= Zatoms for v in Zn):
+        return False
+    covered = {t for v in Zn for t in node_atoms[v]}
+    xy_atoms = {t for v in X | Y for t in node_atoms[v]}
+    if not (Zatoms - covered) <= xy_atoms:
+        return False
+    return nx.is_d_separator(G, X, Y, Zn)
+
+
 def _triage_ordered(cnv, jt):
     """
     LMC discharge for the ORDERED-Markov tree (``jt.order == 'topological'``).
@@ -1219,14 +1248,7 @@ def _triage_ordered(cnv, jt):
     counts = {"implied": 0, "entailed": 0, "hosted": 0}
     imposed = set()
     for a in lcn.independencies.get_assertions():
-        X = {node_of[t] for t in a.event1}
-        Y = {node_of[t] for t in a.event2}
-        Z = {node_of[t] for t in a.event3}
-        whole = not ((X & Y) or (X & Z) or (Y & Z)) and all(
-            set(atoms_) == {t for v in nodes_ for t in na[v]}
-            for atoms_, nodes_ in ((a.event1, X), (a.event2, Y),
-                                   (a.event3, Z)))
-        if whole and nx.is_d_separator(G, X, Y, Z):
+        if _implied_by_node_dsep(G, na, node_of, a):
             counts["implied"] += 1
             continue
         Xa, Ya, Za = (sorted(a.event1), sorted(a.event2), sorted(a.event3))

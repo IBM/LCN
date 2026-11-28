@@ -63,13 +63,14 @@ def main():
     tot_done = tot_exp = 0
     for parts in pairs:
         d, r = parts[0], parts[1]
-        ev = int(parts[2]) if len(parts) > 2 else args.ev
+        ev = parts[2] if len(parts) > 2 else args.ev
         inst = glob.glob(os.path.join("benchmarks", d, "**", "*.lcn"), recursive=True)
         if r.startswith("exact"):
             inst = [p for p in inst if (n_vars(p) or 0) <= EXACT_THRESHOLD]
         exp = len(inst)
         c = collections.Counter()
-        for f in glob.glob(os.path.join("results", d, f"ev{ev}", f"{r}.shard*.jsonl")):
+        evdir = "evq" if str(ev) == "q" else f"ev{ev}"
+        for f in glob.glob(os.path.join("results", d, evdir, f"{r}.shard*.jsonl")):
             for line in open(f):
                 try:
                     c[json.loads(line).get("status", "?")] += 1
@@ -80,7 +81,7 @@ def main():
         tot_exp += exp
         if done == 0:
             continue
-        print(f"{d:20s} {r:14s} ev{ev:<3d} {done:4d}/{exp:<4d}  {c['ok']:3d} {c['timeout']:3d} "
+        print(f"{d:20s} {r:14s} ev{str(ev):<3s} {done:4d}/{exp:<4d}  {c['ok']:3d} {c['timeout']:3d} "
               f"{c['memory']:3d} {c['error']:3d}")
     print(f"TOTAL records {tot_done}/{tot_exp} ({100 * tot_done / max(tot_exp, 1):.1f}%)")
 

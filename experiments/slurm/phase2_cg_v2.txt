@@ -1,0 +1,62 @@
+cg_lp exact_scip
+cg_lp exact_ipopt
+cg_lp cjt_scip
+cg_lp cjt_ipopt
+cg_lp ariel
+cg_lp cve
+cg_lp cve_eps_0.1
+cg_lp ivbp
+cg_lp cdve
+cg_lp l2u
+cg_lp cnmc
+cg_nonconvex exact_scip
+cg_nonconvex exact_ipopt
+cg_nonconvex cjt_scip
+cg_nonconvex cjt_ipopt
+cg_nonconvex ariel
+cg_nonconvex cve
+cg_nonconvex cve_eps_0.1
+cg_nonconvex ivbp
+cg_nonconvex cdve
+cg_nonconvex l2u
+cg_nonconvex cnmc
+cg_random exact_scip
+cg_random exact_ipopt
+cg_random cjt_scip
+cg_random cjt_ipopt
+cg_random ariel
+cg_random cve
+cg_random cve_eps_0.1
+cg_random ivbp
+cg_random cdve
+cg_random l2u
+cg_random cnmc
+cg_court exact_scip
+cg_court exact_ipopt
+cg_court cjt_scip
+cg_court cjt_ipopt
+cg_court ariel
+cg_court cve
+cg_court cve_eps_0.1
+cg_court ivbp
+cg_court cdve
+cg_court l2u
+cg_court cnmc
+cg_lp cjt_scip q
+cg_lp ariel q
+cg_lp cve q
+cg_lp cve_eps_0.1 q
+cg_lp ivbp q
+cg_lp cdve q
+cg_nonconvex cjt_scip q
+cg_nonconvex ariel q
+cg_nonconvex cve q
+cg_nonconvex cve_eps_0.1 q
+cg_nonconvex ivbp q
+cg_nonconvex cdve q
+cg_court cjt_scip q
+cg_court ariel q
+cg_court cve q
+cg_court cve_eps_0.1 q
+cg_court ivbp q
+cg_court cdve q

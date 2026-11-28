@@ -385,3 +385,25 @@ def test_check_duals_on_realizable_sets():
     assert d["certified"] == 2 and d["uncertified"] == 2
     # y's upper dual bound 0.5 lies INSIDE CVE's exact 0.55: wrong side
     assert [b[5] for b in d["bad"]] == ["dual-wrong-side"]
+
+
+def test_sidecar_evidence_and_query_parsing(tmp_path):
+    import importlib.util
+    import json as _json
+    import run_experiment as rx
+    lcn = tmp_path / "inst.lcn"
+    lcn.write_text("s: 0.1 <= P(A) <= 0.2\n")
+    assert rx.sidecar_evidence(str(lcn)) == {}
+    (tmp_path / "inst.evidence.json").write_text(
+        _json.dumps({"evidence": {"A": 1, "B": 0}}))
+    assert rx.sidecar_evidence(str(lcn)) == {"A": 1, "B": 0}
+    spec = importlib.util.spec_from_file_location(
+        "cg_benchmarks", os.path.join(_ROOT, "tools", "cg_benchmarks.py"))
+    cg = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cg)
+    meta = {"queries": [
+        {"target": "X and Y", "evidence": "A"},           # compound target
+        {"target": "D", "evidence": "R and not S"}]}
+    ev, q = cg.query_evidence(meta)
+    assert ev == {"R": 1, "S": 0} and q["target"] == "D"
+    assert cg.query_evidence({"queries": []}) == (None, None)

@@ -592,3 +592,39 @@ Realistic (narrative families or real data), non-realizable, consistent and **ce
 
 ### Order
 Items 1 and 5 first: they need no change in the generator's logic. Then 3, which only needs CLI parameters, then 2 and 4, which change `lcn_chain_graph`. Then 6. Then generate, gate and commit (7). Steps 2 and 4 touch another repository: confirm before changing it.
+
+### Phase 2b status (2026-11-28): done, ready for the cluster
+- **Generator** (`lcn_chain_graph`, branch `icml-benchmarks`, pushed as `252be08` and `dba903d`):
+  - explicit τ flags;
+  - structure knobs;
+  - bounded random fan-in;
+  - Supreme Court `num_justices=k` (code only; the court data is not available);
+  - the **`synthetic_court`** family, which needs no data: an issue atom and k voters in one undirected component, each voter conditioned on every configuration of (issue, neighbours), with parameters from a seeded issue-dependent Ising model. It is consistent by construction, and a test checks this by enumerating the joint.
+- **LCN side:**
+  - `tools/cg_benchmarks.py` (generate, gate, import, manifest, evidence sidecars);
+  - `run_experiment.py --evidence-sidecar` (`evq/`, K = `q` in SLURM manifests);
+  - CJT `_implied_by_node_dsep` (weak-union / decomposition implication from node-level d-separation; paper App. B check (ii) and `prop:ordered`(d) updated; `examples/cjt_compound_exogenous.lcn` plus a test).
+- **Sets** (all structurally exact for CJT; manifests in each directory):
+
+  | Set | Instances | Content |
+  |---|---|---|
+  | `cg_lp` | 79 | the families, n = 5–100, LP-easy (0 nonlinear rows). Probed: 8 inconsistent candidates dropped |
+  | `cg_nonconvex` | 78 | structure knobs, n = 22–59, width ≤ 10, every instance with imposed (bilinear) assertions; not probed |
+  | `cg_random` | 19 | random chain graphs, n = 20–100, width 4–7; 26 candidates rejected as not structurally exact (all compound graphs at n ≥ 50); not probed |
+  | `cg_court` | 54 | synthetic court, k = 3–9 voters, degree 2 / 4, credal (point for k ≤ 6); width k + 1; factorizing certified; consistent by construction |
+
+- **Probing:** stopped for `cg_nonconvex` and `cg_random`. Locally it would take hours (up to 2n × 30 s per instance), and the grid's `cjt_scip` runs give the same information: the certified / hard split, plus inconsistency as an all-infeasible program. Score the inconsistent instances separately.
+- **Measured on samples:**
+
+  | Instances | Nonlinear rows | Result |
+  |---|---|---|
+  | knob instances | 6–352 | mostly certified exact within minutes |
+  | `synthetic_court` k = 3 | 8 | certified in 1 s |
+  | `synthetic_court` k = 5 | 128 | 7 of 12 endpoints at 60 s per solve |
+
+  With evidence issue = 1, k = 4 certifies 0 of 8 in 433 s. The Charnes–Cooper scale is unbounded although P(issue) = 0.149 is known, so the bound r ≤ 1/0.149 (m2) would apply.
+- **Findings for the paper:**
+  1. CJT stays exact on compound components only while their elimination cliques contain parents alone. `shared_cause` / `cross_link` break this on families with internal compound components, because the block row then needs the intersection property.
+  2. Random compound chain graphs at n ≥ 50 are not structurally exact.
+  3. The generator produces inconsistent LCNs (8 of 87 in `cg_lp`).
+- **Grid:** `experiments/slurm/phase2_cg_v2.txt` (62 lines), the 4 sets × 11 runs at ev0, plus `cg_lp` / `cg_nonconvex` / `cg_court` × 6 runs with the family queries (K = `q`).

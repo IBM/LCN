@@ -71,6 +71,17 @@ def _exit_on_sigterm():
     signal.signal(signal.SIGTERM, _on_term)
 
 
+def sidecar_evidence(lcn_file):
+    """Evidence of a benchmark's own query (``<instance>.evidence.json``, as
+    written by tools/cg_benchmarks.py from the generator's query templates):
+    {"evidence": {atom: 0/1}, ...}; {} if there is no sidecar."""
+    path = os.path.splitext(lcn_file)[0] + ".evidence.json"
+    if not os.path.exists(path):
+        return {}
+    with open(path) as f:
+        return {a: int(v) for a, v in json.load(f).get("evidence", {}).items()}
+
+
 def sample_evidence(lcn_file, k, seed=0):
     """Deterministic evidence for one instance: ``k`` atoms drawn uniformly
     without replacement and a uniform 0/1 value for each, from a generator
@@ -171,6 +182,11 @@ Parallel usage -- each (benchmark, evidence level, run) gets its own file:
         help="observed atoms per instance, drawn deterministically "
              "(default: 0 = no evidence); results go to ev{K}/")
     parser.add_argument(
+        "--evidence-sidecar", action="store_true",
+        help="use each instance's own query evidence (<instance>.evidence.json) "
+             "instead of --evidence-atoms; results go to evq/ and records carry "
+             "evidence_atoms = -1")
+    parser.add_argument(
         "--evidence-seed", type=int, default=0,
         help="seed of the per-instance evidence draw (default: 0)")
     parser.add_argument(
@@ -242,6 +258,8 @@ Parallel usage -- each (benchmark, evidence level, run) gets its own file:
             todo.append((name, algo, params))
     k_ev = max(0, args.evidence_atoms)
     ev_dir = f"ev{k_ev}"
+    if args.evidence_sidecar:
+        k_ev, ev_dir = -1, "evq"
     for out_name, algo, params in todo:
         kw = dict(base_kwargs)
         kw.update({k: v for k, v in params.items() if v is not None})
@@ -278,8 +296,12 @@ Parallel usage -- each (benchmark, evidence level, run) gets its own file:
                     continue
 
                 kwargs = dict(kw)
-                evidence = {} if algo in STAGES else \
-                    sample_evidence(instance, k_ev, args.evidence_seed)
+                if algo in STAGES:
+                    evidence = {}
+                elif args.evidence_sidecar:
+                    evidence = sidecar_evidence(instance)
+                else:
+                    evidence = sample_evidence(instance, k_ev, args.evidence_seed)
 
                 result = run_single(
                     instance, algo, evidence=evidence,

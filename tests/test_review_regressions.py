@@ -233,3 +233,24 @@ def test_perturb_dense_base_uses_the_bn_witness():
             continue
         val = Generator._witness_value(s.phi_formula, w, s.psi_formula)
         assert s.lower_prob - 1e-6 <= val <= s.upper_prob + 1e-6
+
+
+def test_atom_level_assertion_implied_by_node_dsep_keeps_ordered_tree():
+    # (C1 _||_ F | P, C2) follows from ({C1,C2} _||_ F | P) by weak union.
+    import networkx as nx
+    jt = _cjt_tree("cjt_compound_exogenous.lcn")
+    assert jt.h3["mode"] == "ordered" and jt.h3["holds"]
+    assert jt.h3["relaxed"] == 0 and jt.rip_holds()
+    G = nx.DiGraph([("P", "C1-C2"), ("C1-C2", "D"), ("F", "D")])
+    na = {"P": ["P"], "C1-C2": ["C1", "C2"], "D": ["D"], "F": ["F"]}
+    node_of = {a: v for v, ats in na.items() for a in ats}
+
+    class A:
+        def __init__(self, x, y, z):
+            self.event1, self.event2, self.event3 = x, y, z
+    assert C._implied_by_node_dsep(G, na, node_of, A(["C1"], ["F"], ["P", "C2"]))
+    assert C._implied_by_node_dsep(G, na, node_of, A(["C1", "C2"], ["F"], ["P"]))
+    # conditioning on D (a collider) opens the path: not implied
+    assert not C._implied_by_node_dsep(G, na, node_of, A(["C1"], ["F"], ["P", "C2", "D"]))
+    # X and Y inside the same compound node: never implied by the node DAG
+    assert not C._implied_by_node_dsep(G, na, node_of, A(["C1"], ["C2"], ["P"]))
