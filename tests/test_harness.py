@@ -21,6 +21,7 @@
 
 import argparse
 import json
+import math
 import os
 import subprocess
 import sys
@@ -546,3 +547,61 @@ def test_inconsistent_answers_are_flagged():
     cons = {("b", "i.lcn"): "inconsistent"}
     recs = [_rec("cve", {"x": (0.2, 0.4)}), _rec("cjt_scip", {"x": (0.0, 1.0)})]
     assert ar.inconsistent_answers(recs, cons) == {"cve": 1}
+
+
+# ----------------------------------------------------------------------
+# Per-instance time limit: reference endpoints from timeout records,
+# coverage, brackets, --common
+# ----------------------------------------------------------------------
+
+def _timeout_ref():
+    # x: min certified 0.2; max uncertified, incumbent 0.7, dual 0.9
+    return _rec("cjt_scip", {"x": (0.2, 0.9)}, status="timeout",
+                timeout_reason="deadline", cjt_atom_structural={"x": True},
+                cjt_solves=[
+                    {"atom": "x", "sense": "min", "certified": True,
+                     "value": 0.2, "primal": 0.2, "dual": 0.2},
+                    {"atom": "x", "sense": "max", "certified": False,
+                     "value": 0.9, "primal": 0.7, "dual": 0.9}])
+
+
+def test_timeout_reference_contributes_certified_endpoints():
+    cdve = _rec("cdve", {"x": (0.25, 0.8)})
+    rows, viol = ar.analyze([_timeout_ref(), cdve], verbose=False)
+    r = _row(rows, "cdve")
+    assert r["n_instances"] == 1 and r["mae_lb"] == pytest.approx(0.05)
+    assert math.isnan(r["mae_ub"])            # the max is not certified
+    assert r["ref_cov"] == pytest.approx(0.5) and r["ref_full"] == 0.0
+    # bracketed max: true max in [0.7, 0.9]; |0.8 - t| in [0, 0.1]
+    assert r["n_bracketed"] == 1
+    assert r["mae_all_lo"] == pytest.approx(0.025)   # (0.05 + 0) / 2
+    assert r["mae_all_hi"] == pytest.approx(0.075)   # (0.05 + 0.1) / 2
+    assert not viol
+
+
+def test_bracket_violation_of_an_inner_method():
+    # an inner method above the dual bound of the max is certainly wrong
+    cdve = _rec("cdve", {"x": (0.25, 0.95)})
+    rows, viol = ar.analyze([_timeout_ref(), cdve], verbose=False)
+    assert _row(rows, "cdve")["viol"] == 1
+    assert viol[0][5] == "upper-bracket" and viol[0][7] == pytest.approx(0.9)
+
+
+def test_bracket_drops_incumbent_off_exact_routes():
+    ref = _timeout_ref()
+    ref["cjt_atom_structural"] = {"x": False}
+    assert ar.reference_bracket(ref, "x", "max") == (0.0, 0.9)
+    assert ar.reference_bracket(_timeout_ref(), "x", "max") == (0.7, 0.9)
+    assert ar.reference_bracket(_timeout_ref(), "x", "min") == (0.2, 0.2)
+
+
+def test_common_restricts_to_instances_solved_by_all():
+    ref2 = dict(_timeout_ref(), instance="j.lcn")
+    cve = _rec("cve", {"x": (0.1, 0.95)})
+    cdve1 = _rec("cdve", {"x": (0.25, 0.8)})
+    cdve2 = dict(_rec("cdve", {"x": (0.25, 0.8)}), instance="j.lcn")
+    recs = [_timeout_ref(), ref2, cve, cdve1, cdve2]
+    assert _row(ar.analyze(recs, verbose=False)[0], "cdve")["n_instances"] == 2
+    rows, _ = ar.analyze(recs, verbose=False, common=True)
+    assert _row(rows, "cdve")["n_instances"] == 1
+    assert _row(rows, "cve")["n_instances"] == 1

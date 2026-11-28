@@ -739,3 +739,92 @@ class TestCompoundQueryEvidence:
                     else:
                         assert val <= m[atom][1] + _TOL
         assert n_cert >= 2
+
+
+# ======================================================================
+# Iterative-deepening endpoint scheduler (solve_endpoints), fake jobs
+# ======================================================================
+
+class TestSolveEndpoints:
+
+    @staticmethod
+    def _job(need, log, key, early=False, dual=0.1):
+        # certifies once given a slice >= need; otherwise uses its whole slice
+        # (or stops early) and returns a dual bound improving with the slice
+        def fn(tl):
+            log.append((key, tl))
+            if tl >= need:
+                return 0.5, {"certified": True, "termination": "optimal"}
+            if not early:
+                import time as _t
+                _t.sleep(min(tl, 0.02))
+            return dual * tl, {"certified": False,
+                               "termination": "other" if early else "maxTime"}
+        return fn
+
+    def _run(self, jobs, budget, monkeypatch, **kw):
+        from lcn.inference.marginal.cn import cjt as C
+        from lcn.inference.utils import global_solvers as gs
+        # time runs fast: every slice "takes" its length on a fake clock
+        clock = {"t": 1000.0}
+        monkeypatch.setattr(C.time, "time", lambda: clock["t"])
+        wrapped = {}
+        for k, fn in jobs.items():
+            def w(tl, fn=fn):
+                v, st = fn(tl)
+                clock["t"] += (tl if not st.get("certified") and
+                               st.get("termination") != "other" else 0.01)
+                return v, st
+            wrapped[k] = w
+        gs.set_deadline(clock["t"] + budget)
+        try:
+            return C.solve_endpoints(wrapped, kw.get("cap"), global_=True,
+                                     sound=kw.get("sound", "outer"))
+        finally:
+            gs.set_deadline(None)
+
+    def test_easy_endpoints_are_not_starved(self, monkeypatch):
+        log = []
+        jobs = {("h", "min"): self._job(1e9, log, "h")}
+        jobs.update({(f"e{i}", "min"): self._job(0.5, log, f"e{i}")
+                     for i in range(5)})
+        res = self._run(jobs, 600, monkeypatch)
+        sched = res.pop("_schedule")
+        assert all(res[(f"e{i}", "min")][1]["certified"] for i in range(5))
+        assert not res[("h", "min")][1]["certified"]
+        # the hard endpoint was retried with growing slices
+        h = [tl for k, tl in log if k == "h"]
+        assert len(h) >= 2 and h == sorted(h) and sched["passes"] == len(h)
+        # each easy endpoint was solved once
+        assert all(sum(1 for k, _ in log if k == f"e{i}") == 1
+                   for i in range(5))
+        assert res[("h", "min")][1]["attempts"] == len(h)
+
+    def test_early_stop_is_not_retried_and_sound_merge(self, monkeypatch):
+        log = []
+        jobs = {("x", "min"): self._job(1e9, log, "x", early=True),
+                ("y", "max"): self._job(1e9, log, "y", dual=-0.001)}
+        res = self._run(jobs, 300, monkeypatch)
+        res.pop("_schedule")
+        assert sum(1 for k, _ in log if k == "x") == 1
+        # outer merge of a max keeps the smallest sound bound
+        vals = [-0.001 * tl for k, tl in log if k == "y"]
+        assert res[("y", "max")][0] == pytest.approx(min(vals))
+
+    def test_inner_merge_keeps_best_incumbent(self):
+        from lcn.inference.marginal.cn.cjt import _better
+        a = (0.4, {"certified": False})
+        b = (0.3, {"certified": False})
+        assert _better(a, b, "min", "inner") is b
+        assert _better(a, b, "max", "inner") is a
+        assert _better(a, b, "min", "outer") is a
+        c = (0.9, {"certified": True})
+        assert _better(c, b, "min", "outer") is c
+
+    def test_without_deadline_single_pass(self):
+        from lcn.inference.marginal.cn.cjt import solve_endpoints
+        log = []
+        jobs = {("a", "min"): self._job(1e9, log, "a", early=True)}
+        res = solve_endpoints(jobs, 7.0, global_=True)
+        assert res["_schedule"] == {"passes": 1, "slices": [7.0]}
+        assert log == [("a", 7.0)]

@@ -1893,6 +1893,125 @@ def build_and_solve_jt_nlp(cnv, query, evidence=None, solver="ipopt",
     return lo, hi, info
 
 
+def _endpoint_job(model, jt, csize, obj_fn, sense, solver, gap_tol,
+                  verbosity, cert_tol, feastol, cut, verify):
+    """A re-solvable endpoint: fn(time_limit) -> (value, status dict)."""
+    def fn(time_limit):
+        st = []
+        v = _solve_sense(model, jt, obj_fn(), csize, sense, solver,
+                         time_limit, gap_tol, verbosity, status_out=st,
+                         cert_tol=cert_tol, feastol=feastol, cut=cut,
+                         verify=verify)
+        return v, (st[-1] if st else {"sense": sense, "value": None,
+                                      "certified": False,
+                                      "termination": "none"})
+    return fn
+
+
+# Iterative deepening (decided 2026-11-28): with one time limit per instance,
+# solving the endpoints one after another lets a single hard endpoint use the
+# whole budget. Pass 0 gives every endpoint a short slice; later passes retry
+# only the uncertified ones with growing slices until the run deadline.
+DEEPEN_FIRST_MAX = 10.0      # s, cap of the pass-0 slice
+DEEPEN_FIRST_SHARE = 0.25    # pass 0 uses at most this share of the budget
+DEEPEN_GROWTH = 4.0          # slice growth per pass
+DEEPEN_EARLY = 0.9           # stopped before this share of its slice: final
+
+
+def _better(old, new, sense, sound):
+    """Merge two attempts (value, status) of one endpoint. A certified attempt
+    wins. Otherwise, for ``sound="outer"`` values (CJT: the dual bound when
+    uncertified) keep the TIGHTER sound bound (larger for a min, smaller for
+    a max); for ``sound="inner"`` values (an incumbent) keep the better
+    incumbent (smaller for a min, larger for a max)."""
+    if old is None:
+        return new
+    (vo, so), (vn, sn) = old, new
+    if so.get("certified"):
+        return old
+    if sn.get("certified"):
+        return new
+    if vn is None:
+        return old
+    if vo is None:
+        return new
+    tighter = (vn > vo) if (sense == "min") == (sound == "outer") else (vn < vo)
+    return new if tighter else old
+
+
+def solve_endpoints(jobs, time_limit, global_=True, sound="outer"):
+    """Run endpoint jobs {(atom, sense): fn(time_limit) -> (value, status)}.
+
+    Without a run deadline (``global_solvers.set_deadline``) or with a local
+    solver: one pass, each solve capped by ``time_limit`` (the per-solve limit,
+    as before). With a deadline and a global solver: ITERATIVE DEEPENING --
+    pass 0 gives each endpoint s0 = min(DEEPEN_FIRST_MAX, max(1,
+    DEEPEN_FIRST_SHARE * remaining / #endpoints)); pass k retries the
+    uncertified endpoints with max(s0 * DEEPEN_GROWTH^k, remaining / #left),
+    each capped by ``time_limit`` (an explicit per-solve cap) and by the
+    deadline. An endpoint that stops uncertified before DEEPEN_EARLY of its
+    slice (numerics, infeasibility) is not retried. Each status gets
+    ``attempts`` and ``seconds`` (summed). Returns {key: (value, status)} plus
+    "_schedule": {"passes", "slices"}."""
+    from lcn.inference.utils.global_solvers import get_deadline
+    deadline = get_deadline()
+    out, attempts, secs = {}, {}, {}
+
+    def run(key, tl):
+        t = time.time()
+        v, st = jobs[key](tl)
+        dt = time.time() - t
+        attempts[key] = attempts.get(key, 0) + 1
+        secs[key] = secs.get(key, 0.0) + dt
+        out[key] = _better(out.get(key), (v, dict(st)), key[1], sound)
+        return st, dt
+
+    if deadline is None or not global_ or not jobs:
+        for key in jobs:
+            run(key, time_limit)
+        passes, slices = 1, [time_limit]
+    else:
+        cap = float(time_limit) if time_limit else float("inf")
+        pending = list(jobs)
+        rem = max(0.0, deadline - time.time())
+        s0 = min(DEEPEN_FIRST_MAX, max(1.0, DEEPEN_FIRST_SHARE * rem
+                                       / max(1, len(pending))))
+        passes, slices = 0, []
+        while pending:
+            rem = deadline - time.time()
+            if rem < 1.0:
+                break
+            sl = s0 if passes == 0 else max(s0 * DEEPEN_GROWTH ** passes,
+                                            rem / len(pending))
+            sl = min(sl, cap)
+            slices.append(round(sl, 2))
+            nxt = []
+            for key in pending:
+                if deadline - time.time() < 1.0:
+                    nxt.append(key)
+                    continue
+                st, dt = run(key, sl)
+                if st.get("certified"):
+                    continue
+                if dt < DEEPEN_EARLY * sl and st.get("termination") != "deadline":
+                    continue        # stopped early for another reason: final
+                nxt.append(key)
+            passes += 1
+            if sl >= cap:           # an explicit per-solve cap was reached
+                break
+            pending = nxt
+        for key in jobs:            # never attempted (deadline): vacuous
+            if key not in out:
+                out[key] = (None, {"sense": key[1], "value": None,
+                                   "certified": False,
+                                   "termination": "deadline"})
+    for key, (v, st) in out.items():
+        st["attempts"] = attempts.get(key, 0)
+        st["seconds"] = round(secs.get(key, 0.0), 3)
+    out["_schedule"] = {"passes": passes, "slices": slices}
+    return out
+
+
 class CredalJT:
     """
     Junction-tree exact marginal inference for chain-graph LCNs (scheme D5).
@@ -2008,6 +2127,8 @@ class CredalJT:
         self.singleton_marginals = {}
         self.nlp_stats = None
         self.evidence_route = None
+        self.schedule = None
+        self._aug_slot = {}
         if over_budget or fallback:
             # Cannot host every constraint within budget -> per-atom exact fallback.
             self._all_exact_fallback(atoms, evidence, verbosity)
@@ -2027,70 +2148,69 @@ class CredalJT:
                       "marginals; per-atom objective adds 1 ratio var/constraint "
                       "under evidence):")
                 print(_format_model_stats(self.nlp_stats))
+            # Endpoint jobs: one re-solvable (atom, sense) per endpoint, run
+            # by the iterative-deepening scheduler (solve_endpoints).
+            jobs = {}            # (atom, sense) -> fn(time_limit) -> (v, st)
+            routes = {}          # atom -> (route, structural)
+            fallback_atoms = []
             for atom in atoms:
                 host = jt.host([atom] + list(evidence.keys()))
+                cut = (objective_bounds or {}).get(atom)
                 if host is None:
                     # Atom + evidence not co-hosted on the shared tree (H4
                     # fails there): build a tree augmented by the atom+evidence
                     # node set for this atom alone (H4 then holds by
                     # construction); fall back to the direct 2^n formulation
                     # only if that tree is over budget or a sentence is unhosted.
-                    lo, hi, st, ex = self._augmented_atom(
-                        atom, evidence, solver, max_cluster_atoms, time_limit,
-                        gap_tol, cert_tol, verbosity, feastol=feastol,
-                        cut=(objective_bounds or {}).get(atom), verify=verify)
-                    if st is None:
-                        lo, hi = self._exact_atom(atom, evidence)
-                        self.atom_status[atom] = {"exact": False,
-                                                  "certified": False,
-                                                  "structural": False,
-                                                  "route": "direct-local"}
-                    else:
-                        for s_ in st:
-                            s_["atom"] = atom
-                        self.solve_status.extend(st)
-                        cert = all(s_["certified"] for s_ in st) and len(st) == 2
-                        self.atom_status[atom] = {
-                            "exact": bool(ex and cert), "certified": bool(cert),
-                            "structural": bool(ex), "route": "augmented"}
+                    tree = self._augmented_tree(atom, evidence,
+                                                max_cluster_atoms)
+                    if tree is None:
+                        fallback_atoms.append(atom)
+                        continue
+                    routes[atom] = ("augmented", tree[-1])
+                    for sense in ("min", "max"):
+                        jobs[(atom, sense)] = self._augmented_job(
+                            atom, evidence, tree, sense, solver, gap_tol,
+                            verbosity, cert_tol, feastol, cut, verify)
                 else:
-                    _clear_atom_objective(model)
-                    obj = _atom_objective(model, jt, csize, atom, host,
-                                          evidence, solver, fixed_pe=fixed_pe)
-                    if verbosity > 1:
-                        print(f"  [CJT] atom {atom} (host cluster {host}):")
-                    st = []
-                    cut = (objective_bounds or {}).get(atom)
-                    lo = _solve_sense(model, jt, obj, csize, 'min', solver,
-                                      time_limit, gap_tol, verbosity,
-                                      status_out=st, cert_tol=cert_tol,
-                                      feastol=feastol, cut=cut,
-                                      verify=verify)
-                    if verbosity > 1:
-                        print(f"    min P({atom}=1) = "
-                              f"{0.0 if lo is None else lo:.6f}; realized "
-                              f"separator messages at the minimizer:")
-                        _print_realized_messages(model, jt, csize, prefix="  ")
-                    hi = _solve_sense(model, jt, obj, csize, 'max', solver,
-                                      time_limit, gap_tol, verbosity,
-                                      status_out=st, cert_tol=cert_tol,
-                                      feastol=feastol, cut=cut,
-                                      verify=verify)
-                    if verbosity > 1:
-                        print(f"    max P({atom}=1) = "
-                              f"{1.0 if hi is None else hi:.6f}; realized "
-                              f"separator messages at the maximizer:")
-                        _print_realized_messages(model, jt, csize, prefix="  ")
-                    lo = 0.0 if lo is None else max(0.0, lo)
-                    hi = 1.0 if hi is None else min(1.0, hi)
-                    for s in st:
-                        s["atom"] = atom
-                    self.solve_status.extend(st)
-                    cert = all(s["certified"] for s in st) and len(st) == 2
-                    self.atom_status[atom] = {
-                        "exact": bool(self.d5_exact and cert),
-                        "certified": bool(cert),
-                        "structural": bool(self.d5_exact), "route": "cluster"}
+                    routes[atom] = ("cluster", bool(self.d5_exact))
+
+                    def _obj(atom=atom, host=host, memo={}):
+                        _clear_atom_objective(model)
+                        if atom not in memo:
+                            memo[atom] = _atom_objective(
+                                model, jt, csize, atom, host, evidence,
+                                solver, fixed_pe=fixed_pe)
+                        return memo[atom]
+                    for sense in ("min", "max"):
+                        jobs[(atom, sense)] = _endpoint_job(
+                            model, jt, csize, _obj, sense, solver, gap_tol,
+                            verbosity, cert_tol, feastol, cut, verify)
+            results = solve_endpoints(jobs, time_limit,
+                                      global_=solver in GLOBAL_SOLVERS,
+                                      sound="outer")
+            self.schedule = results.pop("_schedule", None)
+            for atom in atoms:
+                if atom in fallback_atoms:
+                    lo, hi = self._exact_atom(atom, evidence)
+                    self.atom_status[atom] = {"exact": False,
+                                              "certified": False,
+                                              "structural": False,
+                                              "route": "direct-local"}
+                    self.singleton_marginals[atom] = (lo, hi)
+                    continue
+                route, structural = routes[atom]
+                (lo, st_lo), (hi, st_hi) = (results[(atom, "min")],
+                                            results[(atom, "max")])
+                for s_ in (st_lo, st_hi):
+                    s_["atom"] = atom
+                self.solve_status.extend([st_lo, st_hi])
+                cert = bool(st_lo["certified"] and st_hi["certified"])
+                lo = 0.0 if lo is None else max(0.0, lo)
+                hi = 1.0 if hi is None else min(1.0, hi)
+                self.atom_status[atom] = {
+                    "exact": bool(structural and cert), "certified": cert,
+                    "structural": bool(structural), "route": route}
                 self.singleton_marginals[atom] = (lo, hi)
                 if verbosity > 1:
                     print(f"  [CJT] P({atom}=1 | {evidence}) = "
@@ -2186,6 +2306,42 @@ class CredalJT:
             out["status"] = "consistent"
         out["seconds"] = time.perf_counter() - t0
         return out
+
+    def _augmented_tree(self, atom, evidence, max_cluster_atoms):
+        """The augmented tree for P(atom | evidence): (jt, sentences_by_host,
+        lmc_by_host, query_cluster, structurally_exact), or None if it is
+        over budget or leaves a sentence unhosted."""
+        jt, sbh, lbh, qc, over, fb = _build_jt_and_hosts(
+            self.cnv, atom, evidence, max_cluster_atoms)
+        if over or fb or qc is None:
+            return None
+        ex = (bool(getattr(jt, "h3", {}).get("holds", False))
+              and bool(getattr(jt, "rip", False)))
+        return jt, sbh, lbh, qc, ex
+
+    def _augmented_job(self, atom, evidence, tree, sense, solver, gap_tol,
+                       verbosity, cert_tol, feastol, cut, verify):
+        """Endpoint job on the augmented tree. The constraint model is built
+        on demand and kept in a single slot (the scheduler runs an atom's two
+        senses back to back), so at most one augmented model is alive."""
+        jt, sbh, lbh, qc, _ex = tree
+        slot = self.__dict__.setdefault("_aug_slot", {})
+
+        def fn(time_limit):
+            if slot.get("atom") != atom:
+                slot.clear()
+                fixed_pe = fixed_evidence_probability(self.cnv.lcn, evidence)
+                model, csize = _build_constraint_model(
+                    jt, self.cnv, sbh, lbh,
+                    evidence=None if fixed_pe else evidence)
+                obj = _atom_objective(model, jt, csize, atom, qc, evidence,
+                                      None, fixed_pe=fixed_pe)
+                slot.update(atom=atom, model=model, csize=csize, obj=obj)
+            return _endpoint_job(slot["model"], jt, slot["csize"],
+                                 lambda: slot["obj"], sense, solver, gap_tol,
+                                 verbosity, cert_tol, feastol, cut,
+                                 verify)(time_limit)
+        return fn
 
     def _augmented_atom(self, atom, evidence, solver, max_cluster_atoms,
                         time_limit, gap_tol, cert_tol, verbosity,

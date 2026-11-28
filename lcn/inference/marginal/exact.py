@@ -1274,6 +1274,29 @@ class ExactInference:
         n_atoms_unsolved = 0
         pbar = tqdm(total=len(solve_atoms), desc="[ExactInference] atoms",
                     disable=(not effective_pbar))
+        # Endpoint jobs, run by the iterative-deepening scheduler shared with
+        # CJT (cjt.solve_endpoints): with a run deadline every endpoint first
+        # gets a short slice, and only the unconfirmed ones are retried with
+        # growing slices. A retry keeps the confirmed attempt, else the better
+        # incumbent (``sound="inner"``: an unconfirmed value is an incumbent).
+        from lcn.inference.marginal.cn.cjt import solve_endpoints
+
+        def _job(atom_name, sense):
+            def fn(tl):
+                solver.time_limit = float(tl if tl is not None else 3600.0)
+                r = self._scip_solve(interpretations, atom_indicators[atom_name],
+                                     evidence_indicator, sense, solver,
+                                     gap_tol, den_floor, tee=tee)
+                det = dict(getattr(self, "_last_solve", {}) or {})
+                return r[0], {"sense": sense, "certified": r[2] == "confirmed",
+                              "termination": det.get("termination"),
+                              "_tuple": r, "_det": det}
+            return fn
+
+        jobs = {(a, s_): _job(a, s_) for a in solve_atoms
+                for s_ in ("min", "max")}
+        res = solve_endpoints(jobs, time_limit, global_=True, sound="inner")
+        self.schedule = res.pop("_schedule", None)
         try:
             for atom_name in vars_list:
                 if atom_name in evidence_set:
@@ -1282,19 +1305,15 @@ class ExactInference:
                 if atom_name not in solve_atoms:
                     continue
 
-                A = atom_indicators[atom_name]
-                if tee:
-                    print(f"\n[ExactInference] === SCIP search: "
-                          f"minimize P({atom_name}=1) ===")
-                lo = self._scip_solve(interpretations, A, evidence_indicator,
-                                      'min', solver, gap_tol, den_floor, tee=tee)
-                if tee:
-                    print(f"\n[ExactInference] === SCIP search: "
-                          f"maximize P({atom_name}=1) ===")
-                det_lo = dict(getattr(self, "_last_solve", {}) or {})
-                hi = self._scip_solve(interpretations, A, evidence_indicator,
-                                      'max', solver, gap_tol, den_floor, tee=tee)
-                det_hi = dict(getattr(self, "_last_solve", {}) or {})
+                def _get(sense):
+                    v, st = res[(atom_name, sense)]
+                    r = st.get("_tuple") or (None, None, "unsolved", 0.0)
+                    det = dict(st.get("_det") or {})
+                    det["attempts"] = st.get("attempts")
+                    det["seconds"] = st.get("seconds")
+                    return r, det
+                lo, det_lo = _get("min")
+                hi, det_hi = _get("max")
                 self.status[atom_name] = {'min': lo, 'max': hi}
                 self.solve_details[atom_name] = {'min': det_lo, 'max': det_hi}
 

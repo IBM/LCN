@@ -253,6 +253,52 @@ def _cert(rec, atom):
     return cert.get(atom, (False, False))
 
 
+def reference_bracket(ref, atom, sense):
+    """(L, U) containing the TRUE endpoint of ``atom`` (``sense`` "min" or
+    "max") from a CJT reference record, also when the endpoint is not
+    certified (the run timed out). A min endpoint lies in [dual, incumbent],
+    a max endpoint in [incumbent, dual]. The dual bound is sound whatever the
+    route (a relaxation's bound is still on the outer side), but the incumbent
+    is a member of D_LCN only on a structurally exact route, so otherwise the
+    far side is the trivial 1 (min) / 0 (max). A dual bound that only met a
+    CVE cut is dropped under --distrust-cuts. None if the record has no such
+    solve (e.g. a 2^n reference: its evidence program uses a P(e) floor, so
+    its dual bound is not sound for the conditional query)."""
+    solves = [x for x in (ref.get("cjt_solves") or [])
+              if x.get("atom") == atom and x.get("sense") == sense]
+    if not solves:
+        return None
+    x = solves[-1]
+    structural = (ref.get("cjt_atom_structural") or {}).get(
+        atom, bool(ref.get("cjt_structurally_exact", False)))
+    dual = x.get("dual")
+    if dual is None and not x.get("certified"):
+        dual = x.get("value")           # an uncertified value is the dual
+    if not TRUST_CUTS and x.get("cut_binding"):
+        dual = None
+    inc = x.get("primal") if structural else None
+    if x.get("certified") and structural and x.get("value") is not None \
+            and (TRUST_CUTS or not x.get("cut_binding")):
+        v = float(x["value"])
+        return v, v
+    if sense == "min":
+        lo = max(0.0, float(dual)) if dual is not None else 0.0
+        hi = min(1.0, float(inc)) if inc is not None else 1.0
+    else:
+        lo = max(0.0, float(inc)) if inc is not None else 0.0
+        hi = min(1.0, float(dual)) if dual is not None else 1.0
+    if lo > hi:                          # numerical noise: keep it sound
+        lo, hi = min(lo, hi), max(lo, hi)
+    return lo, hi
+
+
+def _bracket_err(a, b):
+    """(min, max) of |a - t| over t in the bracket b = (L, U)."""
+    lo, hi = b
+    near = 0.0 if lo <= a <= hi else min(abs(a - lo), abs(a - hi))
+    return near, max(abs(a - lo), abs(a - hi))
+
+
 # ----------------------------------------------------------------------
 # Guarantee checks
 # ----------------------------------------------------------------------
@@ -295,13 +341,39 @@ def check_guarantee(rec, ref, cve_rec, atom, tol=DEFAULT_TOL):
     return out
 
 
+def _bracket_violations(rec, atom, sense, val, b, tol):
+    """Certain violations of ``rec``'s guarantee at an endpoint the reference
+    did not certify but brackets in b = (L, U): an inner method's lower end
+    must be >= the true min >= L (resp. upper end <= the true max <= U); an
+    exact method's certified endpoint must lie in [L, U]."""
+    g = guarantee(rec["run"])
+    lo, hi = b
+    out = []
+    end = ("lower" if sense == "min" else "upper") + "-bracket"
+    if g in ("inner", "inner_eps"):
+        if sense == "min" and val < lo - tol:
+            out.append((end, val, lo))
+        if sense == "max" and val > hi + tol:
+            out.append((end, val, hi))
+    elif g in ("certified", "exact_se") or (
+            g == "exact_poly" and rec.get("ivbp_exact")):
+        if g == "certified":
+            c_lo, c_hi = _cert(rec, atom)
+            if not (c_lo if sense == "min" else c_hi):
+                return out
+        if val < lo - tol or val > hi + tol:
+            out.append((end, val, lo if val < lo - tol else hi))
+    return out
+
+
 # ----------------------------------------------------------------------
 # Analysis
 # ----------------------------------------------------------------------
 
 def _new_stats():
     return {k: [] for k in ("lb", "ub", "outer", "inner", "wr", "build",
-                            "run", "total", "iw", "nerr", "refw")} | {
+                            "run", "total", "iw", "nerr", "refw",
+                            "err_all_lo", "err_all_hi")} | {"bracketed": 0,
         "viol": 0, "atoms": 0, "instances": set(),
         "inst_err": defaultdict(list)}
 
@@ -328,10 +400,21 @@ def _median(xs):
 
 
 def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
-            tol=DEFAULT_TOL, runs=None, verbose=True, vacuous=False):
+            tol=DEFAULT_TOL, runs=None, verbose=True, vacuous=False,
+            common=False):
     """Score every run against ``reference``. Returns (rows, violations):
     rows are dicts (one per group and run, registry order), violations
-    (benchmark, K, instance, run, atom, endpoint, value, bound) tuples."""
+    (benchmark, K, instance, run, atom, endpoint, value, bound) tuples.
+
+    The time limit is per instance, and a global-solver run whose marginals
+    are not all certified is a TIMEOUT. Solved counts and times use that
+    status. The reference still contributes its CERTIFIED endpoints from a
+    timeout record (a certified endpoint is the exact value whether or not the
+    other endpoints finished), and its uncertified CJT endpoints contribute
+    sound brackets (``reference_bracket``): bracket violations and the
+    bounds mae_all_lo / mae_all_hi on the error over all endpoints. Scored
+    runs need an ok record. ``common``: score only instances on which every
+    scored run has an ok record (the same instances for every method)."""
     parse_run(reference)                       # validates the name
     fields = list(group_by or ("benchmark", "evidence", "size"))
     for f in fields:
@@ -345,8 +428,15 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
                 and rec["run"] != reference:
             continue
         solved[_group_key(rec, fields) + (rec["run"],)][rec["status"]] += 1
-        if rec["status"] == "ok":
+        if rec["status"] == "ok" or (
+                rec["run"] == reference and rec["status"] == "timeout"
+                and rec.get("marginals")):
             by_inst[_instance_key(rec)][rec["run"]] = rec
+    scored_runs = ({r for r in runs if r != reference} if runs is not None
+                   else {r["run"] for r in records if r["run"] != reference})
+    # reference coverage per group: certified endpoints / all endpoints, and
+    # instances fully certified
+    cov = defaultdict(lambda: [0, 0, 0, 0])
 
     stats = defaultdict(_new_stats)
     ref_times = defaultdict(list)
@@ -355,7 +445,22 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
         ref = recs.get(reference)
         if ref is None:
             continue
+        if common and not scored_runs <= set(recs):
+            continue
         gk = _group_key(ref, fields)
+        ev_ref = set(ref.get("evidence") or {})
+        n_end = n_cert = 0
+        for atom in ref.get("marginals", {}):
+            if atom in ev_ref:
+                continue
+            lo_c, hi_c = _cert(ref, atom)
+            n_end += 2
+            n_cert += int(lo_c) + int(hi_c)
+        c4 = cov[gk]
+        c4[0] += n_cert
+        c4[1] += n_end
+        c4[2] += int(n_cert == n_end)
+        c4[3] += 1
         ref_times[gk].append(ref.get("total_time", 0.0))
         evidence = set(ref.get("evidence") or {})
         cve_rec = recs.get("cve")
@@ -391,6 +496,25 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
                 if hi_ok:
                     s["ub"].append(abs(a[1] - r[1]))
                     s["inst_err"][inst].append(abs(a[1] - r[1]))
+                # every endpoint, uncertified ones through their bracket
+                for k_, sense, ok_, av, rv in ((0, "min", lo_ok, a[0], r[0]),
+                                               (1, "max", hi_ok, a[1], r[1])):
+                    if ok_:
+                        s["err_all_lo"].append(abs(av - rv))
+                        s["err_all_hi"].append(abs(av - rv))
+                        continue
+                    b = reference_bracket(ref, atom, sense)
+                    if b is None:
+                        continue
+                    e_lo, e_hi = _bracket_err(av, b)
+                    s["err_all_lo"].append(e_lo)
+                    s["err_all_hi"].append(e_hi)
+                    s["bracketed"] += 1
+                    for end, val, bound in _bracket_violations(
+                            rec, atom, sense, av, b, tol):
+                        s["viol"] += 1
+                        violations.append((bench, k, os.path.basename(inst),
+                                           name, atom, end, val, bound))
                 if lo_ok and hi_ok:
                     s["refw"].append(r[1] - r[0])
                     if r[1] - r[0] > 1e-12:
@@ -466,6 +590,15 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
             "ref_w_ge08": (_mean([int(w >= 0.8) for w in s["refw"]])
                            if s["refw"] else float("nan")),
             "nmae": _mean(s["nerr"]),
+            # per-instance time limit: reference coverage of the group and
+            # error bounds over ALL endpoints (uncertified ones bracketed)
+            "ref_cov": (cov[gk][0] / cov[gk][1] if cov[gk][1]
+                        else float("nan")),
+            "ref_full": (cov[gk][2] / cov[gk][3] if cov[gk][3]
+                         else float("nan")),
+            "n_bracketed": s["bracketed"],
+            "mae_all_lo": _mean(s["err_all_lo"]),
+            "mae_all_hi": _mean(s["err_all_hi"]),
         })
         row["mae_ci_lo"], row["mae_ci_hi"] = _bootstrap_ci(s["inst_err"])
         rows.append(row)
@@ -602,12 +735,14 @@ def _fmt(v, nd=4):
 
 
 def _print(rows, fields, reference, violations, max_viol=20):
-    print(f"Reference: {reference}  ({label(reference)}; certified endpoints "
-          f"only)\n")
+    print(f"Reference: {reference}  ({label(reference)}; certified endpoints, "
+          f"also from timeout records; ref_cov = certified share of its "
+          f"endpoints, mae_all = bounds on the error over all endpoints)\n")
     head = [f[:5] for f in fields] + ["run", "inst", "atoms", "mae_lb",
                                       "mae_ub", "max_lb", "max_ub", "outer",
                                       "inner", "wr", "viol", "solved",
-                                      "total_t", "ref_t"]
+                                      "total_t", "ref_t", "ref_cov",
+                                      "mae_all"]
     lines = []
     for r in rows:
         solved = f"{r['ok']}/{r['ok'] + r['timeout'] + r['memory'] + r['error']}"
@@ -616,7 +751,8 @@ def _print(rows, fields, reference, violations, max_viol=20):
             _fmt(r["mae_lb"]), _fmt(r["mae_ub"]), _fmt(r["max_lb"]),
             _fmt(r["max_ub"]), _fmt(r["outer"], 3), _fmt(r["inner"], 3),
             _fmt(r["wr"], 3), str(r["viol"]), solved, _fmt(r["total_t"], 3),
-            _fmt(r["ref_t"], 3)])
+            _fmt(r["ref_t"], 3), _fmt(r["ref_cov"], 3),
+            f"[{_fmt(r['mae_all_lo'])}, {_fmt(r['mae_all_hi'])}]"])
     widths = [max(len(h), *(len(x[i]) for x in lines)) if lines else len(h)
               for i, h in enumerate(head)]
     print("  ".join(h.rjust(w) for h, w in zip(head, widths)))
@@ -723,6 +859,9 @@ def main():
     p.add_argument("--duals-csv", default=None,
                    help="with --check-duals: write the problem endpoints as a "
                         "CSV for resolve_uncertified.py plan-violations")
+    p.add_argument("--common", action="store_true",
+                   help="score only instances on which every scored run has "
+                        "an ok record (the same instances for every method)")
     p.add_argument("--distrust-cuts", action="store_true",
                    help="do not count endpoints certified only through a CVE "
                         "objective cut (cut_binding) as certified")
@@ -784,7 +923,8 @@ def main():
               f"(pre-revision logs)\n")
     fields = [f.strip() for f in args.group_by.split(",") if f.strip()]
     rows, viol = analyze(records, reference=args.reference, group_by=fields,
-                         tol=args.tol, runs=args.runs, vacuous=args.vacuous)
+                         tol=args.tol, runs=args.runs, vacuous=args.vacuous,
+                         common=args.common)
     if not rows:
         print(f"No instance has a successful '{args.reference}' record.")
         return

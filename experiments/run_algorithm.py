@@ -508,6 +508,8 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
     # an explicit per-endpoint cap (--per-solve-limit) when given.
     if deadline is not None:
         result["engine_budget"] = round(deadline - time.time(), 1)
+        # endpoints solved by iterative deepening (cjt.solve_endpoints)
+        result["scheduler"] = "deepening"
     if kwargs.get("per_solve") is not None:
         result["per_solve_limit"] = float(kwargs["per_solve"])
 
@@ -662,6 +664,7 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
                     a: {s: algo.status[a][s][2] for s in ("min", "max")}
                     for a in algo.status}
                 result["exact_details"] = getattr(algo, "solve_details", None)
+                result["exact_schedule"] = getattr(algo, "schedule", None)
             t_end = time.time()
             result["run_time"] = round(t_end - t_start, 4)
 
@@ -838,12 +841,14 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
                     a: bool(st.get("structural"))
                     for a, st in algo.atom_status.items()}
                 result["cjt_solves"] = [
-                    {k: s.get(k) for k in ("atom", "sense", "value", "dual",
+                    {k: s.get(k) for k in ("atom", "sense", "value", "primal", "dual",
                                            "gap", "termination", "certified",
                                            "cut", "cut_binding",
-                                           "exact_check")
+                                           "exact_check", "attempts",
+                                           "seconds")
                      if k in s}
                     for s in algo.solve_status]
+                result["cjt_schedule"] = getattr(algo, "schedule", None)
             t_run_end = time.time()
             result["run_time"] = round(t_run_end - t_run_start, 4)
 
