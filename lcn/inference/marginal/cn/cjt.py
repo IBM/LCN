@@ -607,6 +607,91 @@ def _dotq(vec, q, cid, n):
     return sum(float(vec[i]) * q[(cid, i)] for i in range(n))
 
 
+def _implied_bounds(lcn, literals, max_atoms=16):
+    """(lower, upper) bounds on P(literals) (a conjunction {atom: 0/1}) from
+    single Type-1 sentences: phi_s |= e gives P(e) >= l_s, !phi_s |= e gives
+    P(e) >= 1 - u_s, e |= phi_s gives P(e) <= u_s, e |= !phi_s gives
+    P(e) <= 1 - l_s. Truth tables over atoms(phi_s) u atoms(e), skipped above
+    ``max_atoms``."""
+    import itertools
+    lo, hi = 0.0, 1.0
+    ev_atoms = list(literals)
+    for s in lcn.sentences.values():
+        if s.type != SentenceType.Type1:
+            continue
+        phi_atoms = sorted(set(s.phi_formula.atoms.values()))
+        scope = sorted(set(phi_atoms) | set(ev_atoms))
+        if len(scope) > max_atoms:
+            continue
+        phi_e = nphi_e = e_phi = e_nphi = True
+        for vals in itertools.product((0, 1), repeat=len(scope)):
+            tab = dict(zip(scope, vals))
+            e_true = all(tab[a] == int(v) for a, v in literals.items())
+            phi = bool(s.phi_formula.evaluate(
+                table={a: tab[a] for a in phi_atoms}))
+            phi_e &= (not phi) or e_true
+            nphi_e &= phi or e_true
+            e_phi &= (not e_true) or phi
+            e_nphi &= (not e_true) or (not phi)
+        l_s, u_s = float(s.get_lower_bound()), float(s.get_upper_bound())
+        if phi_e:
+            lo = max(lo, l_s)
+        if nphi_e:
+            lo = max(lo, 1.0 - u_s)
+        if e_phi:
+            hi = min(hi, u_s)
+        if e_nphi:
+            hi = min(hi, 1.0 - l_s)
+    return lo, hi
+
+
+def _implied_lower(lcn, literals, max_atoms=16):
+    """Lower bound on P(literals) from single Type-1 sentences (see
+    ``_implied_bounds``)."""
+    return _implied_bounds(lcn, literals, max_atoms)[0]
+
+
+def evidence_lower_bound(lcn, evidence):
+    """A lower bound l_e on P(e) valid for every member of D_LCN, from the
+    sentences alone (no solve): the best Type-1 sentence that entails e (or
+    whose negation does), or, combining the per-literal bounds by the
+    Frechet inequality, sum_i l_i - (k - 1). 0 when nothing is known. Used
+    for the valid Charnes-Cooper bound r = 1 / P(e) <= 1 / l_e, without which
+    the scaled program can be unbounded (review m2)."""
+    if not evidence:
+        return 1.0
+    whole = _implied_lower(lcn, evidence)
+    per = [_implied_lower(lcn, {a: v}) for a, v in evidence.items()]
+    frechet = sum(per) - (len(per) - 1)
+    return max(0.0, whole, frechet)
+
+
+def evidence_upper_bound(lcn, evidence):
+    """An upper bound u_e on P(e) valid for every member of D_LCN, from the
+    sentences alone: the best single Type-1 sentence entailed by e (or by
+    whose negation e is entailed), and min_i of the per-literal bounds."""
+    if not evidence:
+        return 1.0
+    whole = _implied_bounds(lcn, evidence)[1]
+    per = [_implied_bounds(lcn, {a: v})[1] for a, v in evidence.items()]
+    return min([whole] + per)
+
+
+def fixed_evidence_probability(lcn, evidence, tol=1e-12):
+    """c if the sentences pin P(e) = c > 0 for every member of D_LCN (e.g. a
+    point prior on an evidence atom), else None. Then P(a | e) = P(a & e) / c
+    for every member, so the conditional query is solved on the UNCONDITIONAL
+    cluster program with the linear objective <A_{a&e}, q> / c, without the
+    Charnes-Cooper scaling (whose scaled bilinear rows are much harder for
+    spatial branch-and-bound: 0/8 vs 10/10 certified endpoints on the
+    synthetic court with 4 voters)."""
+    if not evidence:
+        return None
+    lo = evidence_lower_bound(lcn, evidence)
+    hi = evidence_upper_bound(lcn, evidence)
+    return lo if lo > tol and hi - lo <= tol else None
+
+
 def _build_constraint_model(jt, cnv, sentences_by_host, lmc_by_host,
                             evidence=None):
     """
@@ -677,6 +762,13 @@ def _build_constraint_model(jt, cnv, sentences_by_host, lmc_by_host,
             # the program), not rows of the formulation counted by
             # _model_stats / thm:cjt-size.
             model.r.setlb(1.0)
+            # r = 1 / P(e) <= 1 / l_e for a lower bound l_e > 0 implied by
+            # the sentences (evidence_lower_bound): also valid, it bounds the
+            # scaled program, which spatial branch-and-bound needs to close
+            # the gap (an issue prior of 0.149 gives r <= 6.71).
+            model.ev_lower = evidence_lower_bound(lcn, evidence)
+            if model.ev_lower > 1e-9:
+                model.r.setub(1.0 / model.ev_lower)
             model.cc_bounds = ConstraintList()
             for key in keys:
                 model.cc_bounds.add(model.q[key] <= model.r)
@@ -832,7 +924,8 @@ def _format_model_stats(stats) -> str:
         f"    LMC:           {stats['n_lmc']}")
 
 
-def _atom_objective(model, jt, csize, query, query_cluster, evidence, solver):
+def _atom_objective(model, jt, csize, query, query_cluster, evidence, solver,
+                    fixed_pe=None):
     """
     Objective expression for P(query=1 | evidence), read off ``query_cluster``
     (a cluster whose atoms contain the query and the evidence atoms).
@@ -850,6 +943,14 @@ def _atom_objective(model, jt, csize, query, query_cluster, evidence, solver):
     n = csize[cid]
     Fq = make_conjunction(variables=[query], literals={query: 1})
     A_q = eval_indicator(Fq, interps)
+    if evidence and fixed_pe is not None:
+        # P(e) = fixed_pe for every member (fixed_evidence_probability): the
+        # unconditional model with objective <A_{query & e}, q> / P(e).
+        assert not hasattr(model, "r"), \
+            "a fixed P(e) uses the unconditional model (build it without evidence)"
+        Fe = make_conjunction(variables=list(evidence.keys()), literals=evidence)
+        E = eval_indicator(Fe, interps)
+        return _dotq(A_q * E, model.q, cid, n) * (1.0 / fixed_pe)
     if evidence:
         assert hasattr(model, "r"), \
             "conditional query needs the Charnes-Cooper model (pass evidence)"
@@ -1682,14 +1783,18 @@ class CredalJT:
 
         self.singleton_marginals = {}
         self.nlp_stats = None
+        self.evidence_route = None
         if over_budget or fallback:
             # Cannot host every constraint within budget -> per-atom exact fallback.
             self._all_exact_fallback(atoms, evidence, verbosity)
         else:
             logging.getLogger('pyomo.core').setLevel(logging.ERROR)
+            fixed_pe = fixed_evidence_probability(self.cnv.lcn, evidence)
+            self.evidence_route = (None if not evidence else
+                                   "fixed" if fixed_pe else "charnes-cooper")
             model, csize = _build_constraint_model(
                 jt, self.cnv, sentences_by_host, lmc_by_host,
-                evidence=evidence)
+                evidence=None if fixed_pe else evidence)
             # Record the size of the shared (query-independent) constraint NLP.
             self.nlp_stats = _model_stats(
                 jt, csize, sentences_by_host, lmc_by_host, self.cnv)
@@ -1726,7 +1831,7 @@ class CredalJT:
                 else:
                     _clear_atom_objective(model)
                     obj = _atom_objective(model, jt, csize, atom, host,
-                                          evidence, solver)
+                                          evidence, solver, fixed_pe=fixed_pe)
                     if verbosity > 1:
                         print(f"  [CJT] atom {atom} (host cluster {host}):")
                     st = []
@@ -1814,9 +1919,11 @@ class CredalJT:
             self.cnv, atom, evidence, max_cluster_atoms)
         if over or fb or qc is None:
             return None, None, None, False
-        model, csize = _build_constraint_model(jt, self.cnv, sbh, lbh,
-                                               evidence=evidence)
-        obj = _atom_objective(model, jt, csize, atom, qc, evidence, solver)
+        fixed_pe = fixed_evidence_probability(self.cnv.lcn, evidence)
+        model, csize = _build_constraint_model(
+            jt, self.cnv, sbh, lbh, evidence=None if fixed_pe else evidence)
+        obj = _atom_objective(model, jt, csize, atom, qc, evidence, solver,
+                              fixed_pe=fixed_pe)
         st = []
         lo = _solve_sense(model, jt, obj, csize, 'min', solver, time_limit,
                           gap_tol, verbosity, status_out=st, cert_tol=cert_tol)

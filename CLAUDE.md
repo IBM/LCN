@@ -135,6 +135,10 @@ There is **no** `lcn/inference/legacy/` package — it was removed; the active e
     - `shared_cause` and `cross_link` keep CJT exact only on families whose compound components are sinks (alarm_cascade, wildfire). On the others (maintenance, clinic referral, specialist board) they put a non-parent predecessor in a compound node's elimination clique; the block row then needs the intersection property, so H3 fails.
     - `exogenous_every` works on every family.
     - Random graphs with compound components fail H3 at n ≥ 50.
+  - CJT evidence:
+    - `evidence_lower_bound` / `evidence_upper_bound` give bounds on P(e) from single Type-1 sentences (and Fréchet). They add r ≤ 1/ℓ_e to the Charnes–Cooper program.
+    - When the sentences pin P(e) = c (`fixed_evidence_probability`), the conditional query is solved on the unconditional program as P(a ∧ e)/c (`evidence_route = "fixed"`), which is faster and more accurate.
+    - The Charnes–Cooper route can miss the 1e-4 certification tolerance (3.3e-4 measured), because SCIP's feasibility tolerance is scaled by r.
   - CJT `_implied_by_node_dsep`: an atom-level assertion counts as implied by the ordered rows when it follows from a node-level d-separation by weak union and decomposition (e.g. (C1 ⟂ F | P, C2) for a compound node {C1, C2}; `examples/cjt_compound_exogenous.lcn`).
 - **`lcn_chain_graph` instances** (`benchmarks/chain_graph`, `benchmarks/junkyu`; generator repo `/Users/radu/git/IBM/lcn_chain_graph`):
   - That repo treats every multi-atom φ as undirected (implicitly τ = True). This repo parses an absent flag as τ = False, so its files are DAG-structured here.

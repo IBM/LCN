@@ -1,0 +1,7 @@
+# Regression (evidence routes): P(E) is pinned to 0.3, so P(A | E=1) is solved on
+# the unconditional cluster program as P(A & E) / 0.3 ("fixed" route); exact
+# answer [0.2, 0.4]. With E=0, P(E=0) = 0.7 is pinned as well.
+s1: 0.3 <= P(E) <= 0.3
+s2: 0.2 <= P(A | E) <= 0.4
+s3: 0.5 <= P(A | !E) <= 0.9
+s4: 0.1 <= P(B | A) <= 0.6

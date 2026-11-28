@@ -628,3 +628,11 @@ Items 1 and 5 first: they need no change in the generator's logic. Then 3, which
   2. Random compound chain graphs at n ≥ 50 are not structurally exact.
   3. The generator produces inconsistent LCNs (8 of 87 in `cg_lp`).
 - **Grid:** `experiments/slurm/phase2_cg_v2.txt` (62 lines), the 4 sets × 11 runs at ev0, plus `cg_lp` / `cg_nonconvex` / `cg_court` × 6 runs with the family queries (K = `q`).
+
+### CJT evidence additions (2026-11-28)
+- **`evidence_lower_bound` / `evidence_upper_bound`** (`cjt.py`): bounds on P(e) valid for every member, from single Type-1 sentences (φ ⊨ e, ¬φ ⊨ e, e ⊨ φ, e ⊨ ¬φ) and the Fréchet combination. A positive ℓ_e adds the valid Charnes–Cooper bound r ≤ 1/ℓ_e (review m2).
+- **Fixed-P(e) route:** when ℓ_e = u_e = c > 0 (e.g. a point prior on an evidence atom), CJT solves the *unconditional* program with objective P(a ∧ e)/c. This is exact, since every member has P(e) = c. Records carry `cjt_evidence_route` ∈ {fixed, charnes-cooper}. Paper: `rem:evbounds`. Example `examples/cjt_fixed_evidence.lcn`, plus tests.
+- **Measured:**
+  - Synthetic court, k = 3, issue = 1: the fixed route is 4× faster and lies within 5·10⁻⁵ of the certified 2^n bounds. The Charnes–Cooper route reported a certified lower endpoint 3.3·10⁻⁴ too high, i.e. **outside the 10⁻⁴ certification tolerance**: the scaled rows carry SCIP's feasibility tolerance multiplied by r. This is the likely source of the 2.2·10⁻⁴ guarantee misses (M5/M8). Phase 2 analysis should re-check certified *conditional* endpoints from the Charnes–Cooper route, e.g. with `--check-duals`, a looser tolerance, or a re-solve with tighter `numerics/feastol`.
+  - Synthetic court, k = 4, issue = 1: neither route certifies (0 of 8; 3–18% gaps), while the same model certifies 10 of 10 in 41 s without evidence. This is genuine hardness of the conditional objective.
+  - Clinic referral with prior evidence (Charnes–Cooper route, r ≤ 1/0.155): no change on the near atoms (all certified in < 1 s either way).

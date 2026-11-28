@@ -493,10 +493,10 @@ INPUT ./figs/fig-flp.png
 INPUT ./figs/fig-flp.png
 INPUT ./figs/fig-flp.png
 INPUT ./figs/fig-flp.png
+INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmbi8t.tfm
+INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmbi8t.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/vf/adobe/times/ptmri8t.vf
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmri8r.tfm
-INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmbi8t.tfm
-INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmbi8t.tfm
 INPUT ./outputs/results-reference.tex
 INPUT ./outputs/results-reference.tex
 INPUT outputs/results-reference.tex

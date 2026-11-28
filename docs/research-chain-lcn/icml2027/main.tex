@@ -2456,6 +2456,23 @@ bound is $[0.2,0.4]$. The scaled form \eqref{eq:nlp-obj-ev} has neither defect a
 returns $[0.2,0.4]$.
 \end{remark}
 
+\begin{remark}[Bounds on $P(\be)$ from the sentences]\label{rem:evbounds}
+Single Type-1 sentences give bounds on $P(\be)$ that hold for every member of
+$\DLCN$. If $\varphi_s\models\be$, then $P(\be)\ge\ell_s$; if $\lnot\varphi_s\models\be$,
+then $P(\be)\ge1-u_s$. If $\be\models\varphi_s$, then $P(\be)\le u_s$; if
+$\be\models\lnot\varphi_s$, then $P(\be)\le1-\ell_s$. For a conjunction of literals the
+per-literal lower bounds combine by the Fr\'echet inequality,
+$P(\be)\ge\sum_i\ell_i-(k-1)$. The resulting $\ell_{\be}>0$ gives the further valid
+bound $r\le1/\ell_{\be}$ of the scaled program. When $\ell_{\be}=u_{\be}=c$, as for
+a point prior on an evidence atom, every member has $P(a\mid\be)=P(a\wedge\be)/c$.
+CJT then solves the \emph{unconditional} cluster program with the linear objective
+$\langle A_{a\wedge\be},q\rangle/c$, without scaling. On a synthetic court with three
+voters and evidence on the issue atom this route was four times faster and closer to
+the exact bounds: $5\cdot10^{-5}$ from the certified $2^n$ values, against
+$3.3\cdot10^{-4}$ for the scaled form, whose rows carry the feasibility tolerance
+multiplied by $r$ (\texttt{examples/cjt\_fixed\_evidence.lcn}).
+\end{remark}
+
 
 
 %% ================================================================

@@ -254,3 +254,30 @@ def test_atom_level_assertion_implied_by_node_dsep_keeps_ordered_tree():
     assert not C._implied_by_node_dsep(G, na, node_of, A(["C1"], ["F"], ["P", "C2", "D"]))
     # X and Y inside the same compound node: never implied by the node DAG
     assert not C._implied_by_node_dsep(G, na, node_of, A(["C1"], ["C2"], ["P"]))
+
+
+def test_evidence_bounds_from_sentences():
+    lcn = _lcn("cjt_fixed_evidence.lcn")
+    assert C.evidence_lower_bound(lcn, {"E": 1}) == pytest.approx(0.3)
+    assert C.evidence_upper_bound(lcn, {"E": 1}) == pytest.approx(0.3)
+    assert C.evidence_lower_bound(lcn, {"E": 0}) == pytest.approx(0.7)
+    assert C.fixed_evidence_probability(lcn, {"E": 1}) == pytest.approx(0.3)
+    # nothing pins P(A): no fixed probability, lower bound 0
+    assert C.fixed_evidence_probability(lcn, {"A": 1}) is None
+    assert C.evidence_lower_bound(lcn, {"A": 1}) == 0.0
+    # Frechet: P(E & !E-free atom) >= P(E) + P(A) - 1 is vacuous here
+    assert C.evidence_lower_bound(lcn, {"E": 1, "A": 1}) == 0.0
+
+
+@pytest.mark.parametrize("ev,expected", [({"E": 1}, (0.2, 0.4)),
+                                         ({"E": 0}, (0.5, 0.9))])
+def test_fixed_evidence_route_is_exact(ev, expected):
+    lcn = _lcn("cjt_fixed_evidence.lcn")
+    cnv = _quiet(CredalNetworkVertices.from_lcn, lcn, method="linear",
+                 solve_families=False, verbosity=0)
+    eng = C.CredalJT(cnv=cnv)
+    res = _quiet(eng.run, evidence=ev, solver="scip", time_limit=60,
+                 verbosity=0)
+    assert eng.evidence_route == "fixed"
+    assert _interval(res, "A") == pytest.approx(expected, abs=1e-4)
+    assert all(s["certified"] for s in eng.solve_status)

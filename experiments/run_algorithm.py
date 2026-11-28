@@ -709,6 +709,9 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
                 # the reported bounds are certified EXACT over D_LCN.
                 result["cjt_h3"] = algo.h3
                 result["cjt_structurally_exact"] = algo.d5_exact
+                # Conditional queries: "fixed" when the sentences pin P(e)
+                # (unconditional program / P(e)), else "charnes-cooper".
+                result["cjt_evidence_route"] = getattr(algo, "evidence_route", None)
                 result["cjt_certified"] = algo.certified
                 result["cjt_exact"] = algo.exact
                 # Per atom: is the atom's own route (shared tree or augmented
