@@ -65,8 +65,16 @@ def main():
                     recs = [json.loads(x) for x in open(f) if x.strip()]
                 except ValueError:
                     recs = []
+            # A watchdog timeout (the run did not stop by its deadline and was
+            # killed at the time limit; e.g. Couenne overrunning its own
+            # limit) is a final outcome: its record is written by the parent
+            # and has no scheduler field.
+            watchdog = (len(recs) == 1 and recs[0].get("status") == "timeout"
+                        and str(recs[0].get("error", "")).startswith(
+                            "Time limit exceeded"))
             if rc == "0" and len(recs) == 1 and (
-                    not is_global or recs[0].get("scheduler") == "deepening"):
+                    not is_global or watchdog
+                    or recs[0].get("scheduler") == "deepening"):
                 n_ok += 1
                 continue
             n_bad += 1
