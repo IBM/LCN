@@ -1,0 +1,27 @@
+# Title: Specialist Board Chain
+# Summary: A paper-oriented specialist-review benchmark where a growing medical board evaluates each case before passing a treatment decision downstream.
+# Benchmark Family: specialist_board_chain
+# Board_1_1: Specialist reviewer 1 evaluates the case at board stage 1.
+# Board_1_2: Specialist reviewer 2 evaluates the case at board stage 1.
+# Board_2_1: Specialist reviewer 1 evaluates the case at board stage 2.
+# Board_2_2: Specialist reviewer 2 evaluates the case at board stage 2.
+# Case_1: A patient case enters specialist board stage 1.
+# Case_2: A patient case enters specialist board stage 2.
+# Decision_1: Specialist board stage 1 reaches a treatment decision.
+# Decision_2: Specialist board stage 2 reaches a treatment decision.
+
+prior_1: 0.01 <= P(Board_1_1) <= 0.223
+prior_2: 0.233 <= P(Board_1_2) <= 0.339
+prior_3: 0.143 <= P(Board_2_1) <= 0.284
+prior_4: 0.155 <= P(Board_2_2) <= 0.357
+prior_5: 0.073 <= P(Case_1) <= 0.138
+prior_6: 0.237 <= P(Case_2) <= 0.375
+prior_7: 0.256 <= P(Decision_1) <= 0.316
+prior_8: 0.105 <= P(Decision_2) <= 0.295
+component_1: 0.01 <= P(Board_1_1 and Board_1_2) <= 0.223
+component_2: 0.143 <= P(Board_2_1 and Board_2_2) <= 0.284
+link_1: 0.138 <= P(Board_1_1 and Board_1_2 | Case_1) <= 0.292
+link_2: 0.682 <= P(Decision_1 | Board_1_1 and Board_1_2) <= 0.807
+link_3: 0.227 <= P(Case_2 | Decision_1) <= 0.425
+link_4: 0.169 <= P(Board_2_1 and Board_2_2 | Case_2) <= 0.264
+link_5: 0.381 <= P(Decision_2 | Board_2_1 and Board_2_2) <= 0.527

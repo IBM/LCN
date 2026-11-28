@@ -1,0 +1,35 @@
+# Saved LCN instance
+
+s0: 0.640018 <= P(!x0) <= 0.840018 ; True
+s1: 0.758752 <= P(x4 | x0) <= 0.958752 ; True
+s2: 0.301813 <= P(x4 | !x0) <= 0.501813 ; True
+s3: 0.6327 <= P(!x5 | (x0 and x4)) <= 0.8327 ; True
+s4: 0.01 <= P(x5 | (x0 and !x4)) <= 0.102912 ; True
+s5: 0.708793 <= P(!x5 | (!x0 and x4)) <= 0.908793 ; True
+s6: 0.536134 <= P(!x5 | (!x0 and !x4)) <= 0.736134 ; True
+s7: 0.76343 <= P(x3 | (x0 and x4 and x5)) <= 0.96343 ; True
+s8: 0.896808 <= P(x3 | (x0 and x4 and !x5)) <= 1.0 ; True
+s9: 0.762964 <= P(!x3 | (x0 and !x4 and x5)) <= 0.962964 ; True
+s10: 0.490816 <= P(!x3 | (x0 and !x4 and !x5)) <= 0.690816 ; True
+s11: 0.01 <= P(x3 | (!x0 and x4 and x5)) <= 0.117988 ; True
+s12: 0.01 <= P(x3 | (!x0 and x4 and !x5)) <= 0.178327 ; True
+s13: 0.685007 <= P(x3 | (!x0 and !x4 and x5)) <= 0.885007 ; True
+s14: 0.035495 <= P(x3 | (!x0 and !x4 and !x5)) <= 0.235495 ; True
+s15: 0.729429 <= P(x1 | (x0 and x4 and x3)) <= 0.929429 ; True
+s16: 0.367749 <= P(x1 | (x0 and x4 and !x3)) <= 0.567749 ; True
+s17: 0.363551 <= P(!x1 | (x0 and !x4 and x3)) <= 0.563551 ; True
+s18: 0.355124 <= P(x1 | (x0 and !x4 and !x3)) <= 0.555124 ; True
+s19: 0.303976 <= P(x1 | (!x0 and x4 and x3)) <= 0.503976 ; True
+s20: 0.01 <= P(x1 | (!x0 and x4 and !x3)) <= 0.115174 ; True
+s21: 0.336582 <= P(!x1 | (!x0 and !x4 and x3)) <= 0.536582 ; True
+s22: 0.350052 <= P(x1 | (!x0 and !x4 and !x3)) <= 0.550052 ; True
+s23: 0.288099 <= P(x2 | (x0 and x4 and x3)) <= 0.488099 ; True
+s24: 0.824494 <= P(!x2 | (x0 and x4 and !x3)) <= 1.0 ; True
+s25: 0.01 <= P(x2 | (x0 and !x4 and x3)) <= 0.113409 ; True
+s26: 0.872962 <= P(!x2 | (x0 and !x4 and !x3)) <= 1.0 ; True
+s27: 0.705608 <= P(!x2 | (!x0 and x4 and x3)) <= 0.905608 ; True
+s28: 0.821163 <= P(!x2 | (!x0 and x4 and !x3)) <= 1.0 ; True
+s29: 0.471093 <= P(x2 | (!x0 and !x4 and x3)) <= 0.671093 ; True
+s30: 0.157811 <= P(!x2 | (!x0 and !x4 and !x3)) <= 0.357811 ; True
+s31: 0.219518 <= P(x0) <= 0.251995 ; True
+s32: 0.761316 <= P(!x0) <= 0.763459 ; True

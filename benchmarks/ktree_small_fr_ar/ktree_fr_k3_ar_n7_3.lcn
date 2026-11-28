@@ -1,0 +1,43 @@
+# Saved LCN instance
+
+s0: 0.575532 <= P(x1) <= 0.775532 ; True
+s1: 0.456682 <= P(x0 | x1) <= 0.656682 ; True
+s2: 0.01 <= P(x0 | !x1) <= 0.113517 ; True
+s3: 0.884915 <= P(!x5 | (x1 and x0)) <= 1.0 ; True
+s4: 0.578788 <= P(!x5 | (x1 and !x0)) <= 0.778788 ; True
+s5: 0.616719 <= P(!x5 | (!x1 and x0)) <= 0.816719 ; True
+s6: 0.134199 <= P(x5 | (!x1 and !x0)) <= 0.334199 ; True
+s7: 0.554771 <= P(!x2 | (x1 and x0 and x5)) <= 0.754771 ; True
+s8: 0.094548 <= P(x2 | (x1 and x0 and !x5)) <= 0.294548 ; True
+s9: 0.054148 <= P(x2 | (x1 and !x0 and x5)) <= 0.254148 ; True
+s10: 0.41467 <= P(x2 | (x1 and !x0 and !x5)) <= 0.61467 ; True
+s11: 0.594072 <= P(!x2 | (!x1 and x0 and x5)) <= 0.794072 ; True
+s12: 0.198058 <= P(x2 | (!x1 and x0 and !x5)) <= 0.398058 ; True
+s13: 0.198338 <= P(x2 | (!x1 and !x0 and x5)) <= 0.398338 ; True
+s14: 0.063608 <= P(!x2 | (!x1 and !x0 and !x5)) <= 0.263608 ; True
+s15: 0.150987 <= P(x6 | (x0 and x5 and x2)) <= 0.350987 ; True
+s16: 0.583877 <= P(x6 | (x0 and x5 and !x2)) <= 0.783877 ; True
+s17: 0.677945 <= P(x6 | (x0 and !x5 and x2)) <= 0.877945 ; True
+s18: 0.479766 <= P(x6 | (x0 and !x5 and !x2)) <= 0.679766 ; True
+s19: 0.182886 <= P(x6 | (!x0 and x5 and x2)) <= 0.382886 ; True
+s20: 0.01 <= P(x6 | (!x0 and x5 and !x2)) <= 0.124206 ; True
+s21: 0.6218 <= P(x6 | (!x0 and !x5 and x2)) <= 0.8218 ; True
+s22: 0.08317 <= P(!x6 | (!x0 and !x5 and !x2)) <= 0.28317 ; True
+s23: 0.459994 <= P(x4 | (x1 and x5 and x2)) <= 0.659994 ; True
+s24: 0.712613 <= P(x4 | (x1 and x5 and !x2)) <= 0.912613 ; True
+s25: 0.01 <= P(!x4 | (x1 and !x5 and x2)) <= 0.118381 ; True
+s26: 0.201392 <= P(x4 | (x1 and !x5 and !x2)) <= 0.401392 ; True
+s27: 0.050545 <= P(x4 | (!x1 and x5 and x2)) <= 0.250545 ; True
+s28: 0.404425 <= P(x4 | (!x1 and x5 and !x2)) <= 0.604425 ; True
+s29: 0.41317 <= P(x4 | (!x1 and !x5 and x2)) <= 0.61317 ; True
+s30: 0.232734 <= P(x4 | (!x1 and !x5 and !x2)) <= 0.432734 ; True
+s31: 0.01 <= P(!x3 | (x5 and x2 and x4)) <= 0.18952 ; True
+s32: 0.255793 <= P(x3 | (x5 and x2 and !x4)) <= 0.455793 ; True
+s33: 0.204838 <= P(x3 | (x5 and !x2 and x4)) <= 0.404838 ; True
+s34: 0.763955 <= P(x3 | (x5 and !x2 and !x4)) <= 0.963955 ; True
+s35: 0.092984 <= P(!x3 | (!x5 and x2 and x4)) <= 0.292984 ; True
+s36: 0.516254 <= P(!x3 | (!x5 and x2 and !x4)) <= 0.716254 ; True
+s37: 0.088016 <= P(x3 | (!x5 and !x2 and x4)) <= 0.288016 ; True
+s38: 0.048483 <= P(x3 | (!x5 and !x2 and !x4)) <= 0.248483 ; True
+s39: 0.680962 <= P(x1) <= 0.722378 ; True
+s40: 0.282266 <= P(!x1) <= 0.289923 ; True

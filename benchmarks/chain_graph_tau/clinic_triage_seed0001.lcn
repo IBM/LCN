@@ -1,0 +1,20 @@
+# tau = True added to every multi-atom phi (lcn_chain_graph's structure semantics)
+# Title: Clinic Triage
+# Summary: A clinic benchmark about symptoms, triage, testing, and coordinated callback or follow-up decisions.
+# Benchmark Family: clinic_triage
+# Callback: The clinic calls the patient with next-step guidance.
+# FollowUp: A follow-up visit is arranged.
+# Symptoms: A patient presents with concerning symptoms.
+# TestOrder: The clinician orders a diagnostic test.
+# Triage: The clinic triages the patient.
+
+prior_1: 0.01 <= P(Callback) <= 0.223
+prior_2: 0.233 <= P(FollowUp) <= 0.339
+prior_3: 0.143 <= P(Symptoms) <= 0.284
+prior_4: 0.155 <= P(TestOrder) <= 0.357
+prior_5: 0.073 <= P(Triage) <= 0.138
+component_1: 0.01 <= P(Callback and FollowUp) <= 0.223 ; True
+link_1: 0.602 <= P(Triage | Symptoms) <= 0.682
+link_2: 0.317 <= P(TestOrder | Triage) <= 0.599
+link_3: 0.218 <= P(Callback and FollowUp | Triage) <= 0.448 ; True
+link_4: 0.693 <= P(Callback and FollowUp | TestOrder) <= 0.752 ; True

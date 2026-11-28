@@ -1,0 +1,40 @@
+# tau = True added to every multi-atom phi (lcn_chain_graph's structure semantics)
+# Title: Maintenance Escalation
+# Summary: A scalable operations benchmark where issue signals move through repeated review and repair stages.
+# Benchmark Family: maintenance_escalation
+# Repair_1: Operators coordinate a repair action at maintenance stage 1.
+# Repair_2: Operators coordinate a repair action at maintenance stage 2.
+# Repair_3: Operators coordinate a repair action at maintenance stage 3.
+# Repair_4: Operators coordinate a repair action at maintenance stage 4.
+# Review_1: Operators review the signal at maintenance stage 1.
+# Review_2: Operators review the signal at maintenance stage 2.
+# Review_3: Operators review the signal at maintenance stage 3.
+# Review_4: Operators review the signal at maintenance stage 4.
+# Signal_1: An issue signal is detected at maintenance stage 1.
+# Signal_2: An issue signal is detected at maintenance stage 2.
+# Signal_3: An issue signal is detected at maintenance stage 3.
+# Signal_4: An issue signal is detected at maintenance stage 4.
+
+prior_1: 0.065 <= P(Repair_1) <= 0.223
+prior_2: 0.096 <= P(Repair_2) <= 0.264
+prior_3: 0.213 <= P(Repair_3) <= 0.285
+prior_4: 0.0 <= P(Repair_4) <= 0.189
+prior_5: 0.099 <= P(Review_1) <= 0.201
+prior_6: 0.277 <= P(Review_2) <= 0.421
+prior_7: 0.233 <= P(Review_3) <= 0.379
+prior_8: 0.209 <= P(Review_4) <= 0.296
+prior_9: 0.143 <= P(Signal_1) <= 0.36
+prior_10: 0.125 <= P(Signal_2) <= 0.318
+prior_11: 0.226 <= P(Signal_3) <= 0.297
+prior_12: 0.202 <= P(Signal_4) <= 0.368
+component_1: 0.065 <= P(Repair_1 and Review_1) <= 0.201 ; True
+component_2: 0.096 <= P(Repair_2 and Review_2) <= 0.264 ; True
+component_3: 0.213 <= P(Repair_3 and Review_3) <= 0.285 ; True
+component_4: 0.0 <= P(Repair_4 and Review_4) <= 0.189 ; True
+link_1: 0.328 <= P(Repair_1 and Review_1 | Signal_1) <= 0.53 ; True
+link_2: 0.344 <= P(Signal_2 | Repair_1 and Review_1) <= 0.572
+link_3: 0.674 <= P(Repair_2 and Review_2 | Signal_2) <= 0.746 ; True
+link_4: 0.232 <= P(Signal_3 | Repair_2 and Review_2) <= 0.326
+link_5: 0.693 <= P(Repair_3 and Review_3 | Signal_3) <= 0.827 ; True
+link_6: 0.509 <= P(Signal_4 | Repair_3 and Review_3) <= 0.618
+link_7: 0.432 <= P(Repair_4 and Review_4 | Signal_4) <= 0.557 ; True

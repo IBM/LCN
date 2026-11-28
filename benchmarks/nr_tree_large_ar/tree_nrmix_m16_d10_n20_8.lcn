@@ -1,0 +1,65 @@
+# CredalJT exactness (no-evidence marginals): structurally exact (H1-H4 hold; solves not certified at generation time)
+#   junction tree: mode=ordered, max cluster=3 atoms
+#   LMC triage: n=19, entailed=0, implied=19, hosted=0, relaxed=0, widened=0
+# Perturbed family-realizable instance (Generator.perturb): base=tree_fr_ar_n20_8.lcn
+#   nr_m=16 nr_delta=0.1 nr_kinds=nr1,nr3
+#   non-realizable sentences: nr0:nr1, nr1:nr3, nr2:nr1, nr3:nr3, nr4:nr1, nr5:nr3, nr6:nr1, nr7:nr3, nr8:nr1, nr9:nr3, nr10:nr1, nr11:nr3, nr12:nr1, nr13:nr3, nr14:nr1, nr15:nr3
+# Saved LCN instance
+
+s0: 0.488413 <= P(!x6) <= 0.688413 ; True
+s1: 0.29666 <= P(x10 | x6) <= 0.49666 ; True
+s2: 0.134674 <= P(!x10 | !x6) <= 0.334674 ; True
+s3: 0.342024 <= P(x4 | x6) <= 0.542024 ; True
+s4: 0.348778 <= P(x4 | !x6) <= 0.548778 ; True
+s5: 0.045757 <= P(x9 | x10) <= 0.245757 ; True
+s6: 0.487884 <= P(x9 | !x10) <= 0.687884 ; True
+s7: 0.152528 <= P(x3 | x10) <= 0.352528 ; True
+s8: 0.279359 <= P(x3 | !x10) <= 0.479359 ; True
+s9: 0.256732 <= P(x18 | x9) <= 0.456732 ; True
+s10: 0.68179 <= P(x18 | !x9) <= 0.88179 ; True
+s11: 0.346369 <= P(x11 | x3) <= 0.546369 ; True
+s12: 0.45814 <= P(x11 | !x3) <= 0.65814 ; True
+s13: 0.01 <= P(x8 | x11) <= 0.134188 ; True
+s14: 0.022971 <= P(x8 | !x11) <= 0.222971 ; True
+s15: 0.01 <= P(!x12 | x18) <= 0.151697 ; True
+s16: 0.124701 <= P(x12 | !x18) <= 0.324701 ; True
+s17: 0.01 <= P(!x0 | x8) <= 0.188556 ; True
+s18: 0.484671 <= P(!x0 | !x8) <= 0.684671 ; True
+s19: 0.297379 <= P(x15 | x11) <= 0.497379 ; True
+s20: 0.585968 <= P(x15 | !x11) <= 0.785968 ; True
+s21: 0.223131 <= P(!x1 | x12) <= 0.423131 ; True
+s22: 0.480112 <= P(x1 | !x12) <= 0.680112 ; True
+s23: 0.42173 <= P(!x19 | x9) <= 0.62173 ; True
+s24: 0.432245 <= P(x19 | !x9) <= 0.632245 ; True
+s25: 0.032715 <= P(!x5 | x10) <= 0.232715 ; True
+s26: 0.83982 <= P(!x5 | !x10) <= 1.0 ; True
+s27: 0.062382 <= P(x13 | x11) <= 0.262382 ; True
+s28: 0.630829 <= P(!x13 | !x11) <= 0.830829 ; True
+s29: 0.134561 <= P(!x2 | x18) <= 0.334561 ; True
+s30: 0.155307 <= P(x2 | !x18) <= 0.355307 ; True
+s31: 0.878631 <= P(x7 | x6) <= 1.0 ; True
+s32: 0.01 <= P(x7 | !x6) <= 0.117516 ; True
+s33: 0.730877 <= P(!x16 | x10) <= 0.930877 ; True
+s34: 0.668519 <= P(x16 | !x10) <= 0.868519 ; True
+s35: 0.69551 <= P(!x14 | x4) <= 0.89551 ; True
+s36: 0.50061 <= P(x14 | !x4) <= 0.70061 ; True
+s37: 0.726839 <= P(x17 | x3) <= 0.926839 ; True
+s38: 0.477185 <= P(x17 | !x3) <= 0.677185 ; True
+s39: 0.343444 <= P(x6) <= 0.432578 ; True
+s40: 0.420673 <= P(x6) <= 0.431984 ; True
+nr0: 0.573451 <= P(x12) <= 0.773452 ; True
+nr1: 0.275037 <= P((!x2 xor x9)) <= 0.475038
+nr2: 0.226548 <= P(!x12) <= 0.426549 ; True
+nr3: 0.732734 <= P((!x5 or !x6)) <= 0.932735
+nr4: 0.202226 <= P(x3) <= 0.402227 ; True
+nr5: 0.716578 <= P((x10 or x18)) <= 0.916579
+nr6: 0.37564 <= P(!x11) <= 0.575641 ; True
+nr7: 0.0 <= P((x5 and x9)) <= 0.195328
+nr8: 0.552637 <= P(x17) <= 0.752638 ; True
+nr9: 0.0 <= P((x3 and x8)) <= 0.130302
+nr10: 0.341174 <= P(!x5) <= 0.541175 ; True
+nr11: 0.454544 <= P((!x2 or x9)) <= 0.654545
+nr12: 0.415026 <= P(x19) <= 0.615027 ; True
+nr13: 0.093426 <= P((x4 and x7)) <= 0.293427
+nr14: 0.362069 <= P(x0) <= 0.56207 ; True
+nr15: 0.208542 <= P((!x12 xor !x2)) <= 0.408543

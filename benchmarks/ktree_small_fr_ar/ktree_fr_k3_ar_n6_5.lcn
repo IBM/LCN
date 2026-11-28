@@ -1,0 +1,35 @@
+# Saved LCN instance
+
+s0: 0.686583 <= P(x1) <= 0.886583 ; True
+s1: 0.449685 <= P(!x4 | x1) <= 0.649685 ; True
+s2: 0.374102 <= P(x4 | !x1) <= 0.574102 ; True
+s3: 0.01 <= P(!x3 | (x1 and x4)) <= 0.111013 ; True
+s4: 0.055009 <= P(x3 | (x1 and !x4)) <= 0.255009 ; True
+s5: 0.608799 <= P(x3 | (!x1 and x4)) <= 0.808799 ; True
+s6: 0.788533 <= P(!x3 | (!x1 and !x4)) <= 0.988533 ; True
+s7: 0.042846 <= P(x0 | (x1 and x4 and x3)) <= 0.242846 ; True
+s8: 0.689975 <= P(x0 | (x1 and x4 and !x3)) <= 0.889975 ; True
+s9: 0.753466 <= P(x0 | (x1 and !x4 and x3)) <= 0.953466 ; True
+s10: 0.782206 <= P(x0 | (x1 and !x4 and !x3)) <= 0.982206 ; True
+s11: 0.647597 <= P(x0 | (!x1 and x4 and x3)) <= 0.847597 ; True
+s12: 0.624931 <= P(x0 | (!x1 and x4 and !x3)) <= 0.824931 ; True
+s13: 0.418319 <= P(!x0 | (!x1 and !x4 and x3)) <= 0.618319 ; True
+s14: 0.074211 <= P(x0 | (!x1 and !x4 and !x3)) <= 0.274211 ; True
+s15: 0.07558 <= P(x2 | (x4 and x3 and x0)) <= 0.27558 ; True
+s16: 0.815167 <= P(!x2 | (x4 and x3 and !x0)) <= 1.0 ; True
+s17: 0.01 <= P(x2 | (x4 and !x3 and x0)) <= 0.163188 ; True
+s18: 0.501826 <= P(x2 | (x4 and !x3 and !x0)) <= 0.701826 ; True
+s19: 0.872522 <= P(!x2 | (!x4 and x3 and x0)) <= 1.0 ; True
+s20: 0.459796 <= P(x2 | (!x4 and x3 and !x0)) <= 0.659796 ; True
+s21: 0.510732 <= P(x2 | (!x4 and !x3 and x0)) <= 0.710732 ; True
+s22: 0.187241 <= P(!x2 | (!x4 and !x3 and !x0)) <= 0.387241 ; True
+s23: 0.706686 <= P(x5 | (x4 and x3 and x0)) <= 0.906686 ; True
+s24: 0.503404 <= P(!x5 | (x4 and x3 and !x0)) <= 0.703404 ; True
+s25: 0.056917 <= P(x5 | (x4 and !x3 and x0)) <= 0.256917 ; True
+s26: 0.212713 <= P(!x5 | (x4 and !x3 and !x0)) <= 0.412713 ; True
+s27: 0.038283 <= P(x5 | (!x4 and x3 and x0)) <= 0.238283 ; True
+s28: 0.452321 <= P(x5 | (!x4 and x3 and !x0)) <= 0.652321 ; True
+s29: 0.174412 <= P(x5 | (!x4 and !x3 and x0)) <= 0.374412 ; True
+s30: 0.678339 <= P(x5 | (!x4 and !x3 and !x0)) <= 0.878339 ; True
+s31: 0.79944 <= P(x1) <= 0.858959 ; True
+s32: 0.806877 <= P(x1) <= 0.819257 ; True

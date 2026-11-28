@@ -1,0 +1,28 @@
+# tau = True added to every multi-atom phi (lcn_chain_graph's structure semantics)
+# Title: Alarm Cascade
+# Summary: A scalable chain of local alarm-response modules where each site can trigger the next site downstream.
+# Benchmark Family: alarm_cascade
+# Alarm_1: The alarm activates at site 1.
+# Alarm_2: The alarm activates at site 2.
+# Call_1: A local report call is made from site 1.
+# Call_2: A local report call is made from site 2.
+# Concern_1: Concern spreads among responders at site 1.
+# Concern_2: Concern spreads among responders at site 2.
+# Sensor_1: A local sensor detects an issue at site 1.
+# Sensor_2: A local sensor detects an issue at site 2.
+
+prior_1: 0.01 <= P(Alarm_1) <= 0.223
+prior_2: 0.233 <= P(Alarm_2) <= 0.339
+prior_3: 0.143 <= P(Call_1) <= 0.284
+prior_4: 0.155 <= P(Call_2) <= 0.357
+prior_5: 0.073 <= P(Concern_1) <= 0.138
+prior_6: 0.237 <= P(Concern_2) <= 0.375
+prior_7: 0.256 <= P(Sensor_1) <= 0.316
+prior_8: 0.105 <= P(Sensor_2) <= 0.295
+component_1: 0.073 <= P(Call_1 and Concern_1) <= 0.138 ; True
+component_2: 0.155 <= P(Call_2 and Concern_2) <= 0.357 ; True
+link_1: 0.099 <= P(Alarm_1 | Sensor_1) <= 0.331
+link_2: 0.682 <= P(Call_1 and Concern_1 | Alarm_1) <= 0.807 ; True
+link_3: 0.227 <= P(Sensor_2 | Alarm_1) <= 0.425
+link_4: 0.146 <= P(Alarm_2 | Sensor_2) <= 0.288
+link_5: 0.381 <= P(Call_2 and Concern_2 | Alarm_2) <= 0.527 ; True

@@ -1,0 +1,22 @@
+# tau = True added to every multi-atom phi (lcn_chain_graph's structure semantics)
+# Title: Maintenance Escalation
+# Summary: A scalable operations benchmark where issue signals move through repeated review and repair stages.
+# Benchmark Family: maintenance_escalation
+# Repair_1: Operators coordinate a repair action at maintenance stage 1.
+# Repair_2: Operators coordinate a repair action at maintenance stage 2.
+# Review_1: Operators review the signal at maintenance stage 1.
+# Review_2: Operators review the signal at maintenance stage 2.
+# Signal_1: An issue signal is detected at maintenance stage 1.
+# Signal_2: An issue signal is detected at maintenance stage 2.
+
+prior_1: 0.223 <= P(Repair_1) <= 0.453
+prior_2: 0.058 <= P(Repair_2) <= 0.133
+prior_3: 0.209 <= P(Review_1) <= 0.402
+prior_4: 0.203 <= P(Review_2) <= 0.319
+prior_5: 0.159 <= P(Signal_1) <= 0.328
+prior_6: 0.193 <= P(Signal_2) <= 0.281
+component_1: 0.209 <= P(Repair_1 and Review_1) <= 0.402 ; True
+component_2: 0.058 <= P(Repair_2 and Review_2) <= 0.133 ; True
+link_1: 0.673 <= P(Repair_1 and Review_1 | Signal_1) <= 0.828 ; True
+link_2: 0.406 <= P(Signal_2 | Repair_1 and Review_1) <= 0.51
+link_3: 0.192 <= P(Repair_2 and Review_2 | Signal_2) <= 0.25 ; True

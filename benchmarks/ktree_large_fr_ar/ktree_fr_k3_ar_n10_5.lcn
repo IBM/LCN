@@ -1,0 +1,67 @@
+# Saved LCN instance
+
+s0: 0.040679 <= P(x4) <= 0.240679 ; True
+s1: 0.336262 <= P(x7 | x4) <= 0.536262 ; True
+s2: 0.695766 <= P(x7 | !x4) <= 0.895766 ; True
+s3: 0.73652 <= P(x3 | (x4 and x7)) <= 0.93652 ; True
+s4: 0.1962 <= P(x3 | (x4 and !x7)) <= 0.3962 ; True
+s5: 0.128655 <= P(!x3 | (!x4 and x7)) <= 0.328655 ; True
+s6: 0.292575 <= P(!x3 | (!x4 and !x7)) <= 0.492575 ; True
+s7: 0.896172 <= P(x8 | (x4 and x7 and x3)) <= 1.0 ; True
+s8: 0.056152 <= P(x8 | (x4 and x7 and !x3)) <= 0.256152 ; True
+s9: 0.175358 <= P(x8 | (x4 and !x7 and x3)) <= 0.375358 ; True
+s10: 0.136286 <= P(x8 | (x4 and !x7 and !x3)) <= 0.336286 ; True
+s11: 0.534474 <= P(!x8 | (!x4 and x7 and x3)) <= 0.734474 ; True
+s12: 0.084772 <= P(x8 | (!x4 and x7 and !x3)) <= 0.284772 ; True
+s13: 0.780649 <= P(x8 | (!x4 and !x7 and x3)) <= 0.980649 ; True
+s14: 0.57588 <= P(x8 | (!x4 and !x7 and !x3)) <= 0.77588 ; True
+s15: 0.250022 <= P(x5 | (x4 and x7 and x8)) <= 0.450022 ; True
+s16: 0.633502 <= P(!x5 | (x4 and x7 and !x8)) <= 0.833502 ; True
+s17: 0.795806 <= P(x5 | (x4 and !x7 and x8)) <= 0.995806 ; True
+s18: 0.246089 <= P(x5 | (x4 and !x7 and !x8)) <= 0.446089 ; True
+s19: 0.67991 <= P(x5 | (!x4 and x7 and x8)) <= 0.87991 ; True
+s20: 0.457156 <= P(x5 | (!x4 and x7 and !x8)) <= 0.657156 ; True
+s21: 0.857608 <= P(x5 | (!x4 and !x7 and x8)) <= 1.0 ; True
+s22: 0.709567 <= P(x5 | (!x4 and !x7 and !x8)) <= 0.909567 ; True
+s23: 0.493817 <= P(!x1 | (x7 and x3 and x8)) <= 0.693817 ; True
+s24: 0.01 <= P(x1 | (x7 and x3 and !x8)) <= 0.141048 ; True
+s25: 0.195712 <= P(x1 | (x7 and !x3 and x8)) <= 0.395712 ; True
+s26: 0.536499 <= P(x1 | (x7 and !x3 and !x8)) <= 0.736499 ; True
+s27: 0.358769 <= P(x1 | (!x7 and x3 and x8)) <= 0.558769 ; True
+s28: 0.77472 <= P(!x1 | (!x7 and x3 and !x8)) <= 0.97472 ; True
+s29: 0.654544 <= P(x1 | (!x7 and !x3 and x8)) <= 0.854544 ; True
+s30: 0.421647 <= P(!x1 | (!x7 and !x3 and !x8)) <= 0.621647 ; True
+s31: 0.512777 <= P(x9 | (x7 and x3 and x8)) <= 0.712777 ; True
+s32: 0.077382 <= P(x9 | (x7 and x3 and !x8)) <= 0.277382 ; True
+s33: 0.01 <= P(x9 | (x7 and !x3 and x8)) <= 0.138176 ; True
+s34: 0.08278 <= P(!x9 | (x7 and !x3 and !x8)) <= 0.28278 ; True
+s35: 0.659487 <= P(x9 | (!x7 and x3 and x8)) <= 0.859487 ; True
+s36: 0.176638 <= P(x9 | (!x7 and x3 and !x8)) <= 0.376638 ; True
+s37: 0.13375 <= P(x9 | (!x7 and !x3 and x8)) <= 0.33375 ; True
+s38: 0.395057 <= P(!x9 | (!x7 and !x3 and !x8)) <= 0.595057 ; True
+s39: 0.835084 <= P(x2 | (x4 and x7 and x8)) <= 1.0 ; True
+s40: 0.834303 <= P(x2 | (x4 and x7 and !x8)) <= 1.0 ; True
+s41: 0.624609 <= P(!x2 | (x4 and !x7 and x8)) <= 0.824609 ; True
+s42: 0.196797 <= P(x2 | (x4 and !x7 and !x8)) <= 0.396797 ; True
+s43: 0.19104 <= P(!x2 | (!x4 and x7 and x8)) <= 0.39104 ; True
+s44: 0.01 <= P(x2 | (!x4 and x7 and !x8)) <= 0.123212 ; True
+s45: 0.671686 <= P(x2 | (!x4 and !x7 and x8)) <= 0.871686 ; True
+s46: 0.758244 <= P(x2 | (!x4 and !x7 and !x8)) <= 0.958244 ; True
+s47: 0.444227 <= P(!x6 | (x3 and x8 and x1)) <= 0.644227 ; True
+s48: 0.01 <= P(!x6 | (x3 and x8 and !x1)) <= 0.109805 ; True
+s49: 0.557761 <= P(x6 | (x3 and !x8 and x1)) <= 0.757761 ; True
+s50: 0.290494 <= P(x6 | (x3 and !x8 and !x1)) <= 0.490494 ; True
+s51: 0.243159 <= P(x6 | (!x3 and x8 and x1)) <= 0.443159 ; True
+s52: 0.896058 <= P(x6 | (!x3 and x8 and !x1)) <= 1.0 ; True
+s53: 0.544275 <= P(x6 | (!x3 and !x8 and x1)) <= 0.744275 ; True
+s54: 0.741001 <= P(x6 | (!x3 and !x8 and !x1)) <= 0.941001 ; True
+s55: 0.010209 <= P(!x0 | (x4 and x7 and x8)) <= 0.210209 ; True
+s56: 0.64454 <= P(!x0 | (x4 and x7 and !x8)) <= 0.84454 ; True
+s57: 0.01 <= P(x0 | (x4 and !x7 and x8)) <= 0.128198 ; True
+s58: 0.881565 <= P(!x0 | (x4 and !x7 and !x8)) <= 1.0 ; True
+s59: 0.435903 <= P(x0 | (!x4 and x7 and x8)) <= 0.635903 ; True
+s60: 0.864443 <= P(x0 | (!x4 and x7 and !x8)) <= 1.0 ; True
+s61: 0.533082 <= P(!x0 | (!x4 and !x7 and x8)) <= 0.733082 ; True
+s62: 0.413445 <= P(!x0 | (!x4 and !x7 and !x8)) <= 0.613445 ; True
+s63: 0.094317 <= P(x4) <= 0.12879 ; True
+s64: 0.121375 <= P(x4) <= 0.123308 ; True

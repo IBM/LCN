@@ -1,0 +1,18 @@
+# Title: Alarm Response
+# Summary: A small chain-graph benchmark about alarm activation, resident calls, and concern propagation.
+# Benchmark Family: alarm_response
+# Alarm: The alarm is triggered.
+# Burglary: A burglary occurs.
+# Call: A resident calls to report the alarm.
+# Concern: A resident becomes concerned.
+# Earthquake: An earthquake occurs.
+
+prior_1: 0.223 <= P(Alarm) <= 0.453
+prior_2: 0.058 <= P(Burglary) <= 0.133
+prior_3: 0.209 <= P(Call) <= 0.402
+prior_4: 0.203 <= P(Concern) <= 0.319
+prior_5: 0.159 <= P(Earthquake) <= 0.328
+component_1: 0.203 <= P(Call and Concern) <= 0.319
+link_1: 0.355 <= P(Alarm | Burglary) <= 0.545
+link_2: 0.44 <= P(Alarm | Earthquake) <= 0.799
+link_3: 0.673 <= P(Call and Concern | Alarm) <= 0.828

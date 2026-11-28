@@ -1,0 +1,21 @@
+# Title: Maintenance Escalation
+# Summary: A scalable operations benchmark where issue signals move through repeated review and repair stages.
+# Benchmark Family: maintenance_escalation
+# Repair_1: Operators coordinate a repair action at maintenance stage 1.
+# Repair_2: Operators coordinate a repair action at maintenance stage 2.
+# Review_1: Operators review the signal at maintenance stage 1.
+# Review_2: Operators review the signal at maintenance stage 2.
+# Signal_1: An issue signal is detected at maintenance stage 1.
+# Signal_2: An issue signal is detected at maintenance stage 2.
+
+prior_1: 0.01 <= P(Repair_1) <= 0.223
+prior_2: 0.233 <= P(Repair_2) <= 0.339
+prior_3: 0.143 <= P(Review_1) <= 0.284
+prior_4: 0.155 <= P(Review_2) <= 0.357
+prior_5: 0.073 <= P(Signal_1) <= 0.138
+prior_6: 0.237 <= P(Signal_2) <= 0.375
+component_1: 0.01 <= P(Repair_1 and Review_1) <= 0.223
+component_2: 0.155 <= P(Repair_2 and Review_2) <= 0.339
+link_1: 0.218 <= P(Repair_1 and Review_1 | Signal_1) <= 0.448
+link_2: 0.693 <= P(Signal_2 | Repair_1 and Review_1) <= 0.752
+link_3: 0.138 <= P(Repair_2 and Review_2 | Signal_2) <= 0.292

@@ -1,0 +1,67 @@
+# Saved LCN instance
+
+s0: 0.039527 <= P(x6) <= 0.239527 ; True
+s1: 0.525847 <= P(x4 | x6) <= 0.725847 ; True
+s2: 0.154021 <= P(x4 | !x6) <= 0.354021 ; True
+s3: 0.600188 <= P(x7 | (x6 and x4)) <= 0.800188 ; True
+s4: 0.509569 <= P(x7 | (x6 and !x4)) <= 0.709569 ; True
+s5: 0.37392 <= P(!x7 | (!x6 and x4)) <= 0.57392 ; True
+s6: 0.108384 <= P(!x7 | (!x6 and !x4)) <= 0.308384 ; True
+s7: 0.811256 <= P(x1 | (x6 and x4 and x7)) <= 1.0 ; True
+s8: 0.107749 <= P(x1 | (x6 and x4 and !x7)) <= 0.307749 ; True
+s9: 0.771187 <= P(x1 | (x6 and !x4 and x7)) <= 0.971187 ; True
+s10: 0.768757 <= P(x1 | (x6 and !x4 and !x7)) <= 0.968757 ; True
+s11: 0.651876 <= P(x1 | (!x6 and x4 and x7)) <= 0.851876 ; True
+s12: 0.248275 <= P(!x1 | (!x6 and x4 and !x7)) <= 0.448275 ; True
+s13: 0.411296 <= P(x1 | (!x6 and !x4 and x7)) <= 0.611296 ; True
+s14: 0.774297 <= P(x1 | (!x6 and !x4 and !x7)) <= 0.974297 ; True
+s15: 0.07279 <= P(!x5 | (x6 and x7 and x1)) <= 0.27279 ; True
+s16: 0.190744 <= P(x5 | (x6 and x7 and !x1)) <= 0.390744 ; True
+s17: 0.802776 <= P(x5 | (x6 and !x7 and x1)) <= 1.0 ; True
+s18: 0.553603 <= P(x5 | (x6 and !x7 and !x1)) <= 0.753603 ; True
+s19: 0.425202 <= P(x5 | (!x6 and x7 and x1)) <= 0.625202 ; True
+s20: 0.424688 <= P(!x5 | (!x6 and x7 and !x1)) <= 0.624688 ; True
+s21: 0.642458 <= P(x5 | (!x6 and !x7 and x1)) <= 0.842458 ; True
+s22: 0.26831 <= P(!x5 | (!x6 and !x7 and !x1)) <= 0.46831 ; True
+s23: 0.85944 <= P(x2 | (x6 and x4 and x7)) <= 1.0 ; True
+s24: 0.655094 <= P(x2 | (x6 and x4 and !x7)) <= 0.855094 ; True
+s25: 0.165544 <= P(x2 | (x6 and !x4 and x7)) <= 0.365544 ; True
+s26: 0.794303 <= P(x2 | (x6 and !x4 and !x7)) <= 0.994303 ; True
+s27: 0.845118 <= P(x2 | (!x6 and x4 and x7)) <= 1.0 ; True
+s28: 0.01 <= P(!x2 | (!x6 and x4 and !x7)) <= 0.174159 ; True
+s29: 0.747681 <= P(x2 | (!x6 and !x4 and x7)) <= 0.947681 ; True
+s30: 0.579393 <= P(x2 | (!x6 and !x4 and !x7)) <= 0.779393 ; True
+s31: 0.726949 <= P(x0 | (x4 and x7 and x1)) <= 0.926949 ; True
+s32: 0.469142 <= P(x0 | (x4 and x7 and !x1)) <= 0.669142 ; True
+s33: 0.834558 <= P(x0 | (x4 and !x7 and x1)) <= 1.0 ; True
+s34: 0.438819 <= P(x0 | (x4 and !x7 and !x1)) <= 0.638819 ; True
+s35: 0.464818 <= P(x0 | (!x4 and x7 and x1)) <= 0.664818 ; True
+s36: 0.01 <= P(x0 | (!x4 and x7 and !x1)) <= 0.147968 ; True
+s37: 0.344394 <= P(x0 | (!x4 and !x7 and x1)) <= 0.544394 ; True
+s38: 0.039188 <= P(x0 | (!x4 and !x7 and !x1)) <= 0.239188 ; True
+s39: 0.14529 <= P(!x8 | (x6 and x7 and x1)) <= 0.34529 ; True
+s40: 0.01 <= P(x8 | (x6 and x7 and !x1)) <= 0.199195 ; True
+s41: 0.115023 <= P(x8 | (x6 and !x7 and x1)) <= 0.315023 ; True
+s42: 0.081508 <= P(!x8 | (x6 and !x7 and !x1)) <= 0.281508 ; True
+s43: 0.671805 <= P(!x8 | (!x6 and x7 and x1)) <= 0.871805 ; True
+s44: 0.514163 <= P(x8 | (!x6 and x7 and !x1)) <= 0.714163 ; True
+s45: 0.185278 <= P(!x8 | (!x6 and !x7 and x1)) <= 0.385278 ; True
+s46: 0.854346 <= P(x8 | (!x6 and !x7 and !x1)) <= 1.0 ; True
+s47: 0.631646 <= P(!x9 | (x4 and x7 and x1)) <= 0.831646 ; True
+s48: 0.197847 <= P(x9 | (x4 and x7 and !x1)) <= 0.397847 ; True
+s49: 0.01 <= P(x9 | (x4 and !x7 and x1)) <= 0.171207 ; True
+s50: 0.143302 <= P(x9 | (x4 and !x7 and !x1)) <= 0.343302 ; True
+s51: 0.01 <= P(x9 | (!x4 and x7 and x1)) <= 0.168348 ; True
+s52: 0.093015 <= P(x9 | (!x4 and x7 and !x1)) <= 0.293015 ; True
+s53: 0.709473 <= P(x9 | (!x4 and !x7 and x1)) <= 0.909473 ; True
+s54: 0.377891 <= P(x9 | (!x4 and !x7 and !x1)) <= 0.577891 ; True
+s55: 0.270711 <= P(x3 | (x4 and x7 and x9)) <= 0.470711 ; True
+s56: 0.343076 <= P(!x3 | (x4 and x7 and !x9)) <= 0.543076 ; True
+s57: 0.882045 <= P(!x3 | (x4 and !x7 and x9)) <= 1.0 ; True
+s58: 0.489212 <= P(!x3 | (x4 and !x7 and !x9)) <= 0.689212 ; True
+s59: 0.43808 <= P(x3 | (!x4 and x7 and x9)) <= 0.63808 ; True
+s60: 0.016181 <= P(x3 | (!x4 and x7 and !x9)) <= 0.216181 ; True
+s61: 0.187213 <= P(x3 | (!x4 and !x7 and x9)) <= 0.387213 ; True
+s62: 0.662072 <= P(x3 | (!x4 and !x7 and !x9)) <= 0.862072 ; True
+s63: 0.047038 <= P(x6) <= 0.096554 ; True
+s64: 0.940963 <= P(!x6) <= 0.95241 ; True

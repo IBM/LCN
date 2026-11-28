@@ -1,0 +1,67 @@
+# Saved LCN instance
+
+s0: 0.625788 <= P(x0) <= 0.825788 ; True
+s1: 0.01 <= P(!x2 | x0) <= 0.200302 ; True
+s2: 0.019881 <= P(!x2 | !x0) <= 0.219881 ; True
+s3: 0.774393 <= P(x8 | (x0 and x2)) <= 0.974393 ; True
+s4: 0.708784 <= P(x8 | (x0 and !x2)) <= 0.908784 ; True
+s5: 0.755271 <= P(x8 | (!x0 and x2)) <= 0.955271 ; True
+s6: 0.473937 <= P(!x8 | (!x0 and !x2)) <= 0.673937 ; True
+s7: 0.01 <= P(x3 | (x0 and x2 and x8)) <= 0.202838 ; True
+s8: 0.38462 <= P(!x3 | (x0 and x2 and !x8)) <= 0.58462 ; True
+s9: 0.804769 <= P(x3 | (x0 and !x2 and x8)) <= 1.0 ; True
+s10: 0.193014 <= P(x3 | (x0 and !x2 and !x8)) <= 0.393014 ; True
+s11: 0.425218 <= P(!x3 | (!x0 and x2 and x8)) <= 0.625218 ; True
+s12: 0.46332 <= P(x3 | (!x0 and x2 and !x8)) <= 0.66332 ; True
+s13: 0.279195 <= P(x3 | (!x0 and !x2 and x8)) <= 0.479195 ; True
+s14: 0.567535 <= P(x3 | (!x0 and !x2 and !x8)) <= 0.767535 ; True
+s15: 0.033721 <= P(x4 | (x2 and x8 and x3)) <= 0.233721 ; True
+s16: 0.662768 <= P(x4 | (x2 and x8 and !x3)) <= 0.862768 ; True
+s17: 0.360363 <= P(x4 | (x2 and !x8 and x3)) <= 0.560363 ; True
+s18: 0.036369 <= P(x4 | (x2 and !x8 and !x3)) <= 0.236369 ; True
+s19: 0.463247 <= P(!x4 | (!x2 and x8 and x3)) <= 0.663247 ; True
+s20: 0.380684 <= P(x4 | (!x2 and x8 and !x3)) <= 0.580684 ; True
+s21: 0.02747 <= P(x4 | (!x2 and !x8 and x3)) <= 0.22747 ; True
+s22: 0.437156 <= P(!x4 | (!x2 and !x8 and !x3)) <= 0.637156 ; True
+s23: 0.73959 <= P(!x6 | (x2 and x3 and x4)) <= 0.93959 ; True
+s24: 0.46817 <= P(x6 | (x2 and x3 and !x4)) <= 0.66817 ; True
+s25: 0.829558 <= P(x6 | (x2 and !x3 and x4)) <= 1.0 ; True
+s26: 0.01 <= P(x6 | (x2 and !x3 and !x4)) <= 0.138129 ; True
+s27: 0.01 <= P(!x6 | (!x2 and x3 and x4)) <= 0.172982 ; True
+s28: 0.322191 <= P(x6 | (!x2 and x3 and !x4)) <= 0.522191 ; True
+s29: 0.25817 <= P(!x6 | (!x2 and !x3 and x4)) <= 0.45817 ; True
+s30: 0.043002 <= P(x6 | (!x2 and !x3 and !x4)) <= 0.243002 ; True
+s31: 0.175801 <= P(x9 | (x2 and x8 and x3)) <= 0.375801 ; True
+s32: 0.01 <= P(x9 | (x2 and x8 and !x3)) <= 0.125506 ; True
+s33: 0.768697 <= P(x9 | (x2 and !x8 and x3)) <= 0.968697 ; True
+s34: 0.801253 <= P(x9 | (x2 and !x8 and !x3)) <= 1.0 ; True
+s35: 0.191922 <= P(x9 | (!x2 and x8 and x3)) <= 0.391922 ; True
+s36: 0.724998 <= P(x9 | (!x2 and x8 and !x3)) <= 0.924998 ; True
+s37: 0.117219 <= P(x9 | (!x2 and !x8 and x3)) <= 0.317219 ; True
+s38: 0.506557 <= P(!x9 | (!x2 and !x8 and !x3)) <= 0.706557 ; True
+s39: 0.755513 <= P(x7 | (x2 and x3 and x4)) <= 0.955513 ; True
+s40: 0.413433 <= P(x7 | (x2 and x3 and !x4)) <= 0.613433 ; True
+s41: 0.875403 <= P(x7 | (x2 and !x3 and x4)) <= 1.0 ; True
+s42: 0.652029 <= P(x7 | (x2 and !x3 and !x4)) <= 0.852029 ; True
+s43: 0.873466 <= P(x7 | (!x2 and x3 and x4)) <= 1.0 ; True
+s44: 0.584483 <= P(x7 | (!x2 and x3 and !x4)) <= 0.784483 ; True
+s45: 0.735678 <= P(!x7 | (!x2 and !x3 and x4)) <= 0.935678 ; True
+s46: 0.409121 <= P(x7 | (!x2 and !x3 and !x4)) <= 0.609121 ; True
+s47: 0.84856 <= P(x5 | (x2 and x8 and x9)) <= 1.0 ; True
+s48: 0.371386 <= P(!x5 | (x2 and x8 and !x9)) <= 0.571386 ; True
+s49: 0.716443 <= P(x5 | (x2 and !x8 and x9)) <= 0.916443 ; True
+s50: 0.502069 <= P(x5 | (x2 and !x8 and !x9)) <= 0.702069 ; True
+s51: 0.306204 <= P(!x5 | (!x2 and x8 and x9)) <= 0.506204 ; True
+s52: 0.050352 <= P(!x5 | (!x2 and x8 and !x9)) <= 0.250352 ; True
+s53: 0.23366 <= P(!x5 | (!x2 and !x8 and x9)) <= 0.43366 ; True
+s54: 0.62067 <= P(x5 | (!x2 and !x8 and !x9)) <= 0.82067 ; True
+s55: 0.771977 <= P(!x1 | (x2 and x3 and x4)) <= 0.971977 ; True
+s56: 0.864116 <= P(x1 | (x2 and x3 and !x4)) <= 1.0 ; True
+s57: 0.299361 <= P(x1 | (x2 and !x3 and x4)) <= 0.499361 ; True
+s58: 0.564606 <= P(x1 | (x2 and !x3 and !x4)) <= 0.764606 ; True
+s59: 0.554937 <= P(!x1 | (!x2 and x3 and x4)) <= 0.754937 ; True
+s60: 0.560666 <= P(x1 | (!x2 and x3 and !x4)) <= 0.760666 ; True
+s61: 0.01 <= P(x1 | (!x2 and !x3 and x4)) <= 0.100829 ; True
+s62: 0.092549 <= P(x1 | (!x2 and !x3 and !x4)) <= 0.292549 ; True
+s63: 0.703089 <= P(x0) <= 0.735796 ; True
+s64: 0.274638 <= P(!x0) <= 0.285143 ; True

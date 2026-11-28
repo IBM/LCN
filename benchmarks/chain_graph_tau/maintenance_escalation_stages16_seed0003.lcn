@@ -1,0 +1,148 @@
+# tau = True added to every multi-atom phi (lcn_chain_graph's structure semantics)
+# Title: Maintenance Escalation
+# Summary: A scalable operations benchmark where issue signals move through repeated review and repair stages.
+# Benchmark Family: maintenance_escalation
+# Repair_1: Operators coordinate a repair action at maintenance stage 1.
+# Repair_10: Operators coordinate a repair action at maintenance stage 10.
+# Repair_11: Operators coordinate a repair action at maintenance stage 11.
+# Repair_12: Operators coordinate a repair action at maintenance stage 12.
+# Repair_13: Operators coordinate a repair action at maintenance stage 13.
+# Repair_14: Operators coordinate a repair action at maintenance stage 14.
+# Repair_15: Operators coordinate a repair action at maintenance stage 15.
+# Repair_16: Operators coordinate a repair action at maintenance stage 16.
+# Repair_2: Operators coordinate a repair action at maintenance stage 2.
+# Repair_3: Operators coordinate a repair action at maintenance stage 3.
+# Repair_4: Operators coordinate a repair action at maintenance stage 4.
+# Repair_5: Operators coordinate a repair action at maintenance stage 5.
+# Repair_6: Operators coordinate a repair action at maintenance stage 6.
+# Repair_7: Operators coordinate a repair action at maintenance stage 7.
+# Repair_8: Operators coordinate a repair action at maintenance stage 8.
+# Repair_9: Operators coordinate a repair action at maintenance stage 9.
+# Review_1: Operators review the signal at maintenance stage 1.
+# Review_10: Operators review the signal at maintenance stage 10.
+# Review_11: Operators review the signal at maintenance stage 11.
+# Review_12: Operators review the signal at maintenance stage 12.
+# Review_13: Operators review the signal at maintenance stage 13.
+# Review_14: Operators review the signal at maintenance stage 14.
+# Review_15: Operators review the signal at maintenance stage 15.
+# Review_16: Operators review the signal at maintenance stage 16.
+# Review_2: Operators review the signal at maintenance stage 2.
+# Review_3: Operators review the signal at maintenance stage 3.
+# Review_4: Operators review the signal at maintenance stage 4.
+# Review_5: Operators review the signal at maintenance stage 5.
+# Review_6: Operators review the signal at maintenance stage 6.
+# Review_7: Operators review the signal at maintenance stage 7.
+# Review_8: Operators review the signal at maintenance stage 8.
+# Review_9: Operators review the signal at maintenance stage 9.
+# Signal_1: An issue signal is detected at maintenance stage 1.
+# Signal_10: An issue signal is detected at maintenance stage 10.
+# Signal_11: An issue signal is detected at maintenance stage 11.
+# Signal_12: An issue signal is detected at maintenance stage 12.
+# Signal_13: An issue signal is detected at maintenance stage 13.
+# Signal_14: An issue signal is detected at maintenance stage 14.
+# Signal_15: An issue signal is detected at maintenance stage 15.
+# Signal_16: An issue signal is detected at maintenance stage 16.
+# Signal_2: An issue signal is detected at maintenance stage 2.
+# Signal_3: An issue signal is detected at maintenance stage 3.
+# Signal_4: An issue signal is detected at maintenance stage 4.
+# Signal_5: An issue signal is detected at maintenance stage 5.
+# Signal_6: An issue signal is detected at maintenance stage 6.
+# Signal_7: An issue signal is detected at maintenance stage 7.
+# Signal_8: An issue signal is detected at maintenance stage 8.
+# Signal_9: An issue signal is detected at maintenance stage 9.
+
+prior_1: 0.065 <= P(Repair_1) <= 0.223
+prior_2: 0.096 <= P(Repair_10) <= 0.264
+prior_3: 0.213 <= P(Repair_11) <= 0.285
+prior_4: 0.0 <= P(Repair_12) <= 0.189
+prior_5: 0.099 <= P(Repair_13) <= 0.201
+prior_6: 0.277 <= P(Repair_14) <= 0.421
+prior_7: 0.233 <= P(Repair_15) <= 0.379
+prior_8: 0.209 <= P(Repair_16) <= 0.296
+prior_9: 0.143 <= P(Repair_2) <= 0.36
+prior_10: 0.125 <= P(Repair_3) <= 0.318
+prior_11: 0.226 <= P(Repair_4) <= 0.297
+prior_12: 0.202 <= P(Repair_5) <= 0.368
+prior_13: 0.129 <= P(Repair_6) <= 0.194
+prior_14: 0.241 <= P(Repair_7) <= 0.386
+prior_15: 0.165 <= P(Repair_8) <= 0.383
+prior_16: 0.16 <= P(Repair_9) <= 0.386
+prior_17: 0.085 <= P(Review_1) <= 0.289
+prior_18: 0.086 <= P(Review_10) <= 0.314
+prior_19: 0.279 <= P(Review_11) <= 0.356
+prior_20: 0.067 <= P(Review_12) <= 0.166
+prior_21: 0.271 <= P(Review_13) <= 0.41
+prior_22: 0.192 <= P(Review_14) <= 0.306
+prior_23: 0.152 <= P(Review_15) <= 0.282
+prior_24: 0.092 <= P(Review_16) <= 0.257
+prior_25: 0.126 <= P(Review_2) <= 0.349
+prior_26: 0.151 <= P(Review_3) <= 0.378
+prior_27: 0.192 <= P(Review_4) <= 0.43
+prior_28: 0.217 <= P(Review_5) <= 0.306
+prior_29: 0.196 <= P(Review_6) <= 0.429
+prior_30: 0.243 <= P(Review_7) <= 0.405
+prior_31: 0.224 <= P(Review_8) <= 0.322
+prior_32: 0.223 <= P(Review_9) <= 0.386
+prior_33: 0.121 <= P(Signal_1) <= 0.193
+prior_34: 0.191 <= P(Signal_10) <= 0.43
+prior_35: 0.002 <= P(Signal_11) <= 0.206
+prior_36: 0.147 <= P(Signal_12) <= 0.234
+prior_37: 0.06 <= P(Signal_13) <= 0.259
+prior_38: 0.282 <= P(Signal_14) <= 0.35
+prior_39: 0.212 <= P(Signal_15) <= 0.28
+prior_40: 0.214 <= P(Signal_16) <= 0.334
+prior_41: 0.2 <= P(Signal_2) <= 0.436
+prior_42: 0.097 <= P(Signal_3) <= 0.336
+prior_43: 0.127 <= P(Signal_4) <= 0.201
+prior_44: 0.209 <= P(Signal_5) <= 0.275
+prior_45: 0.067 <= P(Signal_6) <= 0.2
+prior_46: 0.201 <= P(Signal_7) <= 0.289
+prior_47: 0.0 <= P(Signal_8) <= 0.2
+prior_48: 0.048 <= P(Signal_9) <= 0.281
+component_1: 0.065 <= P(Repair_1 and Review_1) <= 0.223 ; True
+component_2: 0.126 <= P(Repair_2 and Review_2) <= 0.349 ; True
+component_3: 0.125 <= P(Repair_3 and Review_3) <= 0.318 ; True
+component_4: 0.192 <= P(Repair_4 and Review_4) <= 0.297 ; True
+component_5: 0.202 <= P(Repair_5 and Review_5) <= 0.306 ; True
+component_6: 0.129 <= P(Repair_6 and Review_6) <= 0.194 ; True
+component_7: 0.204 <= P(Repair_7 and Review_7) <= 0.356 ; True
+component_8: 0.165 <= P(Repair_8 and Review_8) <= 0.322 ; True
+component_9: 0.16 <= P(Repair_9 and Review_9) <= 0.386 ; True
+component_10: 0.086 <= P(Repair_10 and Review_10) <= 0.264 ; True
+component_11: 0.075 <= P(Repair_11 and Review_11) <= 0.285 ; True
+component_12: 0.0 <= P(Repair_12 and Review_12) <= 0.166 ; True
+component_13: 0.099 <= P(Repair_13 and Review_13) <= 0.201 ; True
+component_14: 0.192 <= P(Repair_14 and Review_14) <= 0.306 ; True
+component_15: 0.152 <= P(Repair_15 and Review_15) <= 0.282 ; True
+component_16: 0.092 <= P(Repair_16 and Review_16) <= 0.237 ; True
+link_1: 0.476 <= P(Repair_1 and Review_1 | Signal_1) <= 0.709 ; True
+link_2: 0.276 <= P(Signal_2 | Repair_1 and Review_1) <= 0.415
+link_3: 0.487 <= P(Repair_2 and Review_2 | Signal_2) <= 0.6 ; True
+link_4: 0.355 <= P(Signal_3 | Repair_2 and Review_2) <= 0.467
+link_5: 0.332 <= P(Repair_3 and Review_3 | Signal_3) <= 0.496 ; True
+link_6: 0.312 <= P(Signal_4 | Repair_3 and Review_3) <= 0.436
+link_7: 0.619 <= P(Repair_4 and Review_4 | Signal_4) <= 0.677 ; True
+link_8: 0.435 <= P(Signal_5 | Repair_4 and Review_4) <= 0.625
+link_9: 0.332 <= P(Repair_5 and Review_5 | Signal_5) <= 0.427 ; True
+link_10: 0.617 <= P(Signal_6 | Repair_5 and Review_5) <= 0.715
+link_11: 0.241 <= P(Repair_6 and Review_6 | Signal_6) <= 0.376 ; True
+link_12: 0.569 <= P(Signal_7 | Repair_6 and Review_6) <= 0.641
+link_13: 0.329 <= P(Repair_7 and Review_7 | Signal_7) <= 0.445 ; True
+link_14: 0.616 <= P(Signal_8 | Repair_7 and Review_7) <= 0.751
+link_15: 0.654 <= P(Repair_8 and Review_8 | Signal_8) <= 0.739 ; True
+link_16: 0.308 <= P(Signal_9 | Repair_8 and Review_8) <= 0.483
+link_17: 0.644 <= P(Repair_9 and Review_9 | Signal_9) <= 0.782 ; True
+link_18: 0.293 <= P(Signal_10 | Repair_9 and Review_9) <= 0.368
+link_19: 0.463 <= P(Repair_10 and Review_10 | Signal_10) <= 0.552 ; True
+link_20: 0.563 <= P(Signal_11 | Repair_10 and Review_10) <= 0.773
+link_21: 0.254 <= P(Repair_11 and Review_11 | Signal_11) <= 0.359 ; True
+link_22: 0.582 <= P(Signal_12 | Repair_11 and Review_11) <= 0.755
+link_23: 0.609 <= P(Repair_12 and Review_12 | Signal_12) <= 0.727 ; True
+link_24: 0.221 <= P(Signal_13 | Repair_12 and Review_12) <= 0.329
+link_25: 0.608 <= P(Repair_13 and Review_13 | Signal_13) <= 0.712 ; True
+link_26: 0.335 <= P(Signal_14 | Repair_13 and Review_13) <= 0.466
+link_27: 0.379 <= P(Repair_14 and Review_14 | Signal_14) <= 0.508 ; True
+link_28: 0.693 <= P(Signal_15 | Repair_14 and Review_14) <= 0.775
+link_29: 0.088 <= P(Repair_15 and Review_15 | Signal_15) <= 0.317 ; True
+link_30: 0.592 <= P(Signal_16 | Repair_15 and Review_15) <= 0.829
+link_31: 0.337 <= P(Repair_16 and Review_16 | Signal_16) <= 0.567 ; True

@@ -1,0 +1,67 @@
+# Saved LCN instance
+
+s0: 0.177782 <= P(x0) <= 0.377782 ; True
+s1: 0.730618 <= P(x5 | x0) <= 0.930618 ; True
+s2: 0.319301 <= P(x5 | !x0) <= 0.519301 ; True
+s3: 0.174713 <= P(x4 | (x0 and x5)) <= 0.374713 ; True
+s4: 0.112386 <= P(!x4 | (x0 and !x5)) <= 0.312386 ; True
+s5: 0.093449 <= P(x4 | (!x0 and x5)) <= 0.293449 ; True
+s6: 0.349353 <= P(x4 | (!x0 and !x5)) <= 0.549353 ; True
+s7: 0.510975 <= P(x9 | (x0 and x5 and x4)) <= 0.710975 ; True
+s8: 0.795562 <= P(x9 | (x0 and x5 and !x4)) <= 0.995562 ; True
+s9: 0.799502 <= P(x9 | (x0 and !x5 and x4)) <= 0.999502 ; True
+s10: 0.01 <= P(x9 | (x0 and !x5 and !x4)) <= 0.138967 ; True
+s11: 0.207692 <= P(!x9 | (!x0 and x5 and x4)) <= 0.407692 ; True
+s12: 0.166446 <= P(x9 | (!x0 and x5 and !x4)) <= 0.366446 ; True
+s13: 0.101541 <= P(x9 | (!x0 and !x5 and x4)) <= 0.301541 ; True
+s14: 0.56975 <= P(x9 | (!x0 and !x5 and !x4)) <= 0.76975 ; True
+s15: 0.255069 <= P(x7 | (x0 and x5 and x9)) <= 0.455069 ; True
+s16: 0.777668 <= P(x7 | (x0 and x5 and !x9)) <= 0.977668 ; True
+s17: 0.760275 <= P(x7 | (x0 and !x5 and x9)) <= 0.960275 ; True
+s18: 0.687511 <= P(x7 | (x0 and !x5 and !x9)) <= 0.887511 ; True
+s19: 0.155317 <= P(x7 | (!x0 and x5 and x9)) <= 0.355317 ; True
+s20: 0.8646 <= P(x7 | (!x0 and x5 and !x9)) <= 1.0 ; True
+s21: 0.876431 <= P(x7 | (!x0 and !x5 and x9)) <= 1.0 ; True
+s22: 0.326295 <= P(x7 | (!x0 and !x5 and !x9)) <= 0.526295 ; True
+s23: 0.090427 <= P(x8 | (x0 and x5 and x4)) <= 0.290427 ; True
+s24: 0.667204 <= P(x8 | (x0 and x5 and !x4)) <= 0.867204 ; True
+s25: 0.873442 <= P(x8 | (x0 and !x5 and x4)) <= 1.0 ; True
+s26: 0.407741 <= P(!x8 | (x0 and !x5 and !x4)) <= 0.607741 ; True
+s27: 0.048823 <= P(x8 | (!x0 and x5 and x4)) <= 0.248823 ; True
+s28: 0.718144 <= P(x8 | (!x0 and x5 and !x4)) <= 0.918144 ; True
+s29: 0.837039 <= P(x8 | (!x0 and !x5 and x4)) <= 1.0 ; True
+s30: 0.741742 <= P(x8 | (!x0 and !x5 and !x4)) <= 0.941742 ; True
+s31: 0.28382 <= P(!x1 | (x5 and x4 and x9)) <= 0.48382 ; True
+s32: 0.693862 <= P(!x1 | (x5 and x4 and !x9)) <= 0.893862 ; True
+s33: 0.40105 <= P(x1 | (x5 and !x4 and x9)) <= 0.60105 ; True
+s34: 0.658509 <= P(x1 | (x5 and !x4 and !x9)) <= 0.858509 ; True
+s35: 0.294676 <= P(x1 | (!x5 and x4 and x9)) <= 0.494676 ; True
+s36: 0.063297 <= P(!x1 | (!x5 and x4 and !x9)) <= 0.263297 ; True
+s37: 0.01 <= P(x1 | (!x5 and !x4 and x9)) <= 0.133511 ; True
+s38: 0.629922 <= P(x1 | (!x5 and !x4 and !x9)) <= 0.829922 ; True
+s39: 0.550667 <= P(x2 | (x5 and x9 and x7)) <= 0.750667 ; True
+s40: 0.780053 <= P(x2 | (x5 and x9 and !x7)) <= 0.980053 ; True
+s41: 0.604252 <= P(!x2 | (x5 and !x9 and x7)) <= 0.804252 ; True
+s42: 0.359056 <= P(x2 | (x5 and !x9 and !x7)) <= 0.559056 ; True
+s43: 0.772842 <= P(x2 | (!x5 and x9 and x7)) <= 0.972842 ; True
+s44: 0.678428 <= P(!x2 | (!x5 and x9 and !x7)) <= 0.878428 ; True
+s45: 0.447834 <= P(!x2 | (!x5 and !x9 and x7)) <= 0.647834 ; True
+s46: 0.359513 <= P(!x2 | (!x5 and !x9 and !x7)) <= 0.559513 ; True
+s47: 0.632058 <= P(x6 | (x5 and x9 and x7)) <= 0.832058 ; True
+s48: 0.195002 <= P(!x6 | (x5 and x9 and !x7)) <= 0.395002 ; True
+s49: 0.65647 <= P(x6 | (x5 and !x9 and x7)) <= 0.85647 ; True
+s50: 0.694042 <= P(x6 | (x5 and !x9 and !x7)) <= 0.894042 ; True
+s51: 0.819148 <= P(x6 | (!x5 and x9 and x7)) <= 1.0 ; True
+s52: 0.246419 <= P(x6 | (!x5 and x9 and !x7)) <= 0.446419 ; True
+s53: 0.604313 <= P(!x6 | (!x5 and !x9 and x7)) <= 0.804313 ; True
+s54: 0.387618 <= P(x6 | (!x5 and !x9 and !x7)) <= 0.587618 ; True
+s55: 0.22033 <= P(!x3 | (x5 and x7 and x2)) <= 0.42033 ; True
+s56: 0.037399 <= P(x3 | (x5 and x7 and !x2)) <= 0.237399 ; True
+s57: 0.698821 <= P(x3 | (x5 and !x7 and x2)) <= 0.898821 ; True
+s58: 0.898644 <= P(x3 | (x5 and !x7 and !x2)) <= 1.0 ; True
+s59: 0.01 <= P(!x3 | (!x5 and x7 and x2)) <= 0.199185 ; True
+s60: 0.021044 <= P(x3 | (!x5 and x7 and !x2)) <= 0.221044 ; True
+s61: 0.296087 <= P(!x3 | (!x5 and !x7 and x2)) <= 0.496087 ; True
+s62: 0.470468 <= P(x3 | (!x5 and !x7 and !x2)) <= 0.670468 ; True
+s63: 0.192973 <= P(x0) <= 0.352468 ; True
+s64: 0.666174 <= P(!x0) <= 0.759527 ; True
