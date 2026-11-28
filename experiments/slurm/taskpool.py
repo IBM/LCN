@@ -342,6 +342,14 @@ def read_queue(queue):
 _child = None
 
 
+# A worker that finds the pool empty waits for new task files (e.g. a block
+# released later) instead of exiting; it stops after IDLE_EXIT seconds of empty
+# pool. Exiting at once left ~3,000 of 4,800 allocated CPUs idle on
+# 2026-11-28, until each job's last running task finished.
+IDLE_POLL = 60
+IDLE_EXIT = 1200
+
+
 def worker(queue, deadline, margin, slot):
     tag = (f"{os.environ.get('SLURM_JOB_ID', 'local')} "
            f"{os.environ.get('SLURM_RESTART_COUNT', '0')}")
@@ -357,6 +365,7 @@ def worker(queue, deadline, margin, slot):
 
     tmp_root = os.environ.get("TMP_ROOT", "/proj/guardian/radu/data/lcn_tmp")
     n_run = 0
+    idle_since = None
     while time.time() + margin < deadline:
         got = None
         try:
@@ -372,7 +381,13 @@ def worker(queue, deadline, margin, slot):
             time.sleep(5 + 10 * (slot % 7) / 7)
             continue
         if got is None:
-            break
+            now = time.time()
+            idle_since = idle_since or now
+            if now - idle_since >= IDLE_EXIT:
+                break
+            time.sleep(IDLE_POLL + slot % 10)
+            continue
+        idle_since = None
         pool, i = got
         cmd = pool.command(i)
         tmpdir = os.path.join(tmp_root, f"{tag.replace(' ', '_')}_{slot}_{i}")
