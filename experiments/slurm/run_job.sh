@@ -3,8 +3,10 @@
 # The 16 shards of the pair run concurrently, one CPU each; each
 # instance/algorithm combination is capped at 8 GB (RLIMIT_AS) and 1 hour.
 #
-# Under a job array the pair is line $SLURM_ARRAY_TASK_ID of manifest.txt.
-# For a one-off test set JOB_SPEC="<dir> <run>" (and N_SHARDS) instead.
+# Under a job array the pair is line $SLURM_ARRAY_TASK_ID of $MANIFEST
+# (default manifest.txt); a line is "<dir> <run> [<evidence atoms K>]", K
+# defaulting to $EVIDENCE. For a one-off test set JOB_SPEC="<dir> <run> [K]"
+# (and N_SHARDS) instead.
 
 set -u
 
@@ -31,16 +33,17 @@ mkdir -p "$TMPDIR" || exit 1
 cd "$REPO" || exit 1
 
 if [ -n "${JOB_SPEC:-}" ]; then
-    read -r DIR RUN <<< "$JOB_SPEC"
+    read -r DIR RUN EV <<< "$JOB_SPEC"
 else
-    read -r DIR RUN < <(sed -n "${SLURM_ARRAY_TASK_ID}p" "${MANIFEST:-experiments/slurm/manifest.txt}")
+    read -r DIR RUN EV < <(sed -n "${SLURM_ARRAY_TASK_ID}p" "${MANIFEST:-experiments/slurm/manifest.txt}")
 fi
+EVIDENCE=${EV:-$EVIDENCE}
 if [ -z "${DIR:-}" ] || [ -z "${RUN:-}" ]; then
     echo "no (dir, run) for array index ${SLURM_ARRAY_TASK_ID:-none}" >&2
     exit 1
 fi
 
-echo "=== $(date) job ${SLURM_JOB_ID:-local} index ${SLURM_ARRAY_TASK_ID:-0}: $DIR $RUN"
+echo "=== $(date) job ${SLURM_JOB_ID:-local} index ${SLURM_ARRAY_TASK_ID:-0}: $DIR $RUN ev=$EVIDENCE"
 echo "=== host $(hostname), python $("$PY" -V 2>&1), $(ipopt --version | head -1), $(scip --version | head -1 | cut -c1-20)"
 
 pids=()

@@ -46,12 +46,18 @@ import numpy as np
 
 # Local
 from lcn.core.model import LCN
-from lcn.inference.marginal.cn.pair_potentials import hull_vertices
+from lcn.inference.marginal.cn.pair_potentials import (
+    hull_vertices,
+    unique_rows_relative,
+)
 from lcn.inference.marginal.cn.vertices import CredalNetworkVertices
 from lcn.inference.utils.common import check_consistency
 
 # A credal message is an (m, k) array of normalized vectors (rows sum to 1).
-_ROUND = 12          # decimals used to merge numerically identical vertices
+# Numerically identical vertices are merged at a RELATIVE precision
+# (``unique_rows_relative``): absolute rounding to 12 decimals turned small
+# positive coordinates into zeros under strong evidence, which changed the
+# support of a message and produced wrong intervals reported as exact.
 _MAX_CORNERS = 200_000   # guard on the corner enumeration of one update
 
 
@@ -80,11 +86,17 @@ def _reduce(M: np.ndarray) -> np.ndarray:
     """Hull vertices of a set of normalized vectors (duplicates merged)."""
     if M.shape[0] <= 1:
         return M
-    M = np.unique(np.round(M, _ROUND), axis=0)
+    M = M[unique_rows_relative(M)]
     if M.shape[0] <= 2:
         return M
     if M.shape[1] == 2:                       # binary: an interval
-        return M[[int(np.argmin(M[:, 1])), int(np.argmax(M[:, 1]))]]
+        # Order by the odds x1 / x0, not by x1: for vectors near (tiny, 1) the
+        # second coordinate rounds to 1.0 for every vertex (1 - 1e-20 == 1),
+        # and the extremes would be lost; the odds keep full relative precision
+        # in both coordinates.
+        with np.errstate(divide="ignore", invalid="ignore"):
+            odds = np.where(M[:, 0] > 0, M[:, 1] / M[:, 0], np.inf)
+        return M[np.unique([int(np.argmin(odds)), int(np.argmax(odds))])]
     return M[hull_vertices(M)]
 
 
@@ -125,7 +137,7 @@ def _minkowski_sum(sets: List[np.ndarray]) -> np.ndarray:
     for S in sets[1:]:
         acc = (acc[:, None, :] + S[None, :, :]).reshape(-1, acc.shape[1])
         if acc.shape[0] > 2:
-            acc = np.unique(np.round(acc, _ROUND), axis=0)
+            acc = acc[unique_rows_relative(acc)]
             if acc.shape[0] > 2:
                 acc = acc[hull_vertices(acc)]
     return acc
@@ -376,10 +388,13 @@ class IntervalBP:
         # polytree every message depends only on the messages of its own
         # subtree, so the sweeps reach the unique fixed point in a number of
         # sweeps bounded by the diameter; we stop when a sweep changes nothing
-        # (threshold 0 up to rounding), which certifies the fixed point. On a
-        # loopy graph the same sweeps run until the change is below
-        # ``threshold`` or ``n_iters`` sweeps.
-        tol = 1e-12 if self.singly_connected else threshold
+        # (every message's vertex set identical at relative precision, see
+        # ``_same_set``), which certifies the fixed point. An absolute
+        # Hausdorff threshold is not used there: under strong evidence a
+        # message can change only in coordinates far below 1e-12 that still
+        # decide the bounds. On a loopy graph the same sweeps run until the
+        # change is below ``threshold`` or ``n_iters`` sweeps.
+        tol = 0.0 if self.singly_connected else threshold
         cap = max(n_iters, 2 * len(self.nodes) + 2) \
             if self.singly_connected else n_iters
         self.converged, self.iterations = False, 0
@@ -389,7 +404,11 @@ class IntervalBP:
             for node in order:
                 new = self._update_factor(node, f2v, ev)
                 for key, M in new.items():
-                    delta = max(delta, _set_change(f2v[key], M))
+                    if self.singly_connected:
+                        if not _same_set(f2v[key], M):
+                            delta = 1.0
+                    else:
+                        delta = max(delta, _set_change(f2v[key], M))
                 f2v.update(new)
             self.iterations = it + 1
             if verbosity > 1:
@@ -460,10 +479,22 @@ class IntervalBP:
             print(f"  P({a}=1): [{lo:.6f}, {hi:.6f}]")
 
 
+def _same_set(A: np.ndarray, B: np.ndarray) -> bool:
+    """True iff two credal messages have the same vertex set at relative
+    precision (rows merged by ``unique_rows_relative``)."""
+    if A.shape != B.shape:
+        return False
+    if A.shape[0] == 0:
+        return True
+    from lcn.inference.marginal.cn.pair_potentials import relative_round
+    a, b = relative_round(A), relative_round(B)
+    return np.array_equal(a[np.lexsort(a.T[::-1])], b[np.lexsort(b.T[::-1])])
+
+
 def _set_change(A: np.ndarray, B: np.ndarray) -> float:
     """Change between two credal messages: the Hausdorff distance (max norm)
     between their vertex sets -- zero iff the hulls coincide (both are hull
-    vertex sets, merged at _ROUND decimals)."""
+    vertex sets, merged at relative precision). Used on loopy graphs only."""
     if A.shape[0] == 0 or B.shape[0] == 0:
         return 0.0 if A.shape[0] == B.shape[0] else 1.0
     D = np.abs(A[:, None, :] - B[None, :, :]).max(axis=2)

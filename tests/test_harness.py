@@ -49,10 +49,12 @@ def _parse(argv):
 # Registry and names
 # ----------------------------------------------------------------------
 
-def test_the_nine_runs():
+def test_the_grid_runs():
     assert R.RUNS == ["exact_scip", "exact_ipopt", "ariel", "cjt_scip",
-                      "cjt_ipopt", "cve", "cve_eps_0.1", "ivbp", "cdve"]
-    assert R.ALGORITHMS == ["exact", "ariel", "cjt", "cve", "ivbp", "cdve"]
+                      "cjt_ipopt", "cve", "cve_eps_0.1", "ivbp", "cdve",
+                      "l2u", "cnmc"]
+    assert R.ALGORITHMS == ["exact", "ariel", "cjt", "cve", "ivbp", "cdve",
+                            "l2u", "cnmc"]
     assert ra.ALGORITHMS == R.ALGORITHMS
 
 
@@ -95,11 +97,26 @@ def test_guarantees_and_labels():
     assert g == {"exact_scip": "certified", "exact_ipopt": "none",
                  "ariel": "none", "cjt_scip": "certified", "cjt_ipopt": "none",
                  "cve": "exact_se", "cve_eps_0.1": "inner_eps",
-                 "ivbp": "exact_poly", "cdve": "inner"}
+                 "ivbp": "exact_poly", "cdve": "inner",
+                 "l2u": "none", "cnmc": "inner"}
     assert R.label("cjt_scip") == "CJT (SCIP)"
     assert R.label("ivbp") == "IVBP" and R.label("cdve") == "CDVE"
     assert "0.1" in R.label("cve_eps_0.1")
     assert sorted(R.RUNS, key=R.order_key) == R.RUNS
+
+
+def test_per_solve_budget_names():
+    assert R.run_name("cjt", {"solver": "scip", "per_solve": 1800}) == \
+        "cjt_scip_ps1800"
+    assert R.parse_run("exact_ipopt_ps60.5") == \
+        ("exact", {"solver": "ipopt", "per_solve": 60.5})
+    assert R.parse_run("cjt_scip") == ("cjt", {"solver": "scip",
+                                               "per_solve": None})
+    assert R.guarantee("cjt_scip_ps1800") == "certified"
+    assert "1800 s/solve" in R.label("cjt_scip_ps1800")
+    assert R.parse_run("vacuous") == ("vacuous", {})
+    with pytest.raises(ValueError):
+        R.parse_run("cjt_scip_ps0")
 
 
 # ----------------------------------------------------------------------
@@ -313,3 +330,58 @@ def test_smoke_grid_end_to_end(tmp_path):
          str(csv_path), "--output", str(tmp_path / "p"), "--by-evidence"],
         check=True, capture_output=True, cwd=_ROOT, stdin=subprocess.DEVNULL)
     assert (tmp_path / "p_mae.pdf").exists()
+
+
+# ----------------------------------------------------------------------
+# Review Phase 2 additions: vacuous baseline, widths, CDVE containment,
+# re-solve merge, dual-bound check
+# ----------------------------------------------------------------------
+
+def test_vacuous_baseline_and_reference_width_columns():
+    ref = _rec("cjt_scip", {"x": (0.2, 0.6), "y": (0.0, 1.0)})
+    rows, _ = ar.analyze([ref, _rec("cve", {"x": (0.2, 0.6),
+                                            "y": (0.0, 1.0)})],
+                         verbose=False, vacuous=True)
+    vac = _row(rows, "vacuous")
+    assert vac["mae_lb"] == pytest.approx(0.1)     # (0.2 + 0) / 2
+    assert vac["mae_ub"] == pytest.approx(0.2)     # (0.4 + 0) / 2
+    cve = _row(rows, "cve")
+    assert cve["ref_w_med"] == pytest.approx(0.7)  # median of 0.4 and 1.0
+    assert cve["ref_w_ge08"] == pytest.approx(0.5)
+    assert cve["nmae"] == 0.0
+    rows, _ = ar.analyze([ref], verbose=False)     # opt-in only
+    assert all(r["run"] != "vacuous" for r in rows)
+
+
+def test_exact_engine_must_contain_cdve():
+    ref = _rec("cjt_scip", {"x": (0.2, 0.6)})
+    recs = [ref, _rec("cve", {"x": (0.3, 0.6)}),       # misses CDVE's 0.25
+            _rec("cdve", {"x": (0.25, 0.55)})]
+    _, viol = ar.analyze(recs, verbose=False)
+    assert any(v[3] == "cve" and v[5] == "lower-vs-cdve" for v in viol)
+
+
+def test_merge_resolved_overlays_certified_endpoints():
+    ref = _rec("cjt_scip", {"x": (0.1, 0.9)}, cjt_structurally_exact=True,
+               cjt_solves=[{"atom": "x", "sense": "min", "certified": True},
+                           {"atom": "x", "sense": "max", "certified": False}])
+    new = _rec("cjt_scip_ps1800", {"x": (0.1, 0.7)}, cjt_solves=[
+        {"atom": "x", "sense": "max", "certified": True, "value": 0.7}])
+    assert ar.merge_resolved([ref, new], "cjt_scip", "cjt_scip_ps1800") == 1
+    assert ar.certified_endpoints(ref)["x"] == (True, True)
+    assert ref["marginals"]["x"]["upper"][1] == 0.7
+
+
+def test_check_duals_on_realizable_sets():
+    ref = _rec("cjt_scip", {"x": (0.2, 0.7), "y": (0.3, 0.5)},
+               benchmark="tree_small_fr", cjt_structurally_exact=True,
+               cjt_solves=[{"atom": "x", "sense": "min", "certified": True},
+                           {"atom": "x", "sense": "max", "certified": False},
+                           {"atom": "y", "sense": "min", "certified": True},
+                           {"atom": "y", "sense": "max", "certified": False}])
+    cve = _rec("cve", {"x": (0.2, 0.6), "y": (0.3, 0.55)},
+               benchmark="tree_small_fr")
+    d = ar.check_duals([ref, cve])
+    assert d["certified"] == 2 and d["uncertified"] == 2
+    # y's upper dual bound 0.5 lies INSIDE CVE's exact 0.55: wrong side
+    assert [b[5] for b in d["bad"]] == ["dual-wrong-side"]

@@ -1,0 +1,14 @@
+# Regression (review M1): a treewidth-3 DAG ladder. With a lexicographic topological order the
+# ordered CJT tree had width k+1 (6 atoms here) under this naming and 4 under cjt_ladder_names_b.
+# The min-fill reverse-topological order gives 4 for both.
+s0: 0.3 <= P(h) <= 0.6
+s1: 0.2 <= P(c01 | h) <= 0.7
+s2: 0.2 <= P(d01 | c01) <= 0.7
+s3: 0.2 <= P(c02 | h) <= 0.7
+s4: 0.2 <= P(d02 | c02 and d01) <= 0.7
+s5: 0.2 <= P(c03 | h) <= 0.7
+s6: 0.2 <= P(d03 | c03 and d02) <= 0.7
+s7: 0.2 <= P(c04 | h) <= 0.7
+s8: 0.2 <= P(d04 | c04 and d03) <= 0.7
+s9: 0.2 <= P(c05 | h) <= 0.7
+s10: 0.2 <= P(d05 | c05 and d04) <= 0.7

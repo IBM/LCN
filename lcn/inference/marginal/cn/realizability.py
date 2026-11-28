@@ -36,9 +36,10 @@
 # a locally feasible, factorizing, product-Markov (every product of family
 # tables satisfies the LMC) LCN whose every sentence is realizable in some
 # family has P_SE = D_LCN, with the exact local sets (row polytopes for
-# compound children). DAG-structured LCNs are factorizing and product-Markov;
-# factorization is not tested here (it can fail for compound components
-# without positivity).
+# compound children). DAG-structured LCNs are factorizing and product-Markov.
+# For compound components factorization can fail without positivity;
+# ``factorizing_certified`` gives a sound sufficient test (True) and reports
+# None (unknown) otherwise.
 
 import itertools
 from typing import Dict, List, Sequence
@@ -221,6 +222,66 @@ def lmc_factorized(lcn, cnv, trials: int = 3, max_atoms: int = 14,
     return True
 
 
+def _entailed_by_one(lcn, X, R, Z) -> bool:
+    """True iff (X _||_ R | Z) follows from ONE LMC assertion (A _||_ B | C) of
+    the LCN by symmetry, decomposition and weak union: X within A, C within Z,
+    Z minus C within B, and R within B minus Z (or the same with A and B
+    swapped). Sound for every distribution (semi-graphoid rules only, no
+    intersection property, so no positivity)."""
+    X, R, Z = set(X), set(R), set(Z)
+    if not R or not X:
+        return True
+    for a in lcn.independencies.get_assertions():
+        A, B, C = set(a.event1), set(a.event2), set(a.event3)
+        for U, V in ((A, B), (B, A)):
+            if X <= U and C <= Z and (Z - C) <= V and R <= (V - Z):
+                return True
+    return False
+
+
+def factorizing_certified(lcn, cnv):
+    """Sound sufficient test that every p in D_LCN factorizes along the
+    component DAG D of the compiled network (paper: "factorizing").
+
+    For a DAG, the local Markov property (every node independent of its
+    non-descendants given its parents) is equivalent to factorization without
+    positivity (Lauritzen, Dawid, Larsen & Leimer 1990). So it suffices that,
+    for every node v of D, (atoms(v) _||_ atoms(nd(v) - pa(v)) | atoms(pa(v)))
+    holds in every p in D_LCN. That is certified when the statement follows
+    from a single LMC assertion of the LCN (``_entailed_by_one``).
+
+    Returns True when certified (always for DAG-structured LCNs, Lemma
+    lem:dag) and None (unknown) otherwise; it never returns False. A compound
+    node with a non-parent non-descendant is typically uncertifiable: its block
+    statement only follows from the atom-wise LMC through the intersection
+    property, which can fail without positivity (paper: sec:fr-counter, and
+    the compound example Z -> Y -> {C, D} on which the compiled bounds are not
+    even outer)."""
+    import networkx as nx
+    fams = families_of(cnv)
+    if all(len(f["child"]) == 1 for f in fams):
+        return True
+    if lcn.independencies is None:
+        lcn.local_markov_condition()
+    bn = cnv.bn_min
+    na = cnv.cn.node_atoms
+    G = nx.DiGraph()
+    for nid in bn.nodes():
+        v = bn.variable(nid).name()
+        G.add_node(v)
+        for p in bn.parents(nid):
+            G.add_edge(bn.variable(p).name(), v)
+    for v in G.nodes:
+        pa = set(G.predecessors(v))
+        nd = set(G.nodes) - {v} - nx.descendants(G, v) - pa
+        X = list(na[v])
+        R = [a for u in nd for a in na[u]]
+        Z = [a for u in pa for a in na[u]]
+        if not _entailed_by_one(lcn, X, R, Z):
+            return None
+    return True
+
+
 def realizability_report(lcn, cnv) -> Dict:
     """Per sentence the families it is realizable in; plus the other
     hypotheses of prop:suff besides consistency (DAG-structured, locally
@@ -236,6 +297,10 @@ def realizability_report(lcn, cnv) -> Dict:
     return {"realizable_in": per,
             "fully_realizable": all(per.values()),
             "dag_structured": all(len(f["child"]) == 1 for f in fams),
+            # every p in D_LCN factorizes along D: True if certified (always
+            # for DAG-structured LCNs), None if unknown. prop:inclusion (outer
+            # bounds) and prop:suff (exactness) need it.
+            "factorizing": factorizing_certified(lcn, cnv),
             # product-Markov: every LMC assertion holds for every product of
             # family tables (True if DAG-structured)
             "product_markov": factorized,

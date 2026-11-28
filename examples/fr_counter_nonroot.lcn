@@ -1,0 +1,9 @@
+# Counterexample (review R4 M4): a DAG-structured LCN that is consistent, locally feasible,
+# factorizing and product-Markov, but NOT fully realizable (the marginal P(B) is on a non-root
+# atom). D_LCN forces P(B) = 0.5; the compiled credal network ignores that sentence at the
+# family level and gives P(B) in [0.2, 0.8]. Full realizability is therefore needed in
+# prop:suff even when every other hypothesis holds.
+s1: 0.5 <= P(A) <= 0.5
+s2: 0.2 <= P(B | A) <= 0.8
+s3: 0.2 <= P(B | !A) <= 0.8
+s4: 0.5 <= P(B) <= 0.5

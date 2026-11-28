@@ -140,6 +140,11 @@ examples:
         "--cjt-time-limit", type=float, default=60.0,
         help="per-solve SCIP limit for --cjt-exact certified (default: 60s)")
     parser.add_argument(
+        "--all-rows", action="store_true",
+        help="one interval sentence per FULL parent configuration of every "
+             "conditional family (still family-realizable); without it every "
+             "other CPT row is vacuous and most exact intervals are ~[0, 1]")
+    parser.add_argument(
         "--verbosity", type=int, default=1,
         help="verbosity level: 0=silent, 1=summary (default: 1)")
     args = parser.parse_args()
@@ -179,6 +184,7 @@ examples:
                 cjt_exact=args.cjt_exact,
                 cjt_max_width=args.cjt_max_width,
                 cjt_time_limit=args.cjt_time_limit,
+                all_rows=args.all_rows,
                 verbosity=max(0, args.verbosity - 1),
             )
             # Encode the strategy in easy filenames (mirrors gen_easy.py) so
@@ -195,6 +201,8 @@ examples:
                 prefix = f"{slug}_tw{args.max_treewidth}"
             else:
                 prefix = slug
+            if args.all_rows:
+                prefix += "_ar"          # every CPT row carries a sentence
             for i, lcn in enumerate(instances):
                 fname = os.path.join(
                     type_dir, f"{prefix}_n{n}_{i + 1}.lcn")

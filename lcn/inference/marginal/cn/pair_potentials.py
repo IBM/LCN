@@ -257,11 +257,16 @@ class PairPotential:
             return pot
         P, _ = pot._rows()
         # q / (p + q) is homogeneous of degree 0 in f, so only the RAY of f
-        # matters: normalize rows to sum 1 (drops one dimension; positive
-        # multiples become duplicates) and keep the extreme rays.
-        N = P / P.sum(axis=1, keepdims=True)
-        _, first = np.unique(np.round(N, 15), axis=0, return_index=True)
-        first = np.sort(first)
+        # matters. Scale every column to max 1 first (a positive diagonal map
+        # sends extreme rays to extreme rays, so nothing is lost, and it puts
+        # coordinates of very different magnitude -- strong evidence -- on one
+        # scale), then normalize rows to sum 1 (positive multiples become
+        # duplicates) and keep the extreme rays. Duplicates are merged at a
+        # RELATIVE precision, never rounding a positive entry to zero.
+        colmax = P.max(axis=0)
+        S = P[:, colmax > 0] / colmax[colmax > 0]
+        N = S / S.sum(axis=1, keepdims=True)
+        first = unique_rows_relative(N)
         keep = first[hull_vertices(N[first])]
         if keep.size == pot.m:
             return pot
@@ -335,6 +340,35 @@ class PairPotential:
         return float(r.min()), float(r.max())
 
 
+# Relative precision (bits of mantissa) at which two entries are merged as
+# duplicates. Relative, not absolute: an entry of 1e-14 next to 1 keeps all its
+# significant digits, and a positive entry is never rounded to zero (absolute
+# rounding at 12-15 decimals erased genuine extreme points under strong
+# evidence, where one coordinate of a potential is ~1e-14 of another).
+_MERGE_BITS = 40
+
+
+def relative_round(X: np.ndarray, bits: int = _MERGE_BITS) -> np.ndarray:
+    """X with every entry rounded to ``bits`` significant bits (relative
+    error <= 2**-bits). Zeros stay zero and positive entries stay positive."""
+    m, e = np.frexp(np.asarray(X, dtype=float))
+    return np.ldexp(np.round(m * 2.0 ** bits) / 2.0 ** bits, e)
+
+
+def unique_rows_relative(X: np.ndarray, bits: int = _MERGE_BITS) -> np.ndarray:
+    """Sorted indices of one representative per class of rows of X that agree
+    entrywise to ``bits`` significant bits."""
+    if X.shape[0] <= 1:
+        return np.arange(X.shape[0])
+    return _first_unique_rows(relative_round(X, bits))
+
+
+# Hull pruning works on columns scaled to max 1 (a positive diagonal map,
+# which preserves vertices and extreme rays). If the positive entries of one
+# column still span more than this ratio, the set is too ill-conditioned for a
+# floating-point hull test and every row is kept (always sound).
+_HULL_DYN_RANGE = 1e-9
+
 # qhull is used up to this affine dimension; above it, the LP vertex test.
 _QHULL_MAX_DIM = 7
 _HULL_RANK_TOL = 1e-12
@@ -361,10 +395,29 @@ def hull_vertices(X: np.ndarray) -> np.ndarray:
     exactly: affine dimension 0 keeps one row, 1 keeps the two endpoints,
     2.._QHULL_MAX_DIM uses qhull, and higher dimensions (or a qhull failure,
     e.g. on nearly flat sets) the LP vertex test (:func:`_lp_hull_vertices`)
-    for at most _LP_MAX_ROWS rows. Any failure keeps every row (always sound)."""
+    for at most _LP_MAX_ROWS rows. Any failure keeps every row (always sound).
+
+    The test is scale-aware: all-zero columns are dropped and every other
+    column is scaled to max |x| = 1, a positive diagonal (invertible linear)
+    map that leaves the vertex set unchanged. Without it, coordinates many
+    orders of magnitude below the largest one (strong evidence) fell under the
+    absolute SVD rank cut and genuine vertices were removed. If some column's
+    nonzero entries still span more than ``_HULL_DYN_RANGE``, every row is
+    kept."""
     m = X.shape[0]
     allidx = np.arange(m)
     if m <= 2:
+        return allidx
+    A = np.abs(X)
+    colmax = A.max(axis=0)
+    nz = colmax > 0
+    if not nz.any():
+        return allidx[:1]
+    X = X[:, nz] / colmax[nz]
+    A = A[:, nz] / colmax[nz]
+    with np.errstate(invalid="ignore"):
+        colmin = np.where(A > 0, A, np.inf).min(axis=0)
+    if (colmin < _HULL_DYN_RANGE).any():
         return allidx
     C = X - X.mean(axis=0)
     scale = max(1.0, float(np.abs(X).max()))

@@ -1,0 +1,12 @@
+# Regression (review M1): the ladder of cjt_ladder_names_a.lcn with atoms renamed. Width 4.
+s0: 0.3 <= P(h) <= 0.6
+s1: 0.2 <= P(a01x | h) <= 0.7
+s2: 0.2 <= P(a01y | a01x) <= 0.7
+s3: 0.2 <= P(a02x | h) <= 0.7
+s4: 0.2 <= P(a02y | a02x and a01y) <= 0.7
+s5: 0.2 <= P(a03x | h) <= 0.7
+s6: 0.2 <= P(a03y | a03x and a02y) <= 0.7
+s7: 0.2 <= P(a04x | h) <= 0.7
+s8: 0.2 <= P(a04y | a04x and a03y) <= 0.7
+s9: 0.2 <= P(a05x | h) <= 0.7
+s10: 0.2 <= P(a05y | a05x and a04y) <= 0.7

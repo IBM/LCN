@@ -30,7 +30,10 @@ def n_vars(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", help="array job id (default: all lcn_grid jobs)")
-    ap.add_argument("--ev", type=int, default=0)
+    ap.add_argument("--ev", type=int, default=0,
+                    help="evidence atoms for manifest lines without a K column")
+    ap.add_argument("--manifest", default=os.path.join(
+        "experiments", "slurm", "manifest.txt"))
     args = ap.parse_args()
     os.chdir(REPO)
 
@@ -55,17 +58,18 @@ def main():
             print("  not ok:", b)
 
     # --- records per (set, run)
-    manifest = os.path.join("experiments", "slurm", "manifest.txt")
-    pairs = [l.split() for l in open(manifest) if l.strip()]
+    pairs = [l.split() for l in open(args.manifest) if l.strip()]
     print(f"\n{'set':20s} {'run':14s} {'done/exp':>9s}  ok tmo mem err")
     tot_done = tot_exp = 0
-    for d, r in pairs:
+    for parts in pairs:
+        d, r = parts[0], parts[1]
+        ev = int(parts[2]) if len(parts) > 2 else args.ev
         inst = glob.glob(os.path.join("benchmarks", d, "**", "*.lcn"), recursive=True)
         if r.startswith("exact"):
             inst = [p for p in inst if (n_vars(p) or 0) <= EXACT_THRESHOLD]
         exp = len(inst)
         c = collections.Counter()
-        for f in glob.glob(os.path.join("results", d, f"ev{args.ev}", f"{r}.shard*.jsonl")):
+        for f in glob.glob(os.path.join("results", d, f"ev{ev}", f"{r}.shard*.jsonl")):
             for line in open(f):
                 try:
                     c[json.loads(line).get("status", "?")] += 1
@@ -76,7 +80,7 @@ def main():
         tot_exp += exp
         if done == 0:
             continue
-        print(f"{d:20s} {r:14s} {done:4d}/{exp:<4d}  {c['ok']:3d} {c['timeout']:3d} "
+        print(f"{d:20s} {r:14s} ev{ev:<3d} {done:4d}/{exp:<4d}  {c['ok']:3d} {c['timeout']:3d} "
               f"{c['memory']:3d} {c['error']:3d}")
     print(f"TOTAL records {tot_done}/{tot_exp} ({100 * tot_done / max(tot_exp, 1):.1f}%)")
 

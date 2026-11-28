@@ -70,7 +70,7 @@ STAGES = ["compile", "enumerate"]
 
 # Algorithms that run on a (compiled) credal network built from the chain-graph
 # factorization. CJT uses only its structure (no interval solves, no vertices).
-_CN_ALGORITHMS = {"cjt", "ivbp", "cve", "cdve"}
+_CN_ALGORITHMS = {"cjt", "ivbp", "cve", "cdve", "l2u", "cnmc"}
 
 # Engine backends for the algorithms that solve a nonlinear program (no
 # default: the solver is part of the run name, see runs.py).
@@ -157,6 +157,45 @@ def _compute_induced_width(cn):
         del adj[best_var]
 
     return max_width
+
+
+def _run_pyagrum_cn(algorithm, cnv, evidence, max_time=None):
+    """Marginal bounds from pyAgrum's CNLoopyPropagation (``l2u``) or
+    CNMonteCarloSampling (``cnmc``) on the compiled credal network, in the
+    engines' result format {node: (lower vector, upper vector)}. Evidence is
+    keyed by atom; only single-atom nodes can be observed (and L2U needs every
+    node binary), otherwise ValueError."""
+    import pyagrum as gum
+    cn = cnv.credal_net
+    if cn is None:
+        raise ValueError(f"{algorithm}: no pyAgrum CredalNet (vertex cache "
+                         "hit); rerun with --no-cache")
+    bn = cnv.bn_min
+    if algorithm == "l2u":
+        if any(bn.variable(n).domainSize() != 2 for n in bn.nodes()):
+            raise ValueError("l2u needs binary nodes (no compound component)")
+        cn.computeBinaryCPTMinMax()
+        eng = gum.CNLoopyPropagation(cn)
+    else:
+        eng = gum.CNMonteCarloSampling(cn)
+        eng.setMaxTime(float(max_time) if max_time is not None else 600.0)
+    for atom, val in evidence.items():
+        try:
+            nid = bn.idFromName(atom)
+        except Exception as e:
+            raise ValueError(f"{algorithm}: evidence on {atom!r}, which is "
+                             "part of a compound node") from e
+        vec = [0.0, 0.0]
+        vec[int(val)] = 1.0
+        eng.addEvidence(nid, vec)
+    eng.makeInference()
+    out = {}
+    for n in bn.nodes():
+        k = bn.variable(n).domainSize()
+        lo, hi = eng.marginalMin(n), eng.marginalMax(n)
+        out[bn.variable(n).name()] = ([float(lo[i]) for i in range(k)],
+                                      [float(hi[i]) for i in range(k)])
+    return out
 
 
 def _filter_singletons(results):
@@ -290,6 +329,8 @@ def run_single(lcn_file, algorithm, evidence=None, verbosity=0,
     # for building the model) so the engine always stops cleanly -- returning
     # sound partial bounds, marked uncertified -- before the watchdog kills the
     # run and discards everything. (No-op for other algorithms.)
+    if algorithm in ("exact", "cjt") and kwargs.get("per_solve") is not None:
+        kwargs["engine_time_limit"] = float(kwargs["per_solve"])
     if (time_limit is not None and algorithm in ("exact", "cjt")
             and "engine_time_limit" not in kwargs):
         kwargs["engine_time_limit"] = per_solve_limit(lcn_file, time_limit)
@@ -384,6 +425,11 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
         "marginals": {},
         "error": None,
     }
+    # Per-endpoint budget of the exact engines (exact, cjt), recorded so the
+    # analysis can report it: --per-solve-limit, or the default split
+    # 0.9 * time_limit / (2 n) of run_single.
+    if kwargs.get("engine_time_limit") is not None:
+        result["per_solve_limit"] = float(kwargs["engine_time_limit"])
 
     try:
         t_start = time.time()
@@ -565,7 +611,10 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
             # when its (method, merge_budget, solver) match. Disabled via
             # --no-cache (kwargs["cache"]=False) and inherently off for cjt
             # (structure-only build carries no cacheable intervals).
-            use_cache = kwargs.get("cache", True) and solve_families
+            # The pyAgrum baselines need the gum.CredalNet, which a vertex-
+            # cache hit does not rebuild.
+            use_cache = kwargs.get("cache", True) and solve_families and \
+                algorithm not in ("l2u", "cnmc")
             use_highs = kwargs.get("use_highs", True)
             cnv = CredalNetworkVertices.from_lcn(
                 lcn_model, method=fact_method, solver=cn_solver,
@@ -585,6 +634,18 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
                 result["compile_time"] = round(cnv.compile_time, 4)
             if cnv.enumeration_time is not None:
                 result["enumeration_time"] = round(cnv.enumeration_time, 4)
+            # Whether D_LCN provably factorizes along the component DAG: True
+            # (certified, always for DAG-structured LCNs) or None (unknown).
+            # The compiled bounds are guaranteed outer for D_LCN only when
+            # True (prop:inclusion); the analysis must not claim more.
+            try:
+                from lcn.inference.marginal.cn.realizability import (
+                    factorizing_certified,
+                )
+                result["cn_factorizing"] = factorizing_certified(lcn_model,
+                                                                 cnv)
+            except Exception:  # noqa: BLE001 -- diagnostic only
+                result["cn_factorizing"] = None
 
             # Run the algorithm — timed separately
             t_run_start = time.time()
@@ -609,6 +670,13 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
                     n_restarts=v["n_restarts"], verbosity=verbosity)
                 result["cdve_sweeps"] = int(algo.sweeps)
                 result["cdve_eliminations"] = int(algo.n_eliminations)
+            elif algorithm in ("l2u", "cnmc"):
+                # pyAgrum's own credal-network engines on the compiled
+                # network: L2U (loopy 2U, binary nodes only, no guarantee) and
+                # Monte-Carlo vertex sampling (inner for D_SE). Baselines for
+                # review M6.
+                raw = _run_pyagrum_cn(algorithm, cnv, evidence or {},
+                                      kwargs.get("time_limit_hint"))
             elif algorithm == "cve":
                 # epsilon None/0 -> exact CVE; > 0 -> the FPTAS (inner bounds
                 # within a factor 1 + epsilon of the exact ones).
@@ -627,6 +695,9 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
                     cjt_kw["time_limit"] = kwargs["engine_time_limit"]
                 if kwargs.get("cert_tol") is not None:
                     cjt_kw["cert_tol"] = kwargs["cert_tol"]
+                if kwargs.get("atoms") is not None:
+                    cjt_kw["atoms"] = list(kwargs["atoms"])
+                    result["atoms_subset"] = sorted(kwargs["atoms"])
                 raw = algo.run(
                     evidence=evidence,
                     solver=params_of("cjt", kwargs)["solver"],
@@ -679,6 +750,16 @@ def add_algorithm_arguments(parser):
         help="NLP backend for exact and cjt, REQUIRED for them: scip (global, "
              "certified per endpoint) or ipopt (local, uncertified)")
     g.add_argument(
+        "--per-solve-limit", type=float, default=None,
+        help="exact / cjt: seconds per endpoint solve. Default: the wall-clock "
+             "limit split as 0.9 * time_limit / (2 * n_atoms), so every "
+             "endpoint fits in one run (16 s at n=100 with a 3600 s run). With "
+             "a fixed value, unfinished endpoints are lost at the run limit")
+    g.add_argument(
+        "--atoms", type=str, default=None,
+        help="cjt: comma-separated query atoms to solve (default: all); used "
+             "to re-solve the uncertified endpoints of an earlier run")
+    g.add_argument(
         "--cert-tol", type=float, default=None,
         help="cjt: primal-dual tolerance under which a SCIP endpoint counts as "
              "certified (default: 1e-4)")
@@ -726,6 +807,10 @@ def kwargs_from_args(args):
     for name in ("solver", "cert_tol", "epsilon", "n_iters", "n_restarts"):
         if getattr(args, name) is not None:
             kwargs[name] = getattr(args, name)
+    if getattr(args, "per_solve_limit", None) is not None:
+        kwargs["per_solve"] = args.per_solve_limit
+    if getattr(args, "atoms", None):
+        kwargs["atoms"] = [a for a in args.atoms.split(",") if a]
     if args.factorization_method != "linear":
         kwargs["factorization_method"] = args.factorization_method
     if args.merge_budget != 1:

@@ -148,6 +148,54 @@ def _topological_nodes(cnv):
     return list(nx.lexicographical_topological_sort(G))
 
 
+def _reverse_topological_min_fill(cnv, scopes):
+    """A reverse topological elimination order of the chain-graph node DAG,
+    chosen greedily by min-fill among the CURRENT SINKS.
+
+    Proposition ``prop:ordered`` holds for any reverse topological order, so
+    the choice only affects the width. A fixed lexicographic topological sort
+    made the width depend on node names: on a treewidth-3 "ladder" DAG it gave
+    clusters of k+1 atoms for one naming and 4 for another. Here, at every
+    step, the remaining sink (no remaining child) whose elimination adds the
+    fewest fill-in edges to the interaction graph of ``scopes`` is eliminated
+    next; ties go to the smaller resulting clique (in atoms), then to the node
+    name, so the order is deterministic."""
+    node_atoms = cnv.cn.node_atoms
+    children = {f[0]["child"]: set() for f in cnv.cn.factors}
+    for f in cnv.cn.factors:
+        for p in f[0]["parents"]:
+            children.setdefault(p, set()).add(f[0]["child"])
+    adj = {v: set() for v in children}
+    for s in scopes:
+        for i, u in enumerate(s):
+            adj.setdefault(u, set())
+            for w in s[i + 1:]:
+                adj.setdefault(w, set())
+                adj[u].add(w)
+                adj[w].add(u)
+    remaining = set(children)
+    order = []
+    while remaining:
+        sinks = [v for v in remaining if not (children[v] & remaining)]
+        best, best_key = None, None
+        for v in sinks:
+            nbrs = [u for u in adj[v] if u in remaining]
+            fill = sum(1 for i, u in enumerate(nbrs) for w in nbrs[i + 1:]
+                       if w not in adj[u])
+            width = len(node_atoms[v]) + sum(len(node_atoms[u]) for u in nbrs)
+            key = (fill, width, v)
+            if best_key is None or key < best_key:
+                best, best_key = v, key
+        nbrs = [u for u in adj[best] if u in remaining and u != best]
+        for i, u in enumerate(nbrs):
+            for w in nbrs[i + 1:]:
+                adj[u].add(w)
+                adj[w].add(u)
+        order.append(best)
+        remaining.remove(best)
+    return order
+
+
 def _node_parents(cnv):
     """node -> set of parent nodes in the chain-graph node DAG."""
     return {f[0]["child"]: set(f[0]["parents"]) for f in cnv.cn.factors}
@@ -215,7 +263,7 @@ class _JTClusters:
             # (x _||_ N_x \ pa(x) | pa(x)) on that cluster makes every
             # reconstructed joint factorize as prod_x p(x | pa(x)) -- the DAG
             # factorization -- so every LMC assertion holds (see _triage_lmc).
-            elim_order = list(reversed(_topological_nodes(cnv)))
+            elim_order = _reverse_topological_min_fill(cnv, scopes)
         else:
             self.order = "min-fill"
             elim_order = min_fill_order(scopes, exclude=exclude)
@@ -1113,9 +1161,22 @@ def _triage_ordered(cnv, jt):
     which implies every d-separation of the DAG -- in particular every LMC
     assertion of the LCN (verified per assertion below). No positivity is used.
 
-    Returns (lmc_by_host, ok). ok=False (=> caller uses the min-fill triage)
-    if some ordered assertion is not entailed or some LCN assertion is not
-    d-separated in the node DAG.
+    LCN assertions that the node-DAG factorization does not certify (one that
+    splits a compound node, e.g. (F1 _||_ Y | R, F2) for a component {F1, F2},
+    or one that is not a d-separation of whole nodes) are RESIDUALS. Each is
+    discharged on the same tree, as in the min-fill triage but without
+    widening. It is reduced exactly against G* (``reduce_assertion``; an
+    equivalence for every joint the program reconstructs), and it is then
+    either entailed (nothing to impose) or imposed on a hosting cluster.
+    Every such joint satisfies the ordered rows, hence the DAG factorization,
+    hence every certified assertion, and it satisfies every residual
+    directly, so H3 still holds. Before this hybrid, a single residual
+    rejected the ordered tree outright, and the min-fill fallback could widen
+    a treewidth-3 LCN to one n-atom cluster or relax its assertions.
+
+    Returns (lmc_by_host, ok, counts), counts = {"implied", "entailed",
+    "hosted"}. ok=False (=> caller uses the min-fill triage) if some ordered
+    row is not entailed or some residual has no host.
     """
     import networkx as nx
     from lcn.core.independencies import IndependenceAssertion
@@ -1127,7 +1188,7 @@ def _triage_ordered(cnv, jt):
         clique = jt.node_clique.get(x, {x}) - {x}
         pa = parents.get(x, set())
         if not pa <= clique:
-            return {}, False
+            return {}, False, {}
         rest = clique - pa
         if not rest:
             continue
@@ -1135,10 +1196,10 @@ def _triage_ordered(cnv, jt):
         ra = sorted({a for v in rest for a in na[v]})
         za = sorted({a for v in pa for a in na[v]})
         if not _lmc_entails(lcn, xa, ra, za):
-            return {}, False
+            return {}, False, {}
         host = jt.host(sorted(set(xa) | set(ra) | set(za)))
         if host is None:
-            return {}, False
+            return {}, False, {}
         # Multi-atom compound child: impose the joint statement atom-block-wise
         # via the singleton-X encoder by chaining x_i _||_ rest | pa, x_<i
         # (chain rule for CI: equivalent to the block statement).
@@ -1146,28 +1207,46 @@ def _triage_ordered(cnv, jt):
             lmc_by_host.setdefault(host, []).append(
                 IndependenceAssertion([xi], ra, za + xa[:i]))
 
-    # Safety net: every LCN LMC assertion must be d-separated in the node DAG.
+    # Every LCN assertion is either certified by the node-DAG factorization
+    # (a d-separation between unions of WHOLE nodes) or a residual, discharged
+    # individually on this tree.
     G = nx.DiGraph()
     for v, ps in parents.items():
         G.add_node(v)
         for p in ps:
             G.add_edge(p, v)
     node_of = {a: v for v, ats in na.items() for a in ats}
+    counts = {"implied": 0, "entailed": 0, "hosted": 0}
+    imposed = set()
     for a in lcn.independencies.get_assertions():
         X = {node_of[t] for t in a.event1}
         Y = {node_of[t] for t in a.event2}
         Z = {node_of[t] for t in a.event3}
-        if (X & Y) or (X & Z) or (Y & Z):
-            return {}, False   # assertion splits a compound node: not covered
-        # Each of X, Y, Z must be a union of WHOLE nodes: conditioning on one
-        # atom of a compound node is not conditioning on the node, so the
-        # node-level d-separation below would not certify it.
-        for atoms_, nodes_ in ((a.event1, X), (a.event2, Y), (a.event3, Z)):
-            if set(atoms_) != {t for v in nodes_ for t in na[v]}:
-                return {}, False
-        if not nx.is_d_separator(G, X, Y, Z):
-            return {}, False
-    return lmc_by_host, True
+        whole = not ((X & Y) or (X & Z) or (Y & Z)) and all(
+            set(atoms_) == {t for v in nodes_ for t in na[v]}
+            for atoms_, nodes_ in ((a.event1, X), (a.event2, Y),
+                                   (a.event3, Z)))
+        if whole and nx.is_d_separator(G, X, Y, Z):
+            counts["implied"] += 1
+            continue
+        Xa, Ya, Za = (sorted(a.event1), sorted(a.event2), sorted(a.event3))
+        if not Xa or not Ya:
+            counts["entailed"] += 1
+            continue
+        Y_in = jt.reduce_assertion(Xa, Ya, Za)
+        if not Y_in:
+            counts["entailed"] += 1
+            continue
+        host = jt.host(sorted(set(Xa) | set(Y_in) | set(Za)))
+        if host is None:
+            return {}, False, counts
+        key = (frozenset(Xa), frozenset(Y_in), frozenset(Za))
+        if key not in imposed:
+            imposed.add(key)
+            lmc_by_host.setdefault(host, []).append(
+                IndependenceAssertion(list(Xa), list(Y_in), list(Za)))
+        counts["hosted"] += 1
+    return lmc_by_host, True, counts
 
 
 def _triage_lmc(cnv, query, evidence, extra_node_sets, jt, max_cluster_atoms):
@@ -1301,15 +1380,16 @@ def _build_jt_and_hosts(cnv, query, evidence, max_cluster_atoms):
         jt_o = _JTClusters(cnv, None, evidence, extra_node_sets,
                            order="topological")
         if jt_o.max_cluster_size() <= max_cluster_atoms:
-            lmc_o, ok = _triage_ordered(cnv, jt_o)
+            lmc_o, ok, cnt = _triage_ordered(cnv, jt_o)
             if ok:
                 n_lmc = len(list(lcn.independencies.get_assertions()))
-                # In ordered mode no LCN assertion is imposed individually:
-                # all are IMPLIED by the ordered rows via the DAG factorization
-                # (counted as "implied", not "entailed" by G*-separation).
+                # Ordered mode: assertions certified by the DAG factorization
+                # are "implied"; residuals (e.g. splitting a compound node)
+                # are "entailed" by G*-separation after reduction or "hosted".
                 jt_o.h3 = _h3_report(
-                    n=n_lmc, entailed=0, implied=n_lmc, hosted=0, relaxed=0,
-                    dropped=0, widened=0, holds=True, mode="ordered",
+                    n=n_lmc, entailed=cnt["entailed"], implied=cnt["implied"],
+                    hosted=cnt["hosted"], relaxed=0, dropped=0, widened=0,
+                    holds=True, mode="ordered",
                     ordered_rows=sum(len(v) for v in lmc_o.values()))
                 chosen = (jt_o, lmc_o)
 
@@ -1512,7 +1592,7 @@ class CredalJT:
     def run(self, evidence: dict = {}, solver: str = "scip",
             max_cluster_atoms: int = 16, time_limit: float = None,
             gap_tol: float = 0.0, verbosity: int = 1,
-            cert_tol: float = _CERT_ABS_TOL):
+            cert_tol: float = _CERT_ABS_TOL, atoms: list = None):
         """
         Compute exact lower/upper bounds on the posterior marginal of every
         non-evidence singleton atom.
@@ -1542,8 +1622,13 @@ class CredalJT:
         evidence = evidence or {}
         evidence_set = set(evidence.keys())
         node_atoms = self.cnv.cn.node_atoms
-        atoms = sorted({a for ats in node_atoms.values() for a in ats}
-                       - evidence_set)
+        all_atoms = sorted({a for ats in node_atoms.values() for a in ats}
+                           - evidence_set)
+        # ``atoms`` restricts the query atoms (e.g. to re-solve only the
+        # uncertified endpoints of an earlier run with a larger per-solve
+        # budget); the tree and the program are the same.
+        atoms = all_atoms if atoms is None else \
+            [a for a in all_atoms if a in set(atoms)]
 
         t0 = time.perf_counter()
         # Build the query-independent JT and assign constraints to host clusters

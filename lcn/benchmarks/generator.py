@@ -17,16 +17,19 @@
 
 import contextlib
 import io
-import numpy as np
+import itertools
 from typing import Dict, List, Optional
 
-from lcn.core.model import LCN, Sentence, Atom, SentenceType
+import numpy as np
+
+from lcn.core.model import LCN, Atom, Sentence, SentenceType
 from lcn.inference.utils.common import (
-    check_consistency, check_consistency_product_witness,
-    check_consistency_product_witness_scoped, find_product_witness_scoped,
+    check_consistency,
+    check_consistency_product_witness,
+    check_consistency_product_witness_scoped,
+    find_product_witness_scoped,
 )
 from lcn.inference.utils.structured_consistency import is_consistent_structured
-
 
 # Binary connectors supported by the LCN parser
 _CONNECTORS = ["and", "or", "xor"]
@@ -138,6 +141,7 @@ class Generator:
         verify_gap_tol: float = 0.0,
         cjt_exact: Optional[str] = None,
         cjt_max_width: int = 12,
+        all_rows: bool = False,
         cjt_time_limit: float = 60.0,
         verbosity: int = 1,
     ) -> List[LCN]:
@@ -386,9 +390,12 @@ class Generator:
                                       extras_on_roots_only=extras_on_roots_only,
                                       full_parents=graph_type in (
                                           "ktree", "ktree-fr", "dag-fr",
-                                          "polytree-fr"))
-            if self._check_and_build(lcn, consistency_restarts, verbosity,
-                                     consistency_mode):
+                                          "polytree-fr"),
+                                      all_rows=all_rows)
+            consistent = (self._all_rows_witness(lcn) if all_rows else False) \
+                or self._check_and_build(lcn, consistency_restarts, verbosity,
+                                         consistency_mode)
+            if consistent:
                 if cjt_exact is not None:
                     rep = cjt_exactness_report(
                         lcn, max_width=cjt_max_width,
@@ -1034,6 +1041,83 @@ class Generator:
         """
         return phi.replace(" ", "") == f"!x{var}"
 
+    @staticmethod
+    def _all_rows_witness(lcn: LCN) -> bool:
+        """See ``_all_rows_tables``: True iff the constructive certificate
+        applies."""
+        return Generator._all_rows_tables(lcn) is not None
+
+    @staticmethod
+    def _all_rows_tables(lcn: LCN):
+        """Constructive consistency certificate for ``all_rows`` instances.
+
+        True when every sentence is either a single-literal Type-1 sentence on
+        an atom with no conditional sentence (a root), or a single-literal
+        Type-2 sentence on child c whose psi is a conjunction of literals over
+        a fixed parent set S(c), and, for every child, the rows cover all
+        2^|S(c)| configurations with a non-empty interval each, and every
+        root's intervals intersect. Then the Bayesian network with each CPT
+        row at a point of its interval and each root inside its intersection
+        satisfies every sentence. It also satisfies the LMC, since such an LCN
+        is DAG-structured and its LMC is the directed local Markov property
+        (lem:dag). False means "not certified", and the caller falls back to
+        the usual check. (The default product witness is a FULLY independent
+        product, under which all rows of a CPT coincide, so it rejects almost
+        every all-rows instance although each one is consistent.)
+
+        Returns None (not certified) or (roots, rows, parents_of): root ->
+        list of intervals on P(x=1); child -> {parent-config tuple (parents in
+        sorted order) -> list of intervals}; child -> sorted parent tuple."""
+        def lit(s):
+            s = s.strip()
+            while s.startswith("(") and s.endswith(")"):
+                s = s[1:-1].strip()
+            neg = s.startswith("!")
+            name = s[1:].strip() if neg else s
+            if not name or any(c in name for c in " ()!&|^"):
+                return None
+            return name, (0 if neg else 1)
+
+        def interval(s, positive):
+            lo, hi = float(s.lower_prob), float(s.upper_prob)
+            return (lo, hi) if positive else (1.0 - hi, 1.0 - lo)
+
+        roots, rows, parents_of = {}, {}, {}
+        for s in lcn.sentences.values():
+            phi = lit(s.phi)
+            if phi is None:
+                return None
+            x, pos = phi
+            if s.psi is None:
+                roots.setdefault(x, []).append(interval(s, pos))
+                continue
+            body = s.psi.strip()
+            while body.startswith("(") and body.endswith(")"):
+                body = body[1:-1].strip()
+            lits = [lit(part) for part in body.split(" and ")]
+            if any(v is None for v in lits):
+                return None
+            S = tuple(sorted(v for v, _ in lits))
+            if len(set(S)) != len(S) or x in S:
+                return None
+            if parents_of.setdefault(x, S) != S:
+                return None
+            cfg = tuple(b for _, b in sorted(lits))
+            rows.setdefault(x, {}).setdefault(cfg, []).append(
+                interval(s, pos))
+        if set(roots) & set(rows):
+            return None
+        for x, cfgs in rows.items():
+            if len(cfgs) != 2 ** len(parents_of[x]):
+                return None
+            for ivs in cfgs.values():
+                if max(lo for lo, _ in ivs) > min(hi for _, hi in ivs):
+                    return None
+        for ivs in roots.values():
+            if max(lo for lo, _ in ivs) > min(hi for _, hi in ivs):
+                return None
+        return roots, rows, parents_of
+
     def _interval_on_positive(self, phi: str, var: int, lo: float, hi: float):
         """Map a bound [lo, hi] on P(phi) to the implied interval on P(xVAR=1).
 
@@ -1129,7 +1213,8 @@ class Generator:
                    num_vars: int, epsilon: float, max_vars: int,
                    num_extras: int,
                    extras_on_roots_only: bool = False,
-                   full_parents: bool = False) -> LCN:
+                   full_parents: bool = False,
+                   all_rows: bool = False) -> LCN:
         """
         Build an LCN instance from scopes and chain components.
 
@@ -1153,6 +1238,15 @@ class Generator:
                 ``_make_conjunction_formula``). Used by the "ktree" topology,
                 where conditioning on every clique-parent is what keeps the
                 induced junction-tree treewidth equal to k.
+            all_rows: when True, every Type-2 scope gets one interval sentence
+                per FULL parent configuration (psi = the signed conjunction of
+                all parents for that configuration), instead of a single
+                sentence on one configuration. Each sentence pins exactly one
+                CPT row (form R2), so the instance stays family-realizable, and
+                the rows are independent, so the midpoint product witness
+                satisfies every sentence. Without it every other row of a CPT
+                is vacuous and most exact marginal intervals are close to
+                [0, 1] (review C2); default False keeps the RNG stream.
         """
         lcn = LCN()
         atoms = [Atom(f"x{i}") for i in range(num_vars)]
@@ -1187,6 +1281,21 @@ class Generator:
                 child = scope[0]
                 phi = self._make_random_formula([child], max_vars)
                 psi = None
+            elif all_rows:
+                # Type 2 on EVERY parent configuration (form R2 per row).
+                child = scope[-1]
+                parents = scope[:-1]
+                for bits in itertools.product((1, 0), repeat=len(parents)):
+                    lits = [f"x{v}" if b else f"!x{v}"
+                            for v, b in zip(parents, bits)]
+                    psi = lits[0] if len(lits) == 1 else \
+                        "(" + " and ".join(lits) + ")"
+                    phi = self._make_random_formula([child], max_vars)
+                    lo, hi = self._make_bounds(epsilon)
+                    lcn.add_sentence(Sentence(label=f"s{sid}", phi=phi,
+                                              psi=psi, lower=lo, upper=hi))
+                    sid += 1
+                continue
             else:
                 # Type 2: P(phi | psi)
                 child = scope[-1]
@@ -1419,10 +1528,16 @@ class Generator:
         q = find_product_witness_scoped(
             base, restarts=40, seed=int(self.rng.randint(2 ** 31)),
             random_start=True)
-        if q is None:
-            raise ValueError("perturb: no product witness for the base "
-                             "instance")
-        witness = dict(zip(base.atoms.keys(), q))
+        if q is not None:
+            witness = dict(zip(base.atoms.keys(), q))
+        else:
+            # A dense (all-rows) base has no fully independent product witness
+            # (its CPT rows differ); use the Bayesian-network witness.
+            tables = self._all_rows_tables(base)
+            if tables is None:
+                raise ValueError("perturb: no product witness for the base "
+                                 "instance")
+            witness = self._BNWitness(base, tables)
         for _ in range(max_tries):
             seq = self._draw_nr_sequence(fam, witness, ms[-1], kinds, delta)
             if seq is None:
@@ -1471,6 +1586,77 @@ class Generator:
             parents[child] |= set(s.psi_formula.atoms.values())
         return {a: sorted(p) for a, p in parents.items()}
 
+    class _BNWitness:
+        """A Bayesian-network witness of an ``all_rows`` instance: every CPT
+        row at the midpoint of the intersection of its intervals, every root at
+        the midpoint of its intervals' intersection. It satisfies every base
+        sentence and, the instance being DAG-structured, the LMC (see
+        ``_all_rows_tables``). Values of new formulas come from exact
+        inference (pyAgrum LazyPropagation)."""
+
+        def __init__(self, lcn: LCN, tables):
+            import pyagrum as gum
+            roots, rows, parents_of = tables
+            def mid(ivs):
+                return 0.5 * (max(lo for lo, _ in ivs)
+                              + min(hi for _, hi in ivs))
+            bn = gum.BayesNet("witness")
+            for a in lcn.atoms:
+                bn.add(gum.LabelizedVariable(a, a, 2))
+            for x, pa in parents_of.items():
+                for u in pa:
+                    bn.addArc(u, x)
+            for a in lcn.atoms:
+                if a in parents_of:
+                    pa = parents_of[a]
+                    for cfg, ivs in rows[a].items():
+                        p1 = mid(ivs)
+                        bn.cpt(a)[dict(zip(pa, cfg))] = [1.0 - p1, p1]
+                else:
+                    p1 = mid(roots[a]) if a in roots else 0.5
+                    bn.cpt(a).fillWith([1.0 - p1, p1])
+            self.bn = bn
+
+        def joint(self, atoms):
+            """{assignment tuple over ``atoms``: probability}."""
+            import itertools
+
+            import pyagrum as gum
+            ie = gum.LazyPropagation(self.bn)
+            atoms = list(atoms)
+            if len(atoms) == 1:
+                ie.addTarget(atoms[0])
+            else:
+                ie.addJointTarget(set(atoms))
+            ie.makeInference()
+            pot = ie.posterior(atoms[0]) if len(atoms) == 1 else \
+                ie.jointPosterior(set(atoms))
+            out = {}
+            for vals in itertools.product((0, 1), repeat=len(atoms)):
+                out[vals] = float(pot[dict(zip(atoms, vals))])
+            return out
+
+    @staticmethod
+    def _witness_value(formula, witness, given=None) -> float | None:
+        """P(formula) (or P(formula | given)) under the witness: a product
+        distribution (dict of marginals) or a ``_BNWitness``."""
+        if not isinstance(witness, Generator._BNWitness):
+            return Generator._product_value(formula, witness, given)
+        atoms = sorted(set(formula.atoms.values())
+                       | (set(given.atoms.values()) if given else set()))
+        num = den = 0.0
+        for vals, w in witness.joint(atoms).items():
+            t = dict(zip(atoms, vals))
+            if given is not None and not given.evaluate(
+                    table={a: t[a] for a in given.atoms.values()}):
+                continue
+            den += w
+            if formula.evaluate(table={a: t[a] for a in formula.atoms.values()}):
+                num += w
+        if given is None:
+            return num
+        return num / den if den > 1e-12 else None
+
     @staticmethod
     def _product_value(formula, witness, given=None) -> Optional[float]:
         """P(formula) (or P(formula | given)) under the product distribution
@@ -1498,6 +1684,7 @@ class Generator:
         """A list of ``m`` (kind, phi, psi, tau, lo, hi) tuples, round-robin over
         the applicable ``kinds``; None if no kind applies."""
         import itertools
+
         from lcn.core.model import Formula
         atoms = sorted(fam)
         nonroots = [a for a in atoms if fam[a]]
@@ -1548,7 +1735,7 @@ class Generator:
                 continue
             fphi = Formula(label="tmp_phi", formula=phi)
             fpsi = Formula(label="tmp_psi", formula=psi) if psi else None
-            val = self._product_value(fphi, witness, fpsi)
+            val = self._witness_value(fphi, witness, fpsi)
             if val is None:
                 continue
             lo = np.floor(max(0.0, val - delta) * 1e6) / 1e6
@@ -1730,8 +1917,8 @@ def cjt_exactness_report(lcn: LCN, max_width: int = 12,
     h3, reason, and -- when certified -- marginals {atom: (lo, hi)}.
     Never raises: any failure is reported as not exact with a reason.
     """
-    from lcn.inference.marginal.cn.vertices import CredalNetworkVertices
     from lcn.inference.marginal.cn import cjt as jn
+    from lcn.inference.marginal.cn.vertices import CredalNetworkVertices
 
     rep = {"structural": False, "certified": None, "exact": False,
            "width": None, "mode": None, "h3": None, "reason": ""}

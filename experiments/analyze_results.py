@@ -69,7 +69,7 @@ import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from runs import RUNS, guarantee, label, order_key, parse_run  # noqa: E402
+from runs import RUNS, VACUOUS, guarantee, label, order_key, parse_run  # noqa: E402
 
 DEFAULT_REFERENCE = "cjt_scip"
 # Tolerance of containment / guarantee tests vs a certified reference
@@ -258,12 +258,34 @@ def check_guarantee(rec, ref, cve_rec, atom, tol=DEFAULT_TOL):
 
 def _new_stats():
     return {k: [] for k in ("lb", "ub", "outer", "inner", "wr", "build",
-                            "run", "total", "iw")} | {"viol": 0, "atoms": 0,
-                                                       "instances": set()}
+                            "run", "total", "iw", "nerr", "refw")} | {
+        "viol": 0, "atoms": 0, "instances": set(),
+        "inst_err": defaultdict(list)}
+
+
+def _bootstrap_ci(per_instance, n_boot=2000, seed=0):
+    """95% percentile bootstrap CI of the mean over INSTANCES (atoms of one
+    instance are correlated, so the instance is the resampling unit)."""
+    vals = [sum(v) / len(v) for v in per_instance.values() if v]
+    if len(vals) < 2:
+        return float("nan"), float("nan")
+    import random
+    rng = random.Random(seed)
+    means = sorted(sum(rng.choice(vals) for _ in vals) / len(vals)
+                   for _ in range(n_boot))
+    return means[int(0.025 * n_boot)], means[int(0.975 * n_boot) - 1]
+
+
+def _median(xs):
+    if not xs:
+        return float("nan")
+    s = sorted(xs)
+    m = len(s) // 2
+    return s[m] if len(s) % 2 else 0.5 * (s[m - 1] + s[m])
 
 
 def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
-            tol=DEFAULT_TOL, runs=None, verbose=True):
+            tol=DEFAULT_TOL, runs=None, verbose=True, vacuous=False):
     """Score every run against ``reference``. Returns (rows, violations):
     rows are dicts (one per group and run, registry order), violations
     (benchmark, K, instance, run, atom, endpoint, value, bound) tuples."""
@@ -294,6 +316,14 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
         ref_times[gk].append(ref.get("total_time", 0.0))
         evidence = set(ref.get("evidence") or {})
         cve_rec = recs.get("cve")
+        # The vacuous answer [0, 1] for every atom (review C2): how much of a
+        # method's accuracy is explained by near-vacuous reference intervals.
+        if vacuous:
+            recs = dict(recs)
+            recs[VACUOUS] = {"run": VACUOUS, "marginals": {
+                a: {"lower": [0.0, 0.0], "upper": [1.0, 1.0]}
+                for a in ref.get("marginals", {})}}
+            solved[_group_key(ref, fields) + (VACUOUS,)]["ok"] += 1
         for name, rec in recs.items():
             if name == reference:
                 continue
@@ -314,8 +344,16 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
                 lo_ok, hi_ok = _cert(ref, atom)
                 if lo_ok:
                     s["lb"].append(abs(r[0] - a[0]))
+                    s["inst_err"][inst].append(abs(r[0] - a[0]))
                 if hi_ok:
                     s["ub"].append(abs(a[1] - r[1]))
+                    s["inst_err"][inst].append(abs(a[1] - r[1]))
+                if lo_ok and hi_ok:
+                    s["refw"].append(r[1] - r[0])
+                    if r[1] - r[0] > 1e-12:
+                        s["nerr"].append(0.5 * (abs(r[0] - a[0]) +
+                                                abs(a[1] - r[1]))
+                                         / (r[1] - r[0]))
                 if lo_ok and hi_ok:
                     s["outer"].append(int(a[0] <= r[0] + tol and
                                           a[1] >= r[1] - tol))
@@ -327,6 +365,34 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
                     s["viol"] += 1
                     violations.append((bench, k, os.path.basename(inst), name,
                                        atom) + v)
+        # Cross-engine check, independent of the reference: CVE (and IVBP
+        # when it reports exact) is exact for the strong extension and CDVE is
+        # inner for it, so their intervals must contain CDVE's on every atom.
+        # A miss certifies a numerical error in the exact engine (the strong-
+        # evidence bug of review M2 produced exactly such misses).
+        cdve_rec = recs.get("cdve")
+        if cdve_rec is not None:
+            for name, rec in recs.items():
+                if name == "cdve" or name == reference:
+                    continue
+                g = guarantee(name)
+                if not (g == "exact_se" or
+                        (g == "exact_poly" and rec.get("ivbp_exact"))):
+                    continue
+                for atom in rec.get("marginals", {}):
+                    if atom in evidence:
+                        continue
+                    a, c = _interval(rec, atom), _interval(cdve_rec, atom)
+                    if a is None or c is None:
+                        continue
+                    for end, val, bound, bad in (
+                            ("lower-vs-cdve", a[0], c[0], a[0] > c[0] + tol),
+                            ("upper-vs-cdve", a[1], c[1], a[1] < c[1] - tol)):
+                        if bad:
+                            stats[gk + (name,)]["viol"] += 1
+                            violations.append((bench, k,
+                                               os.path.basename(inst), name,
+                                               atom, end, val, bound))
 
     rows = []
     keys = sorted(stats, key=lambda k: (k[:-1], order_key(k[-1])))
@@ -351,11 +417,103 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
             "total_t": _mean(s["total"]), "std_total_t": _std(s["total"]),
             "ref_t": _mean(ref_times[gk]),
             "iw": _mean(s["iw"]) if s["iw"] else None,
+            # review C2/M7: how informative the reference is, a width-
+            # normalized error, and an instance-level 95% CI of the MAE
+            "ref_w_med": _median(s["refw"]),
+            "ref_w_ge08": (_mean([int(w >= 0.8) for w in s["refw"]])
+                           if s["refw"] else float("nan")),
+            "nmae": _mean(s["nerr"]),
         })
+        row["mae_ci_lo"], row["mae_ci_hi"] = _bootstrap_ci(s["inst_err"])
         rows.append(row)
     if verbose:
         _print(rows, fields, reference, violations)
     return rows, violations
+
+
+def merge_resolved(records, reference, resolved):
+    """Overlay the endpoints certified by a re-solve run (``resolved``, e.g.
+    ``cjt_scip_ps1800`` from resolve_uncertified.py, which solves only the
+    uncertified atoms of ``reference``) onto the matching ``reference``
+    records: each such endpoint takes the re-solved value and becomes
+    certified. Returns the number of endpoints upgraded."""
+    res = {}
+    for r in records:
+        if r.get("run") == resolved and r.get("status") == "ok":
+            res[_instance_key(r)] = r
+    n = 0
+    for rec in records:
+        if rec.get("run") != reference or rec.get("status") != "ok":
+            continue
+        new = res.get(_instance_key(rec))
+        if new is None or not rec.get("cjt_solves"):
+            continue
+        idx = {(s["atom"], s["sense"]): s for s in rec["cjt_solves"]}
+        for s in new.get("cjt_solves", []):
+            old = idx.get((s["atom"], s["sense"]))
+            if old is None or old.get("certified") or not s.get("certified"):
+                continue
+            old.update({k: s[k] for k in ("value", "dual", "gap",
+                                          "termination", "certified")
+                        if k in s})
+            m = rec["marginals"].get(s["atom"])
+            nm = new["marginals"].get(s["atom"])
+            if m is not None and nm is not None:
+                key = "lower" if s["sense"] == "min" else "upper"
+                m[key] = list(nm[key])
+            n += 1
+    return n
+
+
+def check_duals(records, reference="cjt_scip", exact="cve", tol=DEFAULT_TOL,
+                pattern="_fr"):
+    """Second-reference check of the CJT endpoints (review M5).
+
+    On benchmarks whose name contains ``pattern`` (the fully realizable sets,
+    where prop:suff + thm:cve make CVE EXACT for D_LCN), every certified CJT
+    endpoint must equal CVE's value, and every uncertified one, which CJT
+    reports by its dual bound, must lie on the outer side of it (lower <=,
+    upper >=). Returns a summary dict with the counts and the distribution of
+    |CJT - CVE| over the uncertified endpoints, plus the offending endpoints."""
+    by_inst = defaultdict(dict)
+    for rec in records:
+        if rec.get("status") == "ok" and pattern in str(rec.get("benchmark")):
+            by_inst[_instance_key(rec)][rec["run"]] = rec
+    n_cert = n_unc = 0
+    bad, gaps = [], []
+    for (bench, k, inst), recs in sorted(by_inst.items()):
+        ref, cve = recs.get(reference), recs.get(exact)
+        if ref is None or cve is None:
+            continue
+        cert = certified_endpoints(ref) or {}
+        evidence = set(ref.get("evidence") or {})
+        for atom in ref.get("marginals", {}):
+            if atom in evidence:
+                continue
+            r, c = _interval(ref, atom), _interval(cve, atom)
+            if r is None or c is None:
+                continue
+            lo_ok, hi_ok = cert.get(atom, (False, False))
+            for end, rv, cv, ok, outer in (
+                    ("lower", r[0], c[0], lo_ok, r[0] <= c[0] + tol),
+                    ("upper", r[1], c[1], hi_ok, r[1] >= c[1] - tol)):
+                if ok:
+                    n_cert += 1
+                    if abs(rv - cv) > tol:
+                        bad.append((bench, k, os.path.basename(inst), atom,
+                                    end, "certified-mismatch", rv, cv))
+                else:
+                    n_unc += 1
+                    gaps.append(abs(rv - cv))
+                    if not outer:
+                        bad.append((bench, k, os.path.basename(inst), atom,
+                                    end, "dual-wrong-side", rv, cv))
+    gaps.sort()
+    q = (lambda f: gaps[min(len(gaps) - 1, int(f * len(gaps)))]
+         if gaps else float("nan"))
+    return {"certified": n_cert, "uncertified": n_unc, "bad": bad,
+            "gap_median": q(0.5), "gap_p90": q(0.9),
+            "gap_max": gaps[-1] if gaps else float("nan")}
 
 
 def _fmt(v, nd=4):
@@ -475,6 +633,17 @@ def main():
     p.add_argument("--latex", default=None, help="LaTeX tables")
     p.add_argument("--violations", default=None,
                    help="CSV of every guarantee violation")
+    p.add_argument("--vacuous", action="store_true",
+                   help="add the vacuous answer [0, 1] for every atom as a "
+                        "baseline row (how much accuracy the reference width "
+                        "alone explains)")
+    p.add_argument("--resolved", default=None, metavar="RUN",
+                   help="re-solve run (e.g. cjt_scip_ps1800) whose certified "
+                        "endpoints replace the reference's uncertified ones")
+    p.add_argument("--check-duals", action="store_true",
+                   help="on the fully realizable *_fr sets, check every CJT "
+                        "endpoint against exact CVE: certified ones must "
+                        "match, uncertified (dual-bound) ones must be outer")
     args = p.parse_args()
     try:
         parse_run(args.reference)
@@ -484,12 +653,26 @@ def main():
         p.error(str(e))
 
     records, skipped = load_records(args.results_dir)
+    if args.resolved:
+        n_up = merge_resolved(records, args.reference, args.resolved)
+        print(f"[resolved] {n_up} endpoint(s) of {args.reference} certified "
+              f"by {args.resolved}\n")
+        records = [r for r in records if r.get("run") != args.resolved]
+    if args.check_duals:
+        d = check_duals(records, reference=args.reference, tol=args.tol)
+        print(f"[duals] certified {d['certified']}, uncertified "
+              f"{d['uncertified']} (|CJT - CVE|: median {d['gap_median']:.4g},"
+              f" p90 {d['gap_p90']:.4g}, max {d['gap_max']:.4g}); "
+              f"{len(d['bad'])} problem endpoint(s)")
+        for b in d["bad"][:20]:
+            print("   ", b)
+        print()
     if skipped:
         print(f"[note] skipped {skipped} record(s) without a 'run' field "
               f"(pre-revision logs)\n")
     fields = [f.strip() for f in args.group_by.split(",") if f.strip()]
     rows, viol = analyze(records, reference=args.reference, group_by=fields,
-                         tol=args.tol, runs=args.runs)
+                         tol=args.tol, runs=args.runs, vacuous=args.vacuous)
     if not rows:
         print(f"No instance has a successful '{args.reference}' record.")
         return
