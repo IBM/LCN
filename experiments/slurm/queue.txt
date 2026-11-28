@@ -1,9 +1,8 @@
-# Task files in priority order (taskpool.py feed / status). Stage-2 resolve
-# task files are appended here once planned.
+# Task files in priority order (taskpool.py feed / status).
 # Each held-back Phase 2 block is split into <block>_nocjt.tasks (runs that do
 # not use CJT) and <block>_cjt.tasks (cjt_* / consistency_*). The _cjt files
-# are queued once the CJT ordered-triage change (skipped rows + contraction
-# split) is verified (2026-11-28).
+# were split again into _cjt_dag and _cjt_compound; all queued once the CJT
+# triage change was verified (commit f272f74, 2026-11-28).
 experiments/slurm/tasks/phase1.tasks
 experiments/slurm/tasks/phase2a_dense.tasks
 experiments/slurm/tasks/phase2h_sweeps.tasks
@@ -16,3 +15,7 @@ experiments/slurm/tasks/phase2c_realistic_cjt_dag.tasks
 experiments/slurm/tasks/phase2b_scale_cjt_dag.tasks
 experiments/slurm/tasks/phase2g_baselines_cjt_dag.tasks
 experiments/slurm/tasks/phase2d_evidence_cjt_dag.tasks
+experiments/slurm/tasks/phase2c_realistic_cjt_compound.tasks
+experiments/slurm/tasks/phase2e_compound_cjt_compound.tasks
+experiments/slurm/tasks/phase2b_scale_cjt_compound.tasks
+experiments/slurm/tasks/phase2d_evidence_cjt_compound.tasks
