@@ -1,0 +1,25 @@
+# Title: Synthetic Court
+# Summary: A synthetic stand-in for the Supreme Court judicial-power benchmark: one issue atom feeding a k-voter undirected interaction component, with every voter conditioned on each configuration of the issue and its neighbours. Parameters come from a seeded issue-dependent Ising model, so every instance is consistent by construction.
+# Benchmark Family: synthetic_court
+# issue: The case falls in the synthetic issue area.
+# vote_1: Voter 1 casts a liberal vote.
+# vote_2: Voter 2 casts a liberal vote.
+# vote_3: Voter 3 casts a liberal vote.
+
+sc_issue_prior: 0.149 <= P(issue) <= 0.149
+sc_point_v1_f_000: 0.329 <= P(vote_1 | not issue and not vote_3) <= 0.33
+sc_point_v1_f_001: 0.713 <= P(vote_1 | not issue and vote_3) <= 0.714
+sc_point_v1_t_000: 0.663 <= P(vote_1 | issue and not vote_3) <= 0.664
+sc_point_v1_t_001: 0.909 <= P(vote_1 | issue and vote_3) <= 0.91
+sc_point_v2_f_000: 0.399 <= P(vote_2 | not issue and not vote_3) <= 0.4
+sc_point_v2_f_001: 0.72 <= P(vote_2 | not issue and vote_3) <= 0.721
+sc_point_v2_t_000: 0.366 <= P(vote_2 | issue and not vote_3) <= 0.367
+sc_point_v2_t_001: 0.691 <= P(vote_2 | issue and vote_3) <= 0.692
+sc_point_v3_f_000: 0.113 <= P(vote_3 | not issue and not vote_1 and not vote_2) <= 0.114
+sc_point_v3_f_001: 0.332 <= P(vote_3 | not issue and not vote_1 and vote_2) <= 0.333
+sc_point_v3_f_002: 0.393 <= P(vote_3 | not issue and vote_1 and not vote_2) <= 0.394
+sc_point_v3_f_003: 0.715 <= P(vote_3 | not issue and vote_1 and vote_2) <= 0.716
+sc_point_v3_t_000: 0.041 <= P(vote_3 | issue and not vote_1 and not vote_2) <= 0.042
+sc_point_v3_t_001: 0.144 <= P(vote_3 | issue and not vote_1 and vote_2) <= 0.145
+sc_point_v3_t_002: 0.18 <= P(vote_3 | issue and vote_1 and not vote_2) <= 0.181
+sc_point_v3_t_003: 0.461 <= P(vote_3 | issue and vote_1 and vote_2) <= 0.462

@@ -1,0 +1,19 @@
+# Title: Clinic Triage
+# Summary: A clinic benchmark about symptoms, triage, testing, and coordinated callback or follow-up decisions.
+# Benchmark Family: clinic_triage
+# Callback: The clinic calls the patient with next-step guidance.
+# FollowUp: A follow-up visit is arranged.
+# Symptoms: A patient presents with concerning symptoms.
+# TestOrder: The clinician orders a diagnostic test.
+# Triage: The clinic triages the patient.
+
+prior_1: 0.065 <= P(Callback) <= 0.223
+prior_2: 0.096 <= P(FollowUp) <= 0.264
+prior_3: 0.213 <= P(Symptoms) <= 0.285
+prior_4: 0.0 <= P(TestOrder) <= 0.189
+prior_5: 0.099 <= P(Triage) <= 0.201
+component_1: 0.065 <= P(Callback and FollowUp) <= 0.223 ; True
+link_1: 0.578 <= P(Triage | Symptoms) <= 0.792
+link_2: 0.51 <= P(TestOrder | Triage) <= 0.632
+link_3: 0.461 <= P(Callback and FollowUp | Triage) <= 0.676 ; True
+link_4: 0.408 <= P(Callback and FollowUp | TestOrder) <= 0.599 ; True

@@ -1,0 +1,360 @@
+# Title: Rnd N100 C1 S1
+# Summary: Generated from a chain graph scaffold.
+# Benchmark Family: generated_chain_graph
+# X1: Generated proposition X1
+# X10: Generated proposition X10
+# X100: Generated proposition X100
+# X11: Generated proposition X11
+# X12: Generated proposition X12
+# X13: Generated proposition X13
+# X14: Generated proposition X14
+# X15: Generated proposition X15
+# X16: Generated proposition X16
+# X17: Generated proposition X17
+# X18: Generated proposition X18
+# X19: Generated proposition X19
+# X2: Generated proposition X2
+# X20: Generated proposition X20
+# X21: Generated proposition X21
+# X22: Generated proposition X22
+# X23: Generated proposition X23
+# X24: Generated proposition X24
+# X25: Generated proposition X25
+# X26: Generated proposition X26
+# X27: Generated proposition X27
+# X28: Generated proposition X28
+# X29: Generated proposition X29
+# X3: Generated proposition X3
+# X30: Generated proposition X30
+# X31: Generated proposition X31
+# X32: Generated proposition X32
+# X33: Generated proposition X33
+# X34: Generated proposition X34
+# X35: Generated proposition X35
+# X36: Generated proposition X36
+# X37: Generated proposition X37
+# X38: Generated proposition X38
+# X39: Generated proposition X39
+# X4: Generated proposition X4
+# X40: Generated proposition X40
+# X41: Generated proposition X41
+# X42: Generated proposition X42
+# X43: Generated proposition X43
+# X44: Generated proposition X44
+# X45: Generated proposition X45
+# X46: Generated proposition X46
+# X47: Generated proposition X47
+# X48: Generated proposition X48
+# X49: Generated proposition X49
+# X5: Generated proposition X5
+# X50: Generated proposition X50
+# X51: Generated proposition X51
+# X52: Generated proposition X52
+# X53: Generated proposition X53
+# X54: Generated proposition X54
+# X55: Generated proposition X55
+# X56: Generated proposition X56
+# X57: Generated proposition X57
+# X58: Generated proposition X58
+# X59: Generated proposition X59
+# X6: Generated proposition X6
+# X60: Generated proposition X60
+# X61: Generated proposition X61
+# X62: Generated proposition X62
+# X63: Generated proposition X63
+# X64: Generated proposition X64
+# X65: Generated proposition X65
+# X66: Generated proposition X66
+# X67: Generated proposition X67
+# X68: Generated proposition X68
+# X69: Generated proposition X69
+# X7: Generated proposition X7
+# X70: Generated proposition X70
+# X71: Generated proposition X71
+# X72: Generated proposition X72
+# X73: Generated proposition X73
+# X74: Generated proposition X74
+# X75: Generated proposition X75
+# X76: Generated proposition X76
+# X77: Generated proposition X77
+# X78: Generated proposition X78
+# X79: Generated proposition X79
+# X8: Generated proposition X8
+# X80: Generated proposition X80
+# X81: Generated proposition X81
+# X82: Generated proposition X82
+# X83: Generated proposition X83
+# X84: Generated proposition X84
+# X85: Generated proposition X85
+# X86: Generated proposition X86
+# X87: Generated proposition X87
+# X88: Generated proposition X88
+# X89: Generated proposition X89
+# X9: Generated proposition X9
+# X90: Generated proposition X90
+# X91: Generated proposition X91
+# X92: Generated proposition X92
+# X93: Generated proposition X93
+# X94: Generated proposition X94
+# X95: Generated proposition X95
+# X96: Generated proposition X96
+# X97: Generated proposition X97
+# X98: Generated proposition X98
+# X99: Generated proposition X99
+
+prior_1: 0.01 <= P(X1) <= 0.223
+prior_2: 0.233 <= P(X10) <= 0.339
+prior_3: 0.143 <= P(X100) <= 0.284
+prior_4: 0.155 <= P(X11) <= 0.357
+prior_5: 0.073 <= P(X12) <= 0.138
+prior_6: 0.237 <= P(X13) <= 0.375
+prior_7: 0.256 <= P(X14) <= 0.316
+prior_8: 0.105 <= P(X15) <= 0.295
+prior_9: 0.027 <= P(X16) <= 0.257
+prior_10: 0.291 <= P(X17) <= 0.356
+prior_11: 0.008 <= P(X18) <= 0.166
+prior_12: 0.269 <= P(X19) <= 0.398
+prior_13: 0.07 <= P(X2) <= 0.206
+prior_14: 0.038 <= P(X20) <= 0.138
+prior_15: 0.124 <= P(X21) <= 0.273
+prior_16: 0.092 <= P(X22) <= 0.194
+prior_17: 0.068 <= P(X23) <= 0.21
+prior_18: 0.126 <= P(X24) <= 0.19
+prior_19: 0.226 <= P(X25) <= 0.386
+prior_20: 0.207 <= P(X26) <= 0.3
+prior_21: 0.241 <= P(X27) <= 0.455
+prior_22: 0.053 <= P(X28) <= 0.173
+prior_23: 0.181 <= P(X29) <= 0.369
+prior_24: 0.265 <= P(X3) <= 0.401
+prior_25: 0.214 <= P(X30) <= 0.394
+prior_26: 0.079 <= P(X31) <= 0.245
+prior_27: 0.212 <= P(X32) <= 0.424
+prior_28: 0.133 <= P(X33) <= 0.299
+prior_29: 0.037 <= P(X34) <= 0.141
+prior_30: 0.228 <= P(X35) <= 0.363
+prior_31: 0.047 <= P(X36) <= 0.206
+prior_32: 0.179 <= P(X37) <= 0.361
+prior_33: 0.112 <= P(X38) <= 0.251
+prior_34: 0.117 <= P(X39) <= 0.317
+prior_35: 0.155 <= P(X4) <= 0.286
+prior_36: 0.18 <= P(X40) <= 0.245
+prior_37: 0.0 <= P(X41) <= 0.185
+prior_38: 0.262 <= P(X42) <= 0.429
+prior_39: 0.141 <= P(X43) <= 0.232
+prior_40: 0.097 <= P(X44) <= 0.334
+prior_41: 0.209 <= P(X45) <= 0.367
+prior_42: 0.261 <= P(X46) <= 0.363
+prior_43: 0.103 <= P(X47) <= 0.334
+prior_44: 0.165 <= P(X48) <= 0.307
+prior_45: 0.073 <= P(X49) <= 0.232
+prior_46: 0.308 <= P(X5) <= 0.369
+prior_47: 0.188 <= P(X50) <= 0.395
+prior_48: 0.223 <= P(X51) <= 0.416
+prior_49: 0.222 <= P(X52) <= 0.375
+prior_50: 0.163 <= P(X53) <= 0.3
+prior_51: 0.0 <= P(X54) <= 0.203
+prior_52: 0.186 <= P(X55) <= 0.282
+prior_53: 0.143 <= P(X56) <= 0.29
+prior_54: 0.115 <= P(X57) <= 0.237
+prior_55: 0.139 <= P(X58) <= 0.312
+prior_56: 0.174 <= P(X59) <= 0.317
+prior_57: 0.037 <= P(X6) <= 0.138
+prior_58: 0.045 <= P(X60) <= 0.21
+prior_59: 0.211 <= P(X61) <= 0.414
+prior_60: 0.192 <= P(X62) <= 0.399
+prior_61: 0.043 <= P(X63) <= 0.255
+prior_62: 0.224 <= P(X64) <= 0.299
+prior_63: 0.053 <= P(X65) <= 0.116
+prior_64: 0.232 <= P(X66) <= 0.336
+prior_65: 0.023 <= P(X67) <= 0.196
+prior_66: 0.137 <= P(X68) <= 0.209
+prior_67: 0.046 <= P(X69) <= 0.201
+prior_68: 0.071 <= P(X7) <= 0.18
+prior_69: 0.201 <= P(X70) <= 0.343
+prior_70: 0.094 <= P(X71) <= 0.24
+prior_71: 0.022 <= P(X72) <= 0.151
+prior_72: 0.147 <= P(X73) <= 0.241
+prior_73: 0.0 <= P(X74) <= 0.22
+prior_74: 0.169 <= P(X75) <= 0.267
+prior_75: 0.14 <= P(X76) <= 0.347
+prior_76: 0.054 <= P(X77) <= 0.117
+prior_77: 0.025 <= P(X78) <= 0.214
+prior_78: 0.03 <= P(X79) <= 0.217
+prior_79: 0.184 <= P(X8) <= 0.342
+prior_80: 0.022 <= P(X80) <= 0.257
+prior_81: 0.219 <= P(X81) <= 0.372
+prior_82: 0.052 <= P(X82) <= 0.229
+prior_83: 0.105 <= P(X83) <= 0.268
+prior_84: 0.08 <= P(X84) <= 0.254
+prior_85: 0.039 <= P(X85) <= 0.153
+prior_86: 0.233 <= P(X86) <= 0.45
+prior_87: 0.055 <= P(X87) <= 0.27
+prior_88: 0.049 <= P(X88) <= 0.278
+prior_89: 0.213 <= P(X89) <= 0.348
+prior_90: 0.117 <= P(X9) <= 0.179
+prior_91: 0.284 <= P(X90) <= 0.351
+prior_92: 0.185 <= P(X91) <= 0.418
+prior_93: 0.189 <= P(X92) <= 0.279
+prior_94: 0.197 <= P(X93) <= 0.432
+prior_95: 0.194 <= P(X94) <= 0.346
+prior_96: 0.121 <= P(X95) <= 0.243
+prior_97: 0.045 <= P(X96) <= 0.226
+prior_98: 0.149 <= P(X97) <= 0.244
+prior_99: 0.018 <= P(X98) <= 0.198
+prior_100: 0.085 <= P(X99) <= 0.235
+link_1: 0.227 <= P(X2 | X1) <= 0.551
+link_2: 0.679 <= P(X3 | X2) <= 0.764
+link_3: 0.231 <= P(X4 | X1) <= 0.402
+link_4: 0.623 <= P(X4 | X3) <= 0.922
+link_5: 0.327 <= P(X7 | X3) <= 0.466
+link_6: 0.434 <= P(X5 | X4) <= 0.748
+link_7: 0.653 <= P(X8 | X4) <= 0.829
+link_8: 0.576 <= P(X8 | X7) <= 0.848
+link_9: 0.303 <= P(X6 | X2) <= 0.659
+link_10: 0.195 <= P(X6 | X5) <= 0.478
+link_11: 0.185 <= P(X9 | X5) <= 0.313
+link_12: 0.659 <= P(X9 | X6) <= 0.798
+link_13: 0.516 <= P(X10 | X7) <= 0.764
+link_14: 0.596 <= P(X10 | X9) <= 0.779
+link_15: 0.317 <= P(X12 | X9) <= 0.478
+link_16: 0.579 <= P(X11 | X8) <= 0.828
+link_17: 0.589 <= P(X11 | X10) <= 0.918
+link_18: 0.161 <= P(X13 | X10) <= 0.396
+link_19: 0.215 <= P(X13 | X12) <= 0.306
+link_20: 0.081 <= P(X14 | X11) <= 0.404
+link_21: 0.501 <= P(X14 | X13) <= 0.813
+link_22: 0.272 <= P(X16 | X13) <= 0.524
+link_23: 0.561 <= P(X15 | X11) <= 0.746
+link_24: 0.46 <= P(X15 | X14) <= 0.602
+link_25: 0.17 <= P(X18 | X16) <= 0.325
+link_26: 0.598 <= P(X17 | X13) <= 0.836
+link_27: 0.632 <= P(X17 | X15) <= 0.841
+link_28: 0.211 <= P(X19 | X18) <= 0.511
+link_29: 0.638 <= P(X20 | X16) <= 0.722
+link_30: 0.474 <= P(X20 | X17) <= 0.642
+link_31: 0.103 <= P(X21 | X17) <= 0.431
+link_32: 0.15 <= P(X21 | X19) <= 0.297
+link_33: 0.674 <= P(X23 | X19) <= 0.872
+link_34: 0.204 <= P(X23 | X20) <= 0.33
+link_35: 0.196 <= P(X22 | X18) <= 0.484
+link_36: 0.092 <= P(X22 | X21) <= 0.427
+link_37: 0.244 <= P(X24 | X20) <= 0.595
+link_38: 0.646 <= P(X24 | X21) <= 0.809
+link_39: 0.24 <= P(X25 | X22) <= 0.454
+link_40: 0.127 <= P(X26 | X24) <= 0.389
+link_41: 0.182 <= P(X27 | X24) <= 0.264
+link_42: 0.689 <= P(X27 | X26) <= 0.851
+link_43: 0.443 <= P(X28 | X25) <= 0.649
+link_44: 0.333 <= P(X28 | X26) <= 0.431
+link_45: 0.554 <= P(X29 | X25) <= 0.906
+link_46: 0.707 <= P(X29 | X27) <= 0.818
+link_47: 0.198 <= P(X30 | X29) <= 0.451
+link_48: 0.652 <= P(X31 | X29) <= 0.884
+link_49: 0.466 <= P(X32 | X28) <= 0.732
+link_50: 0.234 <= P(X32 | X30) <= 0.466
+link_51: 0.304 <= P(X33 | X30) <= 0.453
+link_52: 0.168 <= P(X34 | X30) <= 0.327
+link_53: 0.668 <= P(X34 | X33) <= 0.873
+link_54: 0.448 <= P(X35 | X31) <= 0.708
+link_55: 0.651 <= P(X35 | X34) <= 0.84
+link_56: 0.292 <= P(X36 | X32) <= 0.464
+link_57: 0.225 <= P(X36 | X34) <= 0.542
+link_58: 0.636 <= P(X37 | X36) <= 0.801
+link_59: 0.278 <= P(X38 | X36) <= 0.51
+link_60: 0.412 <= P(X38 | X37) <= 0.659
+link_61: 0.299 <= P(X40 | X36) <= 0.385
+link_62: 0.291 <= P(X40 | X37) <= 0.392
+link_63: 0.47 <= P(X39 | X37) <= 0.57
+link_64: 0.115 <= P(X39 | X38) <= 0.373
+link_65: 0.218 <= P(X41 | X40) <= 0.52
+link_66: 0.325 <= P(X43 | X40) <= 0.647
+link_67: 0.179 <= P(X42 | X40) <= 0.4
+link_68: 0.61 <= P(X42 | X39) <= 0.712
+link_69: 0.686 <= P(X44 | X43) <= 0.815
+link_70: 0.472 <= P(X44 | X42) <= 0.828
+link_71: 0.592 <= P(X45 | X41) <= 0.761
+link_72: 0.15 <= P(X45 | X42) <= 0.374
+link_73: 0.652 <= P(X46 | X43) <= 0.814
+link_74: 0.659 <= P(X46 | X42) <= 0.778
+link_75: 0.684 <= P(X47 | X44) <= 0.773
+link_76: 0.217 <= P(X47 | X45) <= 0.55
+link_77: 0.499 <= P(X49 | X46) <= 0.833
+link_78: 0.543 <= P(X48 | X44) <= 0.832
+link_79: 0.535 <= P(X48 | X47) <= 0.665
+link_80: 0.389 <= P(X50 | X46) <= 0.513
+link_81: 0.481 <= P(X50 | X47) <= 0.748
+link_82: 0.297 <= P(X52 | X48) <= 0.396
+link_83: 0.606 <= P(X51 | X50) <= 0.912
+link_84: 0.403 <= P(X53 | X50) <= 0.634
+link_85: 0.59 <= P(X54 | X50) <= 0.797
+link_86: 0.342 <= P(X54 | X52) <= 0.517
+link_87: 0.306 <= P(X55 | X52) <= 0.393
+link_88: 0.477 <= P(X55 | X51) <= 0.673
+link_89: 0.482 <= P(X57 | X54) <= 0.58
+link_90: 0.347 <= P(X56 | X55) <= 0.465
+link_91: 0.196 <= P(X59 | X57) <= 0.349
+link_92: 0.585 <= P(X58 | X56) <= 0.776
+link_93: 0.307 <= P(X60 | X56) <= 0.558
+link_94: 0.294 <= P(X60 | X58) <= 0.376
+link_95: 0.397 <= P(X61 | X57) <= 0.617
+link_96: 0.475 <= P(X61 | X58) <= 0.678
+link_97: 0.456 <= P(X62 | X60) <= 0.741
+link_98: 0.229 <= P(X62 | X61) <= 0.448
+link_99: 0.406 <= P(X64 | X61) <= 0.549
+link_100: 0.321 <= P(X63 | X62) <= 0.558
+link_101: 0.55 <= P(X65 | X61) <= 0.895
+link_102: 0.229 <= P(X65 | X62) <= 0.49
+link_103: 0.178 <= P(X66 | X62) <= 0.278
+link_104: 0.334 <= P(X66 | X65) <= 0.66
+link_105: 0.145 <= P(X67 | X65) <= 0.44
+link_106: 0.628 <= P(X69 | X65) <= 0.796
+link_107: 0.443 <= P(X69 | X66) <= 0.761
+link_108: 0.277 <= P(X68 | X67) <= 0.554
+link_109: 0.504 <= P(X71 | X67) <= 0.75
+link_110: 0.531 <= P(X71 | X69) <= 0.862
+link_111: 0.637 <= P(X70 | X68) <= 0.877
+link_112: 0.227 <= P(X72 | X70) <= 0.377
+link_113: 0.206 <= P(X73 | X70) <= 0.446
+link_114: 0.592 <= P(X74 | X72) <= 0.687
+link_115: 0.455 <= P(X77 | X73) <= 0.736
+link_116: 0.29 <= P(X75 | X72) <= 0.514
+link_117: 0.153 <= P(X75 | X74) <= 0.438
+link_118: 0.046 <= P(X76 | X72) <= 0.401
+link_119: 0.541 <= P(X76 | X74) <= 0.797
+link_120: 0.187 <= P(X79 | X77) <= 0.523
+link_121: 0.697 <= P(X78 | X74) <= 0.816
+link_122: 0.492 <= P(X78 | X75) <= 0.808
+link_123: 0.445 <= P(X80 | X77) <= 0.721
+link_124: 0.289 <= P(X80 | X79) <= 0.628
+link_125: 0.67 <= P(X81 | X77) <= 0.857
+link_126: 0.565 <= P(X81 | X80) <= 0.766
+link_127: 0.21 <= P(X83 | X79) <= 0.381
+link_128: 0.106 <= P(X83 | X80) <= 0.441
+link_129: 0.7 <= P(X82 | X80) <= 0.813
+link_130: 0.451 <= P(X82 | X81) <= 0.646
+link_131: 0.187 <= P(X84 | X82) <= 0.35
+link_132: 0.199 <= P(X85 | X81) <= 0.489
+link_133: 0.136 <= P(X85 | X82) <= 0.269
+link_134: 0.412 <= P(X86 | X83) <= 0.497
+link_135: 0.439 <= P(X86 | X84) <= 0.689
+link_136: 0.616 <= P(X87 | X83) <= 0.753
+link_137: 0.249 <= P(X87 | X86) <= 0.481
+link_138: 0.236 <= P(X88 | X84) <= 0.48
+link_139: 0.21 <= P(X88 | X86) <= 0.481
+link_140: 0.506 <= P(X90 | X87) <= 0.812
+link_141: 0.648 <= P(X89 | X85) <= 0.881
+link_142: 0.325 <= P(X89 | X88) <= 0.644
+link_143: 0.526 <= P(X91 | X88) <= 0.766
+link_144: 0.343 <= P(X92 | X91) <= 0.502
+link_145: 0.11 <= P(X93 | X91) <= 0.416
+link_146: 0.124 <= P(X93 | X92) <= 0.413
+link_147: 0.341 <= P(X96 | X92) <= 0.691
+link_148: 0.465 <= P(X94 | X92) <= 0.818
+link_149: 0.169 <= P(X94 | X93) <= 0.389
+link_150: 0.449 <= P(X95 | X91) <= 0.616
+link_151: 0.402 <= P(X95 | X93) <= 0.582
+link_152: 0.466 <= P(X97 | X93) <= 0.547
+link_153: 0.354 <= P(X98 | X94) <= 0.559
+link_154: 0.281 <= P(X99 | X96) <= 0.473
+link_155: 0.519 <= P(X99 | X95) <= 0.79
+link_156: 0.355 <= P(X100 | X97) <= 0.616

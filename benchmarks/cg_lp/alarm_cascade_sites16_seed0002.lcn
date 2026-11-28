@@ -1,0 +1,195 @@
+# Title: Alarm Cascade
+# Summary: A scalable chain of local alarm-response modules where each site can trigger the next site downstream.
+# Benchmark Family: alarm_cascade
+# Alarm_1: The alarm activates at site 1.
+# Alarm_10: The alarm activates at site 10.
+# Alarm_11: The alarm activates at site 11.
+# Alarm_12: The alarm activates at site 12.
+# Alarm_13: The alarm activates at site 13.
+# Alarm_14: The alarm activates at site 14.
+# Alarm_15: The alarm activates at site 15.
+# Alarm_16: The alarm activates at site 16.
+# Alarm_2: The alarm activates at site 2.
+# Alarm_3: The alarm activates at site 3.
+# Alarm_4: The alarm activates at site 4.
+# Alarm_5: The alarm activates at site 5.
+# Alarm_6: The alarm activates at site 6.
+# Alarm_7: The alarm activates at site 7.
+# Alarm_8: The alarm activates at site 8.
+# Alarm_9: The alarm activates at site 9.
+# Call_1: A local report call is made from site 1.
+# Call_10: A local report call is made from site 10.
+# Call_11: A local report call is made from site 11.
+# Call_12: A local report call is made from site 12.
+# Call_13: A local report call is made from site 13.
+# Call_14: A local report call is made from site 14.
+# Call_15: A local report call is made from site 15.
+# Call_16: A local report call is made from site 16.
+# Call_2: A local report call is made from site 2.
+# Call_3: A local report call is made from site 3.
+# Call_4: A local report call is made from site 4.
+# Call_5: A local report call is made from site 5.
+# Call_6: A local report call is made from site 6.
+# Call_7: A local report call is made from site 7.
+# Call_8: A local report call is made from site 8.
+# Call_9: A local report call is made from site 9.
+# Concern_1: Concern spreads among responders at site 1.
+# Concern_10: Concern spreads among responders at site 10.
+# Concern_11: Concern spreads among responders at site 11.
+# Concern_12: Concern spreads among responders at site 12.
+# Concern_13: Concern spreads among responders at site 13.
+# Concern_14: Concern spreads among responders at site 14.
+# Concern_15: Concern spreads among responders at site 15.
+# Concern_16: Concern spreads among responders at site 16.
+# Concern_2: Concern spreads among responders at site 2.
+# Concern_3: Concern spreads among responders at site 3.
+# Concern_4: Concern spreads among responders at site 4.
+# Concern_5: Concern spreads among responders at site 5.
+# Concern_6: Concern spreads among responders at site 6.
+# Concern_7: Concern spreads among responders at site 7.
+# Concern_8: Concern spreads among responders at site 8.
+# Concern_9: Concern spreads among responders at site 9.
+# Sensor_1: A local sensor detects an issue at site 1.
+# Sensor_10: A local sensor detects an issue at site 10.
+# Sensor_11: A local sensor detects an issue at site 11.
+# Sensor_12: A local sensor detects an issue at site 12.
+# Sensor_13: A local sensor detects an issue at site 13.
+# Sensor_14: A local sensor detects an issue at site 14.
+# Sensor_15: A local sensor detects an issue at site 15.
+# Sensor_16: A local sensor detects an issue at site 16.
+# Sensor_2: A local sensor detects an issue at site 2.
+# Sensor_3: A local sensor detects an issue at site 3.
+# Sensor_4: A local sensor detects an issue at site 4.
+# Sensor_5: A local sensor detects an issue at site 5.
+# Sensor_6: A local sensor detects an issue at site 6.
+# Sensor_7: A local sensor detects an issue at site 7.
+# Sensor_8: A local sensor detects an issue at site 8.
+# Sensor_9: A local sensor detects an issue at site 9.
+
+prior_1: 0.223 <= P(Alarm_1) <= 0.453
+prior_2: 0.058 <= P(Alarm_10) <= 0.133
+prior_3: 0.209 <= P(Alarm_11) <= 0.402
+prior_4: 0.203 <= P(Alarm_12) <= 0.319
+prior_5: 0.159 <= P(Alarm_13) <= 0.328
+prior_6: 0.193 <= P(Alarm_14) <= 0.281
+prior_7: 0.131 <= P(Alarm_15) <= 0.262
+prior_8: 0.156 <= P(Alarm_16) <= 0.395
+prior_9: 0.257 <= P(Alarm_2) <= 0.415
+prior_10: 0.146 <= P(Alarm_3) <= 0.254
+prior_11: 0.057 <= P(Alarm_4) <= 0.122
+prior_12: 0.147 <= P(Alarm_5) <= 0.264
+prior_13: 0.072 <= P(Alarm_6) <= 0.293
+prior_14: 0.142 <= P(Alarm_7) <= 0.302
+prior_15: 0.112 <= P(Alarm_8) <= 0.176
+prior_16: 0.125 <= P(Alarm_9) <= 0.21
+prior_17: 0.098 <= P(Call_1) <= 0.338
+prior_18: 0.216 <= P(Call_10) <= 0.308
+prior_19: 0.22 <= P(Call_11) <= 0.423
+prior_20: 0.167 <= P(Call_12) <= 0.39
+prior_21: 0.185 <= P(Call_13) <= 0.387
+prior_22: 0.057 <= P(Call_14) <= 0.294
+prior_23: 0.295 <= P(Call_15) <= 0.384
+prior_24: 0.189 <= P(Call_16) <= 0.378
+prior_25: 0.127 <= P(Call_2) <= 0.282
+prior_26: 0.099 <= P(Call_3) <= 0.326
+prior_27: 0.11 <= P(Call_4) <= 0.32
+prior_28: 0.066 <= P(Call_5) <= 0.285
+prior_29: 0.251 <= P(Call_6) <= 0.394
+prior_30: 0.12 <= P(Call_7) <= 0.346
+prior_31: 0.202 <= P(Call_8) <= 0.349
+prior_32: 0.081 <= P(Call_9) <= 0.199
+prior_33: 0.224 <= P(Concern_1) <= 0.314
+prior_34: 0.271 <= P(Concern_10) <= 0.379
+prior_35: 0.268 <= P(Concern_11) <= 0.384
+prior_36: 0.245 <= P(Concern_12) <= 0.432
+prior_37: 0.14 <= P(Concern_13) <= 0.293
+prior_38: 0.173 <= P(Concern_14) <= 0.339
+prior_39: 0.115 <= P(Concern_15) <= 0.213
+prior_40: 0.104 <= P(Concern_16) <= 0.332
+prior_41: 0.211 <= P(Concern_2) <= 0.285
+prior_42: 0.206 <= P(Concern_3) <= 0.397
+prior_43: 0.278 <= P(Concern_4) <= 0.372
+prior_44: 0.246 <= P(Concern_5) <= 0.316
+prior_45: 0.202 <= P(Concern_6) <= 0.311
+prior_46: 0.032 <= P(Concern_7) <= 0.25
+prior_47: 0.032 <= P(Concern_8) <= 0.186
+prior_48: 0.259 <= P(Concern_9) <= 0.363
+prior_49: 0.028 <= P(Sensor_1) <= 0.246
+prior_50: 0.1 <= P(Sensor_10) <= 0.289
+prior_51: 0.026 <= P(Sensor_11) <= 0.151
+prior_52: 0.036 <= P(Sensor_12) <= 0.217
+prior_53: 0.0 <= P(Sensor_13) <= 0.218
+prior_54: 0.0 <= P(Sensor_14) <= 0.182
+prior_55: 0.033 <= P(Sensor_15) <= 0.139
+prior_56: 0.255 <= P(Sensor_16) <= 0.344
+prior_57: 0.037 <= P(Sensor_2) <= 0.222
+prior_58: 0.15 <= P(Sensor_3) <= 0.218
+prior_59: 0.304 <= P(Sensor_4) <= 0.391
+prior_60: 0.029 <= P(Sensor_5) <= 0.151
+prior_61: 0.149 <= P(Sensor_6) <= 0.343
+prior_62: 0.05 <= P(Sensor_7) <= 0.171
+prior_63: 0.018 <= P(Sensor_8) <= 0.159
+prior_64: 0.19 <= P(Sensor_9) <= 0.383
+component_1: 0.098 <= P(Call_1 and Concern_1) <= 0.314 ; True
+component_2: 0.127 <= P(Call_2 and Concern_2) <= 0.282 ; True
+component_3: 0.099 <= P(Call_3 and Concern_3) <= 0.326 ; True
+component_4: 0.11 <= P(Call_4 and Concern_4) <= 0.32 ; True
+component_5: 0.066 <= P(Call_5 and Concern_5) <= 0.285 ; True
+component_6: 0.202 <= P(Call_6 and Concern_6) <= 0.311 ; True
+component_7: 0.032 <= P(Call_7 and Concern_7) <= 0.25 ; True
+component_8: 0.032 <= P(Call_8 and Concern_8) <= 0.186 ; True
+component_9: 0.081 <= P(Call_9 and Concern_9) <= 0.199 ; True
+component_10: 0.216 <= P(Call_10 and Concern_10) <= 0.308 ; True
+component_11: 0.081 <= P(Call_11 and Concern_11) <= 0.295 ; True
+component_12: 0.167 <= P(Call_12 and Concern_12) <= 0.286 ; True
+component_13: 0.135 <= P(Call_13 and Concern_13) <= 0.253 ; True
+component_14: 0.057 <= P(Call_14 and Concern_14) <= 0.294 ; True
+component_15: 0.115 <= P(Call_15 and Concern_15) <= 0.213 ; True
+component_16: 0.104 <= P(Call_16 and Concern_16) <= 0.332 ; True
+link_1: 0.233 <= P(Alarm_1 | Sensor_1) <= 0.437
+link_2: 0.264 <= P(Call_1 and Concern_1 | Alarm_1) <= 0.427 ; True
+link_3: 0.41 <= P(Sensor_2 | Alarm_1) <= 0.714
+link_4: 0.536 <= P(Alarm_2 | Sensor_2) <= 0.687
+link_5: 0.37 <= P(Call_2 and Concern_2 | Alarm_2) <= 0.521 ; True
+link_6: 0.158 <= P(Sensor_3 | Alarm_2) <= 0.248
+link_7: 0.381 <= P(Alarm_3 | Sensor_3) <= 0.493
+link_8: 0.571 <= P(Call_3 and Concern_3 | Alarm_3) <= 0.669 ; True
+link_9: 0.192 <= P(Sensor_4 | Alarm_3) <= 0.323
+link_10: 0.264 <= P(Alarm_4 | Sensor_4) <= 0.405
+link_11: 0.432 <= P(Call_4 and Concern_4 | Alarm_4) <= 0.572 ; True
+link_12: 0.25 <= P(Sensor_5 | Alarm_4) <= 0.509
+link_13: 0.156 <= P(Alarm_5 | Sensor_5) <= 0.49
+link_14: 0.664 <= P(Call_5 and Concern_5 | Alarm_5) <= 0.853 ; True
+link_15: 0.34 <= P(Sensor_6 | Alarm_5) <= 0.563
+link_16: 0.49 <= P(Alarm_6 | Sensor_6) <= 0.584
+link_17: 0.367 <= P(Call_6 and Concern_6 | Alarm_6) <= 0.518 ; True
+link_18: 0.252 <= P(Sensor_7 | Alarm_6) <= 0.358
+link_19: 0.574 <= P(Alarm_7 | Sensor_7) <= 0.757
+link_20: 0.388 <= P(Call_7 and Concern_7 | Alarm_7) <= 0.614 ; True
+link_21: 0.474 <= P(Sensor_8 | Alarm_7) <= 0.635
+link_22: 0.678 <= P(Alarm_8 | Sensor_8) <= 0.863
+link_23: 0.12 <= P(Call_8 and Concern_8 | Alarm_8) <= 0.302 ; True
+link_24: 0.176 <= P(Sensor_9 | Alarm_8) <= 0.342
+link_25: 0.553 <= P(Alarm_9 | Sensor_9) <= 0.822
+link_26: 0.14 <= P(Call_9 and Concern_9 | Alarm_9) <= 0.278 ; True
+link_27: 0.33 <= P(Sensor_10 | Alarm_9) <= 0.546
+link_28: 0.198 <= P(Alarm_10 | Sensor_10) <= 0.443
+link_29: 0.19 <= P(Call_10 and Concern_10 | Alarm_10) <= 0.296 ; True
+link_30: 0.245 <= P(Sensor_11 | Alarm_10) <= 0.587
+link_31: 0.099 <= P(Alarm_11 | Sensor_11) <= 0.39
+link_32: 0.232 <= P(Call_11 and Concern_11 | Alarm_11) <= 0.392 ; True
+link_33: 0.322 <= P(Sensor_12 | Alarm_11) <= 0.532
+link_34: 0.542 <= P(Alarm_12 | Sensor_12) <= 0.732
+link_35: 0.233 <= P(Call_12 and Concern_12 | Alarm_12) <= 0.309 ; True
+link_36: 0.088 <= P(Sensor_13 | Alarm_12) <= 0.406
+link_37: 0.397 <= P(Alarm_13 | Sensor_13) <= 0.746
+link_38: 0.573 <= P(Call_13 and Concern_13 | Alarm_13) <= 0.631 ; True
+link_39: 0.434 <= P(Sensor_14 | Alarm_13) <= 0.731
+link_40: 0.51 <= P(Alarm_14 | Sensor_14) <= 0.729
+link_41: 0.338 <= P(Call_14 and Concern_14 | Alarm_14) <= 0.477 ; True
+link_42: 0.586 <= P(Sensor_15 | Alarm_14) <= 0.741
+link_43: 0.398 <= P(Alarm_15 | Sensor_15) <= 0.612
+link_44: 0.652 <= P(Call_15 and Concern_15 | Alarm_15) <= 0.855 ; True
+link_45: 0.584 <= P(Sensor_16 | Alarm_15) <= 0.898
+link_46: 0.3 <= P(Alarm_16 | Sensor_16) <= 0.445
+link_47: 0.433 <= P(Call_16 and Concern_16 | Alarm_16) <= 0.534 ; True

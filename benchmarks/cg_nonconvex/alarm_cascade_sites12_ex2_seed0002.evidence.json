@@ -1,0 +1,11 @@
+{
+ "evidence": {
+  "Sensor_1": 1
+ },
+ "query": {
+  "label": "final_alarm_given_initial_sensor",
+  "target": "Alarm_12",
+  "evidence": "Sensor_1",
+  "description": "Inspect whether the initial sensor signal propagates to the final alarm stage."
+ }
+}

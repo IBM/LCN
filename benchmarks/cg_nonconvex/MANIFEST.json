@@ -1,0 +1,1972 @@
+{
+ "set": "cg_nonconvex",
+ "generator": "lcn_chain_graph",
+ "generator_commit": "dba903d",
+ "max_width": 12,
+ "probe_per_solve": 0.0,
+ "instances": [
+  {
+   "family": "maintenance_escalation",
+   "parameters": {
+    "num_stages": 8,
+    "exogenous_every": 2
+   },
+   "seed": 1,
+   "instance": "maintenance_escalation_stages8_ex2_seed0001",
+   "n": 27,
+   "sentences": 53,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 4,
+   "imposed_rows": 3,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 37,
+   "query_evidence": {
+    "Signal_1": 1
+   }
+  },
+  {
+   "family": "maintenance_escalation",
+   "parameters": {
+    "num_stages": 8,
+    "exogenous_every": 2
+   },
+   "seed": 2,
+   "instance": "maintenance_escalation_stages8_ex2_seed0002",
+   "n": 27,
+   "sentences": 53,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 4,
+   "imposed_rows": 3,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 37,
+   "query_evidence": {
+    "Signal_1": 1
+   }
+  },
+  {
+   "family": "maintenance_escalation",
+   "parameters": {
+    "num_stages": 8,
+    "exogenous_every": 2
+   },
+   "seed": 3,
+   "instance": "maintenance_escalation_stages8_ex2_seed0003",
+   "n": 27,
+   "sentences": 53,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 4,
+   "imposed_rows": 3,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 37,
+   "query_evidence": {
+    "Signal_1": 1
+   }
+  },
+  {
+   "family": "clinic_referral_chain",
+   "parameters": {
+    "num_stages": 6,
+    "team_size": 3,
+    "exogenous_every": 2
+   },
+   "seed": 1,
+   "instance": "clinic_referral_chain_stages6_team3_ex2_seed0001",
+   "n": 35,
+   "sentences": 63,
+   "max_component": 3,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 4,
+   "imposed_rows": 5,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 45,
+   "query_evidence": {
+    "Referral_1": 1
+   }
+  },
+  {
+   "family": "clinic_referral_chain",
+   "parameters": {
+    "num_stages": 6,
+    "team_size": 3,
+    "exogenous_every": 2
+   },
+   "seed": 2,
+   "instance": "clinic_referral_chain_stages6_team3_ex2_seed0002",
+   "n": 35,
+   "sentences": 63,
+   "max_component": 3,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 4,
+   "imposed_rows": 5,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 45,
+   "query_evidence": {
+    "Referral_1": 1
+   }
+  },
+  {
+   "family": "clinic_referral_chain",
+   "parameters": {
+    "num_stages": 6,
+    "team_size": 3,
+    "exogenous_every": 2
+   },
+   "seed": 3,
+   "instance": "clinic_referral_chain_stages6_team3_ex2_seed0003",
+   "n": 35,
+   "sentences": 63,
+   "max_component": 3,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 4,
+   "imposed_rows": 5,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 45,
+   "query_evidence": {
+    "Referral_1": 1
+   }
+  },
+  {
+   "family": "specialist_board_chain",
+   "parameters": {
+    "num_stages": 4,
+    "board_size": 3,
+    "exogenous_every": 2
+   },
+   "seed": 1,
+   "instance": "specialist_board_chain_stages4_board3_ex2_seed0001",
+   "n": 23,
+   "sentences": 41,
+   "max_component": 3,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 4,
+   "imposed_rows": 3,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 29,
+   "query_evidence": {
+    "Case_1": 1
+   }
+  },
+  {
+   "family": "specialist_board_chain",
+   "parameters": {
+    "num_stages": 4,
+    "board_size": 3,
+    "exogenous_every": 2
+   },
+   "seed": 2,
+   "instance": "specialist_board_chain_stages4_board3_ex2_seed0002",
+   "n": 23,
+   "sentences": 41,
+   "max_component": 3,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 4,
+   "imposed_rows": 3,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 29,
+   "query_evidence": {
+    "Case_1": 1
+   }
+  },
+  {
+   "family": "specialist_board_chain",
+   "parameters": {
+    "num_stages": 4,
+    "board_size": 3,
+    "exogenous_every": 2
+   },
+   "seed": 3,
+   "instance": "specialist_board_chain_stages4_board3_ex2_seed0003",
+   "n": 23,
+   "sentences": 41,
+   "max_component": 3,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 4,
+   "imposed_rows": 3,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 29,
+   "query_evidence": {
+    "Case_1": 1
+   }
+  },
+  {
+   "family": "maintenance_escalation",
+   "parameters": {
+    "num_stages": 8,
+    "exogenous_every": 3
+   },
+   "seed": 1,
+   "instance": "maintenance_escalation_stages8_ex3_seed0001",
+   "n": 26,
+   "sentences": 51,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 4,
+   "imposed_rows": 2,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 35,
+   "query_evidence": {
+    "Signal_1": 1
+   }
+  },
+  {
+   "family": "maintenance_escalation",
+   "parameters": {
+    "num_stages": 8,
+    "exogenous_every": 3
+   },
+   "seed": 2,
+   "instance": "maintenance_escalation_stages8_ex3_seed0002",
+   "n": 26,
+   "sentences": 51,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 4,
+   "imposed_rows": 2,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 35,
+   "query_evidence": {
+    "Signal_1": 1
+   }
+  },
+  {
+   "family": "maintenance_escalation",
+   "parameters": {
+    "num_stages": 8,
+    "exogenous_every": 3
+   },
+   "seed": 3,
+   "instance": "maintenance_escalation_stages8_ex3_seed0003",
+   "n": 26,
+   "sentences": 51,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 4,
+   "imposed_rows": 2,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 35,
+   "query_evidence": {
+    "Signal_1": 1
+   }
+  },
+  {
+   "family": "clinic_referral_chain",
+   "parameters": {
+    "num_stages": 6,
+    "team_size": 3,
+    "exogenous_every": 3
+   },
+   "seed": 1,
+   "instance": "clinic_referral_chain_stages6_team3_ex3_seed0001",
+   "n": 33,
+   "sentences": 59,
+   "max_component": 3,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 5,
+   "imposed_rows": 3,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 41,
+   "query_evidence": {
+    "Referral_1": 1
+   }
+  },
+  {
+   "family": "clinic_referral_chain",
+   "parameters": {
+    "num_stages": 6,
+    "team_size": 3,
+    "exogenous_every": 3
+   },
+   "seed": 2,
+   "instance": "clinic_referral_chain_stages6_team3_ex3_seed0002",
+   "n": 33,
+   "sentences": 59,
+   "max_component": 3,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 5,
+   "imposed_rows": 3,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 41,
+   "query_evidence": {
+    "Referral_1": 1
+   }
+  },
+  {
+   "family": "clinic_referral_chain",
+   "parameters": {
+    "num_stages": 6,
+    "team_size": 3,
+    "exogenous_every": 3
+   },
+   "seed": 3,
+   "instance": "clinic_referral_chain_stages6_team3_ex3_seed0003",
+   "n": 33,
+   "sentences": 59,
+   "max_component": 3,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 5,
+   "imposed_rows": 3,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 41,
+   "query_evidence": {
+    "Referral_1": 1
+   }
+  },
+  {
+   "family": "specialist_board_chain",
+   "parameters": {
+    "num_stages": 4,
+    "board_size": 3,
+    "exogenous_every": 3
+   },
+   "seed": 1,
+   "instance": "specialist_board_chain_stages4_board3_ex3_seed0001",
+   "n": 22,
+   "sentences": 39,
+   "max_component": 3,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 5,
+   "imposed_rows": 2,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 27,
+   "query_evidence": {
+    "Case_1": 1
+   }
+  },
+  {
+   "family": "specialist_board_chain",
+   "parameters": {
+    "num_stages": 4,
+    "board_size": 3,
+    "exogenous_every": 3
+   },
+   "seed": 2,
+   "instance": "specialist_board_chain_stages4_board3_ex3_seed0002",
+   "n": 22,
+   "sentences": 39,
+   "max_component": 3,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 5,
+   "imposed_rows": 2,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 27,
+   "query_evidence": {
+    "Case_1": 1
+   }
+  },
+  {
+   "family": "specialist_board_chain",
+   "parameters": {
+    "num_stages": 4,
+    "board_size": 3,
+    "exogenous_every": 3
+   },
+   "seed": 3,
+   "instance": "specialist_board_chain_stages4_board3_ex3_seed0003",
+   "n": 22,
+   "sentences": 39,
+   "max_component": 3,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 5,
+   "imposed_rows": 2,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 27,
+   "query_evidence": {
+    "Case_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 6,
+    "exogenous_every": 2
+   },
+   "seed": 1,
+   "instance": "alarm_cascade_sites6_ex2_seed0001",
+   "n": 29,
+   "sentences": 57,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 5,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 39,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 6,
+    "exogenous_every": 2
+   },
+   "seed": 2,
+   "instance": "alarm_cascade_sites6_ex2_seed0002",
+   "n": 29,
+   "sentences": 57,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 5,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 39,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 6,
+    "exogenous_every": 2
+   },
+   "seed": 3,
+   "instance": "alarm_cascade_sites6_ex2_seed0003",
+   "n": 29,
+   "sentences": 57,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 5,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 39,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 6,
+    "shared_cause_stride": 2
+   },
+   "seed": 1,
+   "instance": "alarm_cascade_sites6_sc2_seed0001",
+   "n": 25,
+   "sentences": 54,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 6,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 41,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 6,
+    "shared_cause_stride": 2
+   },
+   "seed": 2,
+   "instance": "alarm_cascade_sites6_sc2_seed0002",
+   "n": 25,
+   "sentences": 54,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 6,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 41,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 6,
+    "shared_cause_stride": 2
+   },
+   "seed": 3,
+   "instance": "alarm_cascade_sites6_sc2_seed0003",
+   "n": 25,
+   "sentences": 54,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 6,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 41,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 6,
+    "shared_cause_stride": 4
+   },
+   "seed": 1,
+   "instance": "alarm_cascade_sites6_sc4_seed0001",
+   "n": 25,
+   "sentences": 51,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 7,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 35,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 6,
+    "shared_cause_stride": 4
+   },
+   "seed": 2,
+   "instance": "alarm_cascade_sites6_sc4_seed0002",
+   "n": 25,
+   "sentences": 51,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 7,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 35,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 6,
+    "shared_cause_stride": 4
+   },
+   "seed": 3,
+   "instance": "alarm_cascade_sites6_sc4_seed0003",
+   "n": 25,
+   "sentences": 51,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 7,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 35,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 6,
+    "cross_link_prob": 0.3
+   },
+   "seed": 1,
+   "instance": "alarm_cascade_sites6_xl30_seed0001",
+   "n": 24,
+   "sentences": 55,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 6,
+   "imposed_rows": 9,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 45,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 6,
+    "cross_link_prob": 0.3
+   },
+   "seed": 2,
+   "instance": "alarm_cascade_sites6_xl30_seed0002",
+   "n": 24,
+   "sentences": 55,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 6,
+   "imposed_rows": 8,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 45,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 6,
+    "cross_link_prob": 0.3
+   },
+   "seed": 3,
+   "instance": "alarm_cascade_sites6_xl30_seed0003",
+   "n": 24,
+   "sentences": 55,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 5,
+   "imposed_rows": 8,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 45,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 6,
+    "cross_link_prob": 0.6
+   },
+   "seed": 1,
+   "instance": "alarm_cascade_sites6_xl60_seed0001",
+   "n": 24,
+   "sentences": 56,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 6,
+   "imposed_rows": 6,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 47,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 6,
+    "cross_link_prob": 0.6
+   },
+   "seed": 2,
+   "instance": "alarm_cascade_sites6_xl60_seed0002",
+   "n": 24,
+   "sentences": 54,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 6,
+   "imposed_rows": 9,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 43,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 6,
+    "cross_link_prob": 0.6
+   },
+   "seed": 3,
+   "instance": "alarm_cascade_sites6_xl60_seed0003",
+   "n": 24,
+   "sentences": 56,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 5,
+   "imposed_rows": 5,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 47,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 12,
+    "exogenous_every": 2
+   },
+   "seed": 1,
+   "instance": "alarm_cascade_sites12_ex2_seed0001",
+   "n": 59,
+   "sentences": 117,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 11,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 81,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 12,
+    "exogenous_every": 2
+   },
+   "seed": 2,
+   "instance": "alarm_cascade_sites12_ex2_seed0002",
+   "n": 59,
+   "sentences": 117,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 11,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 81,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 12,
+    "exogenous_every": 2
+   },
+   "seed": 3,
+   "instance": "alarm_cascade_sites12_ex2_seed0003",
+   "n": 59,
+   "sentences": 117,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 11,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 81,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 12,
+    "shared_cause_stride": 2
+   },
+   "seed": 1,
+   "instance": "alarm_cascade_sites12_sc2_seed0001",
+   "n": 49,
+   "sentences": 108,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 12,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 83,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 12,
+    "shared_cause_stride": 2
+   },
+   "seed": 2,
+   "instance": "alarm_cascade_sites12_sc2_seed0002",
+   "n": 49,
+   "sentences": 108,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 12,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 83,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 12,
+    "shared_cause_stride": 2
+   },
+   "seed": 3,
+   "instance": "alarm_cascade_sites12_sc2_seed0003",
+   "n": 49,
+   "sentences": 108,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 12,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 83,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 12,
+    "shared_cause_stride": 4
+   },
+   "seed": 1,
+   "instance": "alarm_cascade_sites12_sc4_seed0001",
+   "n": 49,
+   "sentences": 102,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 16,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 71,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 12,
+    "shared_cause_stride": 4
+   },
+   "seed": 2,
+   "instance": "alarm_cascade_sites12_sc4_seed0002",
+   "n": 49,
+   "sentences": 102,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 16,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 71,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 12,
+    "shared_cause_stride": 4
+   },
+   "seed": 3,
+   "instance": "alarm_cascade_sites12_sc4_seed0003",
+   "n": 49,
+   "sentences": 102,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 16,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 71,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 12,
+    "cross_link_prob": 0.3
+   },
+   "seed": 1,
+   "instance": "alarm_cascade_sites12_xl30_seed0001",
+   "n": 48,
+   "sentences": 115,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 8,
+   "imposed_rows": 21,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 99,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 12,
+    "cross_link_prob": 0.3
+   },
+   "seed": 2,
+   "instance": "alarm_cascade_sites12_xl30_seed0002",
+   "n": 48,
+   "sentences": 114,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 7,
+   "imposed_rows": 21,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 97,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 12,
+    "cross_link_prob": 0.3
+   },
+   "seed": 3,
+   "instance": "alarm_cascade_sites12_xl30_seed0003",
+   "n": 48,
+   "sentences": 115,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 8,
+   "imposed_rows": 20,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 99,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 12,
+    "cross_link_prob": 0.6
+   },
+   "seed": 1,
+   "instance": "alarm_cascade_sites12_xl60_seed0001",
+   "n": 48,
+   "sentences": 116,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 10,
+   "imposed_rows": 20,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 101,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 12,
+    "cross_link_prob": 0.6
+   },
+   "seed": 2,
+   "instance": "alarm_cascade_sites12_xl60_seed0002",
+   "n": 48,
+   "sentences": 114,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 9,
+   "imposed_rows": 21,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 97,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "alarm_cascade",
+   "parameters": {
+    "num_sites": 12,
+    "cross_link_prob": 0.6
+   },
+   "seed": 3,
+   "instance": "alarm_cascade_sites12_xl60_seed0003",
+   "n": 48,
+   "sentences": 116,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 10,
+   "imposed_rows": 20,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 101,
+   "query_evidence": {
+    "Sensor_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 6,
+    "exogenous_every": 2
+   },
+   "seed": 1,
+   "instance": "wildfire_evacuation_chain_zones6_ex2_seed0001",
+   "n": 29,
+   "sentences": 57,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 5,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 39,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 6,
+    "exogenous_every": 2
+   },
+   "seed": 2,
+   "instance": "wildfire_evacuation_chain_zones6_ex2_seed0002",
+   "n": 29,
+   "sentences": 57,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 5,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 39,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 6,
+    "exogenous_every": 2
+   },
+   "seed": 3,
+   "instance": "wildfire_evacuation_chain_zones6_ex2_seed0003",
+   "n": 29,
+   "sentences": 57,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 5,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 39,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 6,
+    "shared_cause_stride": 2
+   },
+   "seed": 1,
+   "instance": "wildfire_evacuation_chain_zones6_sc2_seed0001",
+   "n": 25,
+   "sentences": 54,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 6,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 41,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 6,
+    "shared_cause_stride": 2
+   },
+   "seed": 2,
+   "instance": "wildfire_evacuation_chain_zones6_sc2_seed0002",
+   "n": 25,
+   "sentences": 54,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 6,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 41,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 6,
+    "shared_cause_stride": 2
+   },
+   "seed": 3,
+   "instance": "wildfire_evacuation_chain_zones6_sc2_seed0003",
+   "n": 25,
+   "sentences": 54,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 6,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 41,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 6,
+    "shared_cause_stride": 4
+   },
+   "seed": 1,
+   "instance": "wildfire_evacuation_chain_zones6_sc4_seed0001",
+   "n": 25,
+   "sentences": 51,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 7,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 35,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 6,
+    "shared_cause_stride": 4
+   },
+   "seed": 2,
+   "instance": "wildfire_evacuation_chain_zones6_sc4_seed0002",
+   "n": 25,
+   "sentences": 51,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 7,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 35,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 6,
+    "shared_cause_stride": 4
+   },
+   "seed": 3,
+   "instance": "wildfire_evacuation_chain_zones6_sc4_seed0003",
+   "n": 25,
+   "sentences": 51,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 7,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 35,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 6,
+    "cross_link_prob": 0.3
+   },
+   "seed": 1,
+   "instance": "wildfire_evacuation_chain_zones6_xl30_seed0001",
+   "n": 24,
+   "sentences": 55,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 6,
+   "imposed_rows": 9,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 45,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 6,
+    "cross_link_prob": 0.3
+   },
+   "seed": 2,
+   "instance": "wildfire_evacuation_chain_zones6_xl30_seed0002",
+   "n": 24,
+   "sentences": 55,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 6,
+   "imposed_rows": 8,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 45,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 6,
+    "cross_link_prob": 0.3
+   },
+   "seed": 3,
+   "instance": "wildfire_evacuation_chain_zones6_xl30_seed0003",
+   "n": 24,
+   "sentences": 55,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 5,
+   "imposed_rows": 8,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 45,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 6,
+    "cross_link_prob": 0.6
+   },
+   "seed": 1,
+   "instance": "wildfire_evacuation_chain_zones6_xl60_seed0001",
+   "n": 24,
+   "sentences": 56,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 6,
+   "imposed_rows": 6,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 47,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 6,
+    "cross_link_prob": 0.6
+   },
+   "seed": 2,
+   "instance": "wildfire_evacuation_chain_zones6_xl60_seed0002",
+   "n": 24,
+   "sentences": 54,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 6,
+   "imposed_rows": 9,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 43,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 6,
+    "cross_link_prob": 0.6
+   },
+   "seed": 3,
+   "instance": "wildfire_evacuation_chain_zones6_xl60_seed0003",
+   "n": 24,
+   "sentences": 56,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 5,
+   "imposed_rows": 5,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 47,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 12,
+    "exogenous_every": 2
+   },
+   "seed": 1,
+   "instance": "wildfire_evacuation_chain_zones12_ex2_seed0001",
+   "n": 59,
+   "sentences": 117,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 11,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 81,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 12,
+    "exogenous_every": 2
+   },
+   "seed": 2,
+   "instance": "wildfire_evacuation_chain_zones12_ex2_seed0002",
+   "n": 59,
+   "sentences": 117,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 11,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 81,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 12,
+    "exogenous_every": 2
+   },
+   "seed": 3,
+   "instance": "wildfire_evacuation_chain_zones12_ex2_seed0003",
+   "n": 59,
+   "sentences": 117,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 11,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 81,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 12,
+    "shared_cause_stride": 2
+   },
+   "seed": 1,
+   "instance": "wildfire_evacuation_chain_zones12_sc2_seed0001",
+   "n": 49,
+   "sentences": 108,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 12,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 83,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 12,
+    "shared_cause_stride": 2
+   },
+   "seed": 2,
+   "instance": "wildfire_evacuation_chain_zones12_sc2_seed0002",
+   "n": 49,
+   "sentences": 108,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 12,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 83,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 12,
+    "shared_cause_stride": 2
+   },
+   "seed": 3,
+   "instance": "wildfire_evacuation_chain_zones12_sc2_seed0003",
+   "n": 49,
+   "sentences": 108,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 12,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 83,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 12,
+    "shared_cause_stride": 4
+   },
+   "seed": 1,
+   "instance": "wildfire_evacuation_chain_zones12_sc4_seed0001",
+   "n": 49,
+   "sentences": 102,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 16,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 71,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 12,
+    "shared_cause_stride": 4
+   },
+   "seed": 2,
+   "instance": "wildfire_evacuation_chain_zones12_sc4_seed0002",
+   "n": 49,
+   "sentences": 102,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 16,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 71,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 12,
+    "shared_cause_stride": 4
+   },
+   "seed": 3,
+   "instance": "wildfire_evacuation_chain_zones12_sc4_seed0003",
+   "n": 49,
+   "sentences": 102,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 3,
+   "imposed_rows": 16,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 71,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 12,
+    "cross_link_prob": 0.3
+   },
+   "seed": 1,
+   "instance": "wildfire_evacuation_chain_zones12_xl30_seed0001",
+   "n": 48,
+   "sentences": 115,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 8,
+   "imposed_rows": 21,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 99,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 12,
+    "cross_link_prob": 0.3
+   },
+   "seed": 2,
+   "instance": "wildfire_evacuation_chain_zones12_xl30_seed0002",
+   "n": 48,
+   "sentences": 114,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 7,
+   "imposed_rows": 21,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 97,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 12,
+    "cross_link_prob": 0.3
+   },
+   "seed": 3,
+   "instance": "wildfire_evacuation_chain_zones12_xl30_seed0003",
+   "n": 48,
+   "sentences": 115,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 8,
+   "imposed_rows": 20,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 99,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 12,
+    "cross_link_prob": 0.6
+   },
+   "seed": 1,
+   "instance": "wildfire_evacuation_chain_zones12_xl60_seed0001",
+   "n": 48,
+   "sentences": 116,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 10,
+   "imposed_rows": 20,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 101,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 12,
+    "cross_link_prob": 0.6
+   },
+   "seed": 2,
+   "instance": "wildfire_evacuation_chain_zones12_xl60_seed0002",
+   "n": 48,
+   "sentences": 114,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 9,
+   "imposed_rows": 21,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 97,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  },
+  {
+   "family": "wildfire_evacuation_chain",
+   "parameters": {
+    "num_zones": 12,
+    "cross_link_prob": 0.6
+   },
+   "seed": 3,
+   "instance": "wildfire_evacuation_chain_zones12_xl60_seed0003",
+   "n": 48,
+   "sentences": 116,
+   "max_component": 2,
+   "cjt_mode": "ordered",
+   "h3": true,
+   "rip": true,
+   "width": 10,
+   "imposed_rows": 20,
+   "relaxed": 0,
+   "over_budget": false,
+   "fallback": false,
+   "factorizing": null,
+   "non_realizable": 101,
+   "query_evidence": {
+    "Smoke_1": 1
+   }
+  }
+ ],
+ "rejected": []
+}

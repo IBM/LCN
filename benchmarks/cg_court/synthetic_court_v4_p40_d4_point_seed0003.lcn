@@ -1,0 +1,46 @@
+# Title: Synthetic Court
+# Summary: A synthetic stand-in for the Supreme Court judicial-power benchmark: one issue atom feeding a k-voter undirected interaction component, with every voter conditioned on each configuration of the issue and its neighbours. Parameters come from a seeded issue-dependent Ising model, so every instance is consistent by construction.
+# Benchmark Family: synthetic_court
+# issue: The case falls in the synthetic issue area.
+# vote_1: Voter 1 casts a liberal vote.
+# vote_2: Voter 2 casts a liberal vote.
+# vote_3: Voter 3 casts a liberal vote.
+# vote_4: Voter 4 casts a liberal vote.
+
+sc_issue_prior: 0.149 <= P(issue) <= 0.149
+sc_point_v1_f_000: 0.098 <= P(vote_1 | not issue and not vote_3 and not vote_4) <= 0.099
+sc_point_v1_f_001: 0.153 <= P(vote_1 | not issue and not vote_3 and vote_4) <= 0.154
+sc_point_v1_f_002: 0.682 <= P(vote_1 | not issue and vote_3 and not vote_4) <= 0.683
+sc_point_v1_f_003: 0.78 <= P(vote_1 | not issue and vote_3 and vote_4) <= 0.781
+sc_point_v1_t_000: 0.314 <= P(vote_1 | issue and not vote_3 and not vote_4) <= 0.315
+sc_point_v1_t_001: 0.431 <= P(vote_1 | issue and not vote_3 and vote_4) <= 0.432
+sc_point_v1_t_002: 0.9 <= P(vote_1 | issue and vote_3 and not vote_4) <= 0.901
+sc_point_v1_t_003: 0.937 <= P(vote_1 | issue and vote_3 and vote_4) <= 0.938
+sc_point_v2_f_000: 0.288 <= P(vote_2 | not issue and not vote_4) <= 0.289
+sc_point_v2_f_001: 0.862 <= P(vote_2 | not issue and vote_4) <= 0.863
+sc_point_v2_t_000: 0.503 <= P(vote_2 | issue and not vote_4) <= 0.504
+sc_point_v2_t_001: 0.94 <= P(vote_2 | issue and vote_4) <= 0.941
+sc_point_v3_f_000: 0.055 <= P(vote_3 | not issue and not vote_1 and not vote_4) <= 0.056
+sc_point_v3_f_001: 0.105 <= P(vote_3 | not issue and not vote_1 and vote_4) <= 0.106
+sc_point_v3_f_002: 0.533 <= P(vote_3 | not issue and vote_1 and not vote_4) <= 0.534
+sc_point_v3_f_003: 0.699 <= P(vote_3 | not issue and vote_1 and vote_4) <= 0.7
+sc_point_v3_t_000: 0.137 <= P(vote_3 | issue and not vote_1 and not vote_4) <= 0.138
+sc_point_v3_t_001: 0.245 <= P(vote_3 | issue and not vote_1 and vote_4) <= 0.246
+sc_point_v3_t_002: 0.758 <= P(vote_3 | issue and vote_1 and not vote_4) <= 0.759
+sc_point_v3_t_003: 0.864 <= P(vote_3 | issue and vote_1 and vote_4) <= 0.865
+sc_point_v4_f_000: 0.085 <= P(vote_4 | not issue and not vote_1 and not vote_2 and not vote_3) <= 0.086
+sc_point_v4_f_001: 0.16 <= P(vote_4 | not issue and not vote_1 and not vote_2 and vote_3) <= 0.161
+sc_point_v4_f_002: 0.591 <= P(vote_4 | not issue and not vote_1 and vote_2 and not vote_3) <= 0.592
+sc_point_v4_f_003: 0.747 <= P(vote_4 | not issue and not vote_1 and vote_2 and vote_3) <= 0.748
+sc_point_v4_f_004: 0.134 <= P(vote_4 | not issue and vote_1 and not vote_2 and not vote_3) <= 0.135
+sc_point_v4_f_005: 0.24 <= P(vote_4 | not issue and vote_1 and not vote_2 and vote_3) <= 0.241
+sc_point_v4_f_006: 0.705 <= P(vote_4 | not issue and vote_1 and vote_2 and not vote_3) <= 0.706
+sc_point_v4_f_007: 0.83 <= P(vote_4 | not issue and vote_1 and vote_2 and vote_3) <= 0.831
+sc_point_v4_t_000: 0.145 <= P(vote_4 | issue and not vote_1 and not vote_2 and not vote_3) <= 0.146
+sc_point_v4_t_001: 0.257 <= P(vote_4 | issue and not vote_1 and not vote_2 and vote_3) <= 0.258
+sc_point_v4_t_002: 0.723 <= P(vote_4 | issue and not vote_1 and vote_2 and not vote_3) <= 0.724
+sc_point_v4_t_003: 0.842 <= P(vote_4 | issue and not vote_1 and vote_2 and vote_3) <= 0.843
+sc_point_v4_t_004: 0.219 <= P(vote_4 | issue and vote_1 and not vote_2 and not vote_3) <= 0.22
+sc_point_v4_t_005: 0.364 <= P(vote_4 | issue and vote_1 and not vote_2 and vote_3) <= 0.365
+sc_point_v4_t_006: 0.812 <= P(vote_4 | issue and vote_1 and vote_2 and not vote_3) <= 0.813
+sc_point_v4_t_007: 0.898 <= P(vote_4 | issue and vote_1 and vote_2 and vote_3) <= 0.899

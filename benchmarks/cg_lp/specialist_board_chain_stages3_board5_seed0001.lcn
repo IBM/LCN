@@ -1,0 +1,57 @@
+# Title: Specialist Board Chain
+# Summary: A paper-oriented specialist-review benchmark where a growing medical board evaluates each case before passing a treatment decision downstream.
+# Benchmark Family: specialist_board_chain
+# Board_1_1: Specialist reviewer 1 evaluates the case at board stage 1.
+# Board_1_2: Specialist reviewer 2 evaluates the case at board stage 1.
+# Board_1_3: Specialist reviewer 3 evaluates the case at board stage 1.
+# Board_1_4: Specialist reviewer 4 evaluates the case at board stage 1.
+# Board_1_5: Specialist reviewer 5 evaluates the case at board stage 1.
+# Board_2_1: Specialist reviewer 1 evaluates the case at board stage 2.
+# Board_2_2: Specialist reviewer 2 evaluates the case at board stage 2.
+# Board_2_3: Specialist reviewer 3 evaluates the case at board stage 2.
+# Board_2_4: Specialist reviewer 4 evaluates the case at board stage 2.
+# Board_2_5: Specialist reviewer 5 evaluates the case at board stage 2.
+# Board_3_1: Specialist reviewer 1 evaluates the case at board stage 3.
+# Board_3_2: Specialist reviewer 2 evaluates the case at board stage 3.
+# Board_3_3: Specialist reviewer 3 evaluates the case at board stage 3.
+# Board_3_4: Specialist reviewer 4 evaluates the case at board stage 3.
+# Board_3_5: Specialist reviewer 5 evaluates the case at board stage 3.
+# Case_1: A patient case enters specialist board stage 1.
+# Case_2: A patient case enters specialist board stage 2.
+# Case_3: A patient case enters specialist board stage 3.
+# Decision_1: Specialist board stage 1 reaches a treatment decision.
+# Decision_2: Specialist board stage 2 reaches a treatment decision.
+# Decision_3: Specialist board stage 3 reaches a treatment decision.
+
+prior_1: 0.01 <= P(Board_1_1) <= 0.223
+prior_2: 0.233 <= P(Board_1_2) <= 0.339
+prior_3: 0.143 <= P(Board_1_3) <= 0.284
+prior_4: 0.155 <= P(Board_1_4) <= 0.357
+prior_5: 0.073 <= P(Board_1_5) <= 0.138
+prior_6: 0.237 <= P(Board_2_1) <= 0.375
+prior_7: 0.256 <= P(Board_2_2) <= 0.316
+prior_8: 0.105 <= P(Board_2_3) <= 0.295
+prior_9: 0.027 <= P(Board_2_4) <= 0.257
+prior_10: 0.291 <= P(Board_2_5) <= 0.356
+prior_11: 0.008 <= P(Board_3_1) <= 0.166
+prior_12: 0.269 <= P(Board_3_2) <= 0.398
+prior_13: 0.07 <= P(Board_3_3) <= 0.206
+prior_14: 0.038 <= P(Board_3_4) <= 0.138
+prior_15: 0.124 <= P(Board_3_5) <= 0.273
+prior_16: 0.092 <= P(Case_1) <= 0.194
+prior_17: 0.068 <= P(Case_2) <= 0.21
+prior_18: 0.126 <= P(Case_3) <= 0.19
+prior_19: 0.226 <= P(Decision_1) <= 0.386
+prior_20: 0.207 <= P(Decision_2) <= 0.3
+prior_21: 0.241 <= P(Decision_3) <= 0.455
+component_1: 0.01 <= P(Board_1_1 and Board_1_2 and Board_1_3 and Board_1_4 and Board_1_5) <= 0.138 ; True
+component_2: 0.027 <= P(Board_2_1 and Board_2_2 and Board_2_3 and Board_2_4 and Board_2_5) <= 0.257 ; True
+component_3: 0.008 <= P(Board_3_1 and Board_3_2 and Board_3_3 and Board_3_4 and Board_3_5) <= 0.138 ; True
+link_1: 0.637 <= P(Board_1_1 and Board_1_2 and Board_1_3 and Board_1_4 and Board_1_5 | Case_1) <= 0.726 ; True
+link_2: 0.335 <= P(Decision_1 | Board_1_1 and Board_1_2 and Board_1_3 and Board_1_4 and Board_1_5) <= 0.417
+link_3: 0.553 <= P(Case_2 | Decision_1) <= 0.87
+link_4: 0.452 <= P(Board_2_1 and Board_2_2 and Board_2_3 and Board_2_4 and Board_2_5 | Case_2) <= 0.534 ; True
+link_5: 0.195 <= P(Decision_2 | Board_2_1 and Board_2_2 and Board_2_3 and Board_2_4 and Board_2_5) <= 0.245
+link_6: 0.564 <= P(Case_3 | Decision_2) <= 0.76
+link_7: 0.261 <= P(Board_3_1 and Board_3_2 and Board_3_3 and Board_3_4 and Board_3_5 | Case_3) <= 0.339 ; True
+link_8: 0.563 <= P(Decision_3 | Board_3_1 and Board_3_2 and Board_3_3 and Board_3_4 and Board_3_5) <= 0.653

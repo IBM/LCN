@@ -1,0 +1,11 @@
+{
+ "evidence": {
+  "issue": 1
+ },
+ "query": {
+  "label": "first_vote_given_issue",
+  "target": "vote_1",
+  "evidence": "issue",
+  "description": "Probability that voter 1 votes liberal when the case is in the issue area."
+ }
+}

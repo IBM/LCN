@@ -1,0 +1,12 @@
+{
+ "evidence": {
+  "Burglary": 1,
+  "Earthquake": 1
+ },
+ "query": {
+  "label": "alarm_given_causes",
+  "target": "Alarm",
+  "evidence": "Burglary and Earthquake",
+  "description": "Inspect how the alarm responds to its upstream causes."
+ }
+}

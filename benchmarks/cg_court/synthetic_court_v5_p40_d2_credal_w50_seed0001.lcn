@@ -1,0 +1,51 @@
+# Title: Synthetic Court
+# Summary: A synthetic stand-in for the Supreme Court judicial-power benchmark: one issue atom feeding a k-voter undirected interaction component, with every voter conditioned on each configuration of the issue and its neighbours. Parameters come from a seeded issue-dependent Ising model, so every instance is consistent by construction.
+# Benchmark Family: synthetic_court
+# issue: The case falls in the synthetic issue area.
+# vote_1: Voter 1 casts a liberal vote.
+# vote_2: Voter 2 casts a liberal vote.
+# vote_3: Voter 3 casts a liberal vote.
+# vote_4: Voter 4 casts a liberal vote.
+# vote_5: Voter 5 casts a liberal vote.
+
+sc_issue_prior: 0.149 <= P(issue) <= 0.149
+sc_credal_v1_f_000: 0.088 <= P(vote_1 | not issue and not vote_2 and not vote_3) <= 0.189
+sc_credal_v1_f_001: 0.306 <= P(vote_1 | not issue and not vote_2 and vote_3) <= 0.407
+sc_credal_v1_f_002: 0.595 <= P(vote_1 | not issue and vote_2 and not vote_3) <= 0.696
+sc_credal_v1_f_003: 0.812 <= P(vote_1 | not issue and vote_2 and vote_3) <= 0.913
+sc_credal_v1_t_000: 0.051 <= P(vote_1 | issue and not vote_2 and not vote_3) <= 0.152
+sc_credal_v1_t_001: 0.229 <= P(vote_1 | issue and not vote_2 and vote_3) <= 0.33
+sc_credal_v1_t_002: 0.51 <= P(vote_1 | issue and vote_2 and not vote_3) <= 0.611
+sc_credal_v1_t_003: 0.764 <= P(vote_1 | issue and vote_2 and vote_3) <= 0.865
+sc_credal_v2_f_000: 0.069 <= P(vote_2 | not issue and not vote_1 and not vote_5) <= 0.17
+sc_credal_v2_f_001: 0.66 <= P(vote_2 | not issue and not vote_1 and vote_5) <= 0.761
+sc_credal_v2_f_002: 0.555 <= P(vote_2 | not issue and vote_1 and not vote_5) <= 0.656
+sc_credal_v2_f_003: 0.915 <= P(vote_2 | not issue and vote_1 and vote_5) <= 1.0
+sc_credal_v2_t_000: 0.093 <= P(vote_2 | issue and not vote_1 and not vote_5) <= 0.194
+sc_credal_v2_t_001: 0.701 <= P(vote_2 | issue and not vote_1 and vote_5) <= 0.802
+sc_credal_v2_t_002: 0.603 <= P(vote_2 | issue and vote_1 and not vote_5) <= 0.704
+sc_credal_v2_t_003: 0.921 <= P(vote_2 | issue and vote_1 and vote_5) <= 1.0
+sc_credal_v3_f_000: 0.055 <= P(vote_3 | not issue and not vote_1 and not vote_4) <= 0.156
+sc_credal_v3_f_001: 0.299 <= P(vote_3 | not issue and not vote_1 and vote_4) <= 0.4
+sc_credal_v3_f_002: 0.238 <= P(vote_3 | not issue and vote_1 and not vote_4) <= 0.339
+sc_credal_v3_f_003: 0.598 <= P(vote_3 | not issue and vote_1 and vote_4) <= 0.699
+sc_credal_v3_t_000: 0.0 <= P(vote_3 | issue and not vote_1 and not vote_4) <= 0.086
+sc_credal_v3_t_001: 0.092 <= P(vote_3 | issue and not vote_1 and vote_4) <= 0.193
+sc_credal_v3_t_002: 0.061 <= P(vote_3 | issue and vote_1 and not vote_4) <= 0.162
+sc_credal_v3_t_003: 0.313 <= P(vote_3 | issue and vote_1 and vote_4) <= 0.414
+sc_credal_v4_f_000: 0.056 <= P(vote_4 | not issue and not vote_3 and not vote_5) <= 0.157
+sc_credal_v4_f_001: 0.547 <= P(vote_4 | not issue and not vote_3 and vote_5) <= 0.648
+sc_credal_v4_f_002: 0.302 <= P(vote_4 | not issue and vote_3 and not vote_5) <= 0.403
+sc_credal_v4_f_003: 0.82 <= P(vote_4 | not issue and vote_3 and vote_5) <= 0.921
+sc_credal_v4_t_000: 0.297 <= P(vote_4 | issue and not vote_3 and not vote_5) <= 0.398
+sc_credal_v4_t_001: 0.818 <= P(vote_4 | issue and not vote_3 and vote_5) <= 0.919
+sc_credal_v4_t_002: 0.657 <= P(vote_4 | issue and vote_3 and not vote_5) <= 0.758
+sc_credal_v4_t_003: 0.917 <= P(vote_4 | issue and vote_3 and vote_5) <= 1.0
+sc_credal_v5_f_000: 0.0 <= P(vote_5 | not issue and not vote_2 and not vote_4) <= 0.095
+sc_credal_v5_f_001: 0.316 <= P(vote_5 | not issue and not vote_2 and vote_4) <= 0.417
+sc_credal_v5_f_002: 0.407 <= P(vote_5 | not issue and vote_2 and not vote_4) <= 0.508
+sc_credal_v5_f_003: 0.862 <= P(vote_5 | not issue and vote_2 and vote_4) <= 0.963
+sc_credal_v5_t_000: 0.098 <= P(vote_5 | issue and not vote_2 and not vote_4) <= 0.199
+sc_credal_v5_t_001: 0.633 <= P(vote_5 | issue and not vote_2 and vote_4) <= 0.734
+sc_credal_v5_t_002: 0.708 <= P(vote_5 | issue and vote_2 and not vote_4) <= 0.809
+sc_credal_v5_t_003: 0.924 <= P(vote_5 | issue and vote_2 and vote_4) <= 1.0

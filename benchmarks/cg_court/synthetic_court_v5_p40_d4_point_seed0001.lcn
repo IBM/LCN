@@ -1,0 +1,95 @@
+# Title: Synthetic Court
+# Summary: A synthetic stand-in for the Supreme Court judicial-power benchmark: one issue atom feeding a k-voter undirected interaction component, with every voter conditioned on each configuration of the issue and its neighbours. Parameters come from a seeded issue-dependent Ising model, so every instance is consistent by construction.
+# Benchmark Family: synthetic_court
+# issue: The case falls in the synthetic issue area.
+# vote_1: Voter 1 casts a liberal vote.
+# vote_2: Voter 2 casts a liberal vote.
+# vote_3: Voter 3 casts a liberal vote.
+# vote_4: Voter 4 casts a liberal vote.
+# vote_5: Voter 5 casts a liberal vote.
+
+sc_issue_prior: 0.149 <= P(issue) <= 0.149
+sc_point_v1_f_000: 0.328 <= P(vote_1 | not issue and not vote_4) <= 0.329
+sc_point_v1_f_001: 0.559 <= P(vote_1 | not issue and vote_4) <= 0.56
+sc_point_v1_t_000: 0.53 <= P(vote_1 | issue and not vote_4) <= 0.531
+sc_point_v1_t_001: 0.745 <= P(vote_1 | issue and vote_4) <= 0.746
+sc_point_v2_f_000: 0.191 <= P(vote_2 | not issue and not vote_3 and not vote_4 and not vote_5) <= 0.192
+sc_point_v2_f_001: 0.453 <= P(vote_2 | not issue and not vote_3 and not vote_4 and vote_5) <= 0.454
+sc_point_v2_f_002: 0.405 <= P(vote_2 | not issue and not vote_3 and vote_4 and not vote_5) <= 0.406
+sc_point_v2_f_003: 0.704 <= P(vote_2 | not issue and not vote_3 and vote_4 and vote_5) <= 0.705
+sc_point_v2_f_004: 0.355 <= P(vote_2 | not issue and vote_3 and not vote_4 and not vote_5) <= 0.356
+sc_point_v2_f_005: 0.658 <= P(vote_2 | not issue and vote_3 and not vote_4 and vote_5) <= 0.659
+sc_point_v2_f_006: 0.613 <= P(vote_2 | not issue and vote_3 and vote_4 and not vote_5) <= 0.614
+sc_point_v2_f_007: 0.847 <= P(vote_2 | not issue and vote_3 and vote_4 and vote_5) <= 0.848
+sc_point_v2_t_000: 0.121 <= P(vote_2 | issue and not vote_3 and not vote_4 and not vote_5) <= 0.122
+sc_point_v2_t_001: 0.326 <= P(vote_2 | issue and not vote_3 and not vote_4 and vote_5) <= 0.327
+sc_point_v2_t_002: 0.285 <= P(vote_2 | issue and not vote_3 and vote_4 and not vote_5) <= 0.286
+sc_point_v2_t_003: 0.582 <= P(vote_2 | issue and not vote_3 and vote_4 and vote_5) <= 0.583
+sc_point_v2_t_004: 0.243 <= P(vote_2 | issue and vote_3 and not vote_4 and not vote_5) <= 0.244
+sc_point_v2_t_005: 0.529 <= P(vote_2 | issue and vote_3 and not vote_4 and vote_5) <= 0.53
+sc_point_v2_t_006: 0.481 <= P(vote_2 | issue and vote_3 and vote_4 and not vote_5) <= 0.482
+sc_point_v2_t_007: 0.764 <= P(vote_2 | issue and vote_3 and vote_4 and vote_5) <= 0.765
+sc_point_v3_f_000: 0.044 <= P(vote_3 | not issue and not vote_2 and not vote_4 and not vote_5) <= 0.045
+sc_point_v3_f_001: 0.424 <= P(vote_3 | not issue and not vote_2 and not vote_4 and vote_5) <= 0.425
+sc_point_v3_f_002: 0.108 <= P(vote_3 | not issue and not vote_2 and vote_4 and not vote_5) <= 0.109
+sc_point_v3_f_003: 0.659 <= P(vote_3 | not issue and not vote_2 and vote_4 and vote_5) <= 0.66
+sc_point_v3_f_004: 0.097 <= P(vote_3 | not issue and vote_2 and not vote_4 and not vote_5) <= 0.098
+sc_point_v3_f_005: 0.631 <= P(vote_3 | not issue and vote_2 and not vote_4 and vote_5) <= 0.632
+sc_point_v3_f_006: 0.221 <= P(vote_3 | not issue and vote_2 and vote_4 and not vote_5) <= 0.222
+sc_point_v3_f_007: 0.818 <= P(vote_3 | not issue and vote_2 and vote_4 and vote_5) <= 0.819
+sc_point_v3_t_000: 0.155 <= P(vote_3 | issue and not vote_2 and not vote_4 and not vote_5) <= 0.156
+sc_point_v3_t_001: 0.744 <= P(vote_3 | issue and not vote_2 and not vote_4 and vote_5) <= 0.745
+sc_point_v3_t_002: 0.325 <= P(vote_3 | issue and not vote_2 and vote_4 and not vote_5) <= 0.326
+sc_point_v3_t_003: 0.884 <= P(vote_3 | issue and not vote_2 and vote_4 and vote_5) <= 0.885
+sc_point_v3_t_004: 0.299 <= P(vote_3 | issue and vote_2 and not vote_4 and not vote_5) <= 0.3
+sc_point_v3_t_005: 0.871 <= P(vote_3 | issue and vote_2 and not vote_4 and vote_5) <= 0.872
+sc_point_v3_t_006: 0.529 <= P(vote_3 | issue and vote_2 and vote_4 and not vote_5) <= 0.53
+sc_point_v3_t_007: 0.946 <= P(vote_3 | issue and vote_2 and vote_4 and vote_5) <= 0.947
+sc_point_v4_f_000: 0.134 <= P(vote_4 | not issue and not vote_1 and not vote_2 and not vote_3 and not vote_5) <= 0.135
+sc_point_v4_f_001: 0.707 <= P(vote_4 | not issue and not vote_1 and not vote_2 and not vote_3 and vote_5) <= 0.708
+sc_point_v4_f_002: 0.289 <= P(vote_4 | not issue and not vote_1 and not vote_2 and vote_3 and not vote_5) <= 0.29
+sc_point_v4_f_003: 0.864 <= P(vote_4 | not issue and not vote_1 and not vote_2 and vote_3 and vote_5) <= 0.865
+sc_point_v4_f_004: 0.308 <= P(vote_4 | not issue and not vote_1 and vote_2 and not vote_3 and not vote_5) <= 0.309
+sc_point_v4_f_005: 0.874 <= P(vote_4 | not issue and not vote_1 and vote_2 and not vote_3 and vote_5) <= 0.875
+sc_point_v4_f_006: 0.539 <= P(vote_4 | not issue and not vote_1 and vote_2 and vote_3 and not vote_5) <= 0.54
+sc_point_v4_f_007: 0.948 <= P(vote_4 | not issue and not vote_1 and vote_2 and vote_3 and vote_5) <= 0.949
+sc_point_v4_f_008: 0.286 <= P(vote_4 | not issue and vote_1 and not vote_2 and not vote_3 and not vote_5) <= 0.287
+sc_point_v4_f_009: 0.862 <= P(vote_4 | not issue and vote_1 and not vote_2 and not vote_3 and vote_5) <= 0.863
+sc_point_v4_f_010: 0.512 <= P(vote_4 | not issue and vote_1 and not vote_2 and vote_3 and not vote_5) <= 0.513
+sc_point_v4_f_011: 0.942 <= P(vote_4 | not issue and vote_1 and not vote_2 and vote_3 and vote_5) <= 0.943
+sc_point_v4_f_012: 0.535 <= P(vote_4 | not issue and vote_1 and vote_2 and not vote_3 and not vote_5) <= 0.536
+sc_point_v4_f_013: 0.947 <= P(vote_4 | not issue and vote_1 and vote_2 and not vote_3 and vote_5) <= 0.948
+sc_point_v4_f_014: 0.751 <= P(vote_4 | not issue and vote_1 and vote_2 and vote_3 and not vote_5) <= 0.752
+sc_point_v4_f_015: 0.979 <= P(vote_4 | not issue and vote_1 and vote_2 and vote_3 and vote_5) <= 0.98
+sc_point_v4_t_000: 0.111 <= P(vote_4 | issue and not vote_1 and not vote_2 and not vote_3 and not vote_5) <= 0.112
+sc_point_v4_t_001: 0.661 <= P(vote_4 | issue and not vote_1 and not vote_2 and not vote_3 and vote_5) <= 0.662
+sc_point_v4_t_002: 0.247 <= P(vote_4 | issue and not vote_1 and not vote_2 and vote_3 and not vote_5) <= 0.248
+sc_point_v4_t_003: 0.837 <= P(vote_4 | issue and not vote_1 and not vote_2 and vote_3 and vote_5) <= 0.838
+sc_point_v4_t_004: 0.264 <= P(vote_4 | issue and not vote_1 and vote_2 and not vote_3 and not vote_5) <= 0.265
+sc_point_v4_t_005: 0.849 <= P(vote_4 | issue and not vote_1 and vote_2 and not vote_3 and vote_5) <= 0.85
+sc_point_v4_t_006: 0.485 <= P(vote_4 | issue and not vote_1 and vote_2 and vote_3 and not vote_5) <= 0.486
+sc_point_v4_t_007: 0.936 <= P(vote_4 | issue and not vote_1 and vote_2 and vote_3 and vote_5) <= 0.937
+sc_point_v4_t_008: 0.244 <= P(vote_4 | issue and vote_1 and not vote_2 and not vote_3 and not vote_5) <= 0.245
+sc_point_v4_t_009: 0.835 <= P(vote_4 | issue and vote_1 and not vote_2 and not vote_3 and vote_5) <= 0.836
+sc_point_v4_t_010: 0.459 <= P(vote_4 | issue and vote_1 and not vote_2 and vote_3 and not vote_5) <= 0.46
+sc_point_v4_t_011: 0.93 <= P(vote_4 | issue and vote_1 and not vote_2 and vote_3 and vote_5) <= 0.931
+sc_point_v4_t_012: 0.482 <= P(vote_4 | issue and vote_1 and vote_2 and not vote_3 and not vote_5) <= 0.483
+sc_point_v4_t_013: 0.935 <= P(vote_4 | issue and vote_1 and vote_2 and not vote_3 and vote_5) <= 0.936
+sc_point_v4_t_014: 0.709 <= P(vote_4 | issue and vote_1 and vote_2 and vote_3 and not vote_5) <= 0.71
+sc_point_v4_t_015: 0.974 <= P(vote_4 | issue and vote_1 and vote_2 and vote_3 and vote_5) <= 0.975
+sc_point_v5_f_000: 0.075 <= P(vote_5 | not issue and not vote_2 and not vote_3 and not vote_4) <= 0.076
+sc_point_v5_f_001: 0.561 <= P(vote_5 | not issue and not vote_2 and not vote_3 and vote_4) <= 0.562
+sc_point_v5_f_002: 0.564 <= P(vote_5 | not issue and not vote_2 and vote_3 and not vote_4) <= 0.565
+sc_point_v5_f_003: 0.952 <= P(vote_5 | not issue and not vote_2 and vote_3 and vote_4) <= 0.953
+sc_point_v5_f_004: 0.221 <= P(vote_5 | not issue and vote_2 and not vote_3 and not vote_4) <= 0.222
+sc_point_v5_f_005: 0.817 <= P(vote_5 | not issue and vote_2 and not vote_3 and vote_4) <= 0.818
+sc_point_v5_f_006: 0.818 <= P(vote_5 | not issue and vote_2 and vote_3 and not vote_4) <= 0.819
+sc_point_v5_f_007: 0.986 <= P(vote_5 | not issue and vote_2 and vote_3 and vote_4) <= 0.987
+sc_point_v5_t_000: 0.173 <= P(vote_5 | issue and not vote_2 and not vote_3 and not vote_4) <= 0.174
+sc_point_v5_t_001: 0.766 <= P(vote_5 | issue and not vote_2 and not vote_3 and vote_4) <= 0.767
+sc_point_v5_t_002: 0.768 <= P(vote_5 | issue and not vote_2 and vote_3 and not vote_4) <= 0.769
+sc_point_v5_t_003: 0.981 <= P(vote_5 | issue and not vote_2 and vote_3 and vote_4) <= 0.982
+sc_point_v5_t_004: 0.423 <= P(vote_5 | issue and vote_2 and not vote_3 and not vote_4) <= 0.424
+sc_point_v5_t_005: 0.919 <= P(vote_5 | issue and vote_2 and not vote_3 and vote_4) <= 0.92
+sc_point_v5_t_006: 0.92 <= P(vote_5 | issue and vote_2 and vote_3 and not vote_4) <= 0.921
+sc_point_v5_t_007: 0.994 <= P(vote_5 | issue and vote_2 and vote_3 and vote_4) <= 0.995

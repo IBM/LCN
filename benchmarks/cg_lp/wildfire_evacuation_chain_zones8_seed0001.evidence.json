@@ -1,0 +1,11 @@
+{
+ "evidence": {
+  "Smoke_1": 1
+ },
+ "query": {
+  "label": "final_evacuation_given_initial_smoke",
+  "target": "Evacuation_8",
+  "evidence": "Smoke_1",
+  "description": "Inspect whether early smoke evidence propagates to the final evacuation stage."
+ }
+}

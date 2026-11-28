@@ -1,0 +1,11 @@
+{
+ "evidence": {
+  "Case_1": 1
+ },
+ "query": {
+  "label": "final_decision_given_initial_case",
+  "target": "Decision_3",
+  "evidence": "Case_1",
+  "description": "Inspect whether the initial case propagates through the full specialist-review chain."
+ }
+}

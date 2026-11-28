@@ -1,0 +1,90 @@
+# Title: Alarm Cascade
+# Summary: A scalable chain of local alarm-response modules where each site can trigger the next site downstream.
+# Benchmark Family: alarm_cascade
+# Alarm_1: The alarm activates at site 1.
+# Alarm_2: The alarm activates at site 2.
+# Alarm_3: The alarm activates at site 3.
+# Alarm_4: The alarm activates at site 4.
+# Alarm_5: The alarm activates at site 5.
+# Alarm_6: The alarm activates at site 6.
+# Call_1: A local report call is made from site 1.
+# Call_2: A local report call is made from site 2.
+# Call_3: A local report call is made from site 3.
+# Call_4: A local report call is made from site 4.
+# Call_5: A local report call is made from site 5.
+# Call_6: A local report call is made from site 6.
+# Concern_1: Concern spreads among responders at site 1.
+# Concern_2: Concern spreads among responders at site 2.
+# Concern_3: Concern spreads among responders at site 3.
+# Concern_4: Concern spreads among responders at site 4.
+# Concern_5: Concern spreads among responders at site 5.
+# Concern_6: Concern spreads among responders at site 6.
+# Factor_10: An independent external factor acting on component 10.
+# Factor_2: An independent external factor acting on component 2.
+# Factor_4: An independent external factor acting on component 4.
+# Factor_6: An independent external factor acting on component 6.
+# Factor_8: An independent external factor acting on component 8.
+# Sensor_1: A local sensor detects an issue at site 1.
+# Sensor_2: A local sensor detects an issue at site 2.
+# Sensor_3: A local sensor detects an issue at site 3.
+# Sensor_4: A local sensor detects an issue at site 4.
+# Sensor_5: A local sensor detects an issue at site 5.
+# Sensor_6: A local sensor detects an issue at site 6.
+
+prior_1: 0.223 <= P(Alarm_1) <= 0.453
+prior_2: 0.058 <= P(Alarm_2) <= 0.133
+prior_3: 0.209 <= P(Alarm_3) <= 0.402
+prior_4: 0.203 <= P(Alarm_4) <= 0.319
+prior_5: 0.159 <= P(Alarm_5) <= 0.328
+prior_6: 0.193 <= P(Alarm_6) <= 0.281
+prior_7: 0.131 <= P(Call_1) <= 0.262
+prior_8: 0.156 <= P(Call_2) <= 0.395
+prior_9: 0.257 <= P(Call_3) <= 0.415
+prior_10: 0.146 <= P(Call_4) <= 0.254
+prior_11: 0.057 <= P(Call_5) <= 0.122
+prior_12: 0.147 <= P(Call_6) <= 0.264
+prior_13: 0.072 <= P(Concern_1) <= 0.293
+prior_14: 0.142 <= P(Concern_2) <= 0.302
+prior_15: 0.112 <= P(Concern_3) <= 0.176
+prior_16: 0.125 <= P(Concern_4) <= 0.21
+prior_17: 0.098 <= P(Concern_5) <= 0.338
+prior_18: 0.216 <= P(Concern_6) <= 0.308
+prior_19: 0.22 <= P(Factor_10) <= 0.423
+prior_20: 0.167 <= P(Factor_2) <= 0.39
+prior_21: 0.185 <= P(Factor_4) <= 0.387
+prior_22: 0.057 <= P(Factor_6) <= 0.294
+prior_23: 0.295 <= P(Factor_8) <= 0.384
+prior_24: 0.189 <= P(Sensor_1) <= 0.378
+prior_25: 0.127 <= P(Sensor_2) <= 0.282
+prior_26: 0.099 <= P(Sensor_3) <= 0.326
+prior_27: 0.11 <= P(Sensor_4) <= 0.32
+prior_28: 0.066 <= P(Sensor_5) <= 0.285
+prior_29: 0.251 <= P(Sensor_6) <= 0.394
+component_1: 0.072 <= P(Call_1 and Concern_1) <= 0.262 ; True
+component_2: 0.142 <= P(Call_2 and Concern_2) <= 0.302 ; True
+component_3: 0.112 <= P(Call_3 and Concern_3) <= 0.176 ; True
+component_4: 0.125 <= P(Call_4 and Concern_4) <= 0.21 ; True
+component_5: 0.057 <= P(Call_5 and Concern_5) <= 0.122 ; True
+component_6: 0.147 <= P(Call_6 and Concern_6) <= 0.264 ; True
+link_1: 0.616 <= P(Alarm_1 | Sensor_1) <= 0.894
+link_2: 0.417 <= P(Call_1 and Concern_1 | Alarm_1) <= 0.567 ; True
+link_3: 0.456 <= P(Sensor_2 | Factor_2) <= 0.7
+link_4: 0.312 <= P(Sensor_2 | Alarm_1) <= 0.45
+link_5: 0.326 <= P(Alarm_2 | Sensor_2) <= 0.668
+link_6: 0.528 <= P(Call_2 and Concern_2 | Alarm_2) <= 0.595 ; True
+link_7: 0.534 <= P(Sensor_3 | Factor_4) <= 0.817
+link_8: 0.66 <= P(Sensor_3 | Alarm_2) <= 0.793
+link_9: 0.584 <= P(Alarm_3 | Sensor_3) <= 0.68
+link_10: 0.527 <= P(Call_3 and Concern_3 | Alarm_3) <= 0.631 ; True
+link_11: 0.169 <= P(Sensor_4 | Factor_6) <= 0.494
+link_12: 0.149 <= P(Sensor_4 | Alarm_3) <= 0.375
+link_13: 0.621 <= P(Alarm_4 | Sensor_4) <= 0.77
+link_14: 0.213 <= P(Call_4 and Concern_4 | Alarm_4) <= 0.431 ; True
+link_15: 0.305 <= P(Sensor_5 | Factor_8) <= 0.586
+link_16: 0.128 <= P(Sensor_5 | Alarm_4) <= 0.309
+link_17: 0.166 <= P(Alarm_5 | Sensor_5) <= 0.434
+link_18: 0.132 <= P(Call_5 and Concern_5 | Alarm_5) <= 0.364 ; True
+link_19: 0.073 <= P(Sensor_6 | Factor_10) <= 0.357
+link_20: 0.136 <= P(Sensor_6 | Alarm_5) <= 0.288
+link_21: 0.61 <= P(Alarm_6 | Sensor_6) <= 0.734
+link_22: 0.215 <= P(Call_6 and Concern_6 | Alarm_6) <= 0.398 ; True

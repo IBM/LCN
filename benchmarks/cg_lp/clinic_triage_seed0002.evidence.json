@@ -1,0 +1,11 @@
+{
+ "evidence": {
+  "Triage": 1
+ },
+ "query": {
+  "label": "test_order_given_triage",
+  "target": "TestOrder",
+  "evidence": "Triage",
+  "description": "Inspect how triage drives a diagnostic test decision."
+ }
+}

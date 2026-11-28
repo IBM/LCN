@@ -1,0 +1,195 @@
+# Title: Clinic Referral Chain
+# Summary: A scalable referral benchmark where each clinic stage has a coordinated review team before passing a decision to the next stage.
+# Benchmark Family: clinic_referral_chain
+# Decision_1: Clinic stage 1 reaches a referral decision.
+# Decision_10: Clinic stage 10 reaches a referral decision.
+# Decision_11: Clinic stage 11 reaches a referral decision.
+# Decision_12: Clinic stage 12 reaches a referral decision.
+# Decision_2: Clinic stage 2 reaches a referral decision.
+# Decision_3: Clinic stage 3 reaches a referral decision.
+# Decision_4: Clinic stage 4 reaches a referral decision.
+# Decision_5: Clinic stage 5 reaches a referral decision.
+# Decision_6: Clinic stage 6 reaches a referral decision.
+# Decision_7: Clinic stage 7 reaches a referral decision.
+# Decision_8: Clinic stage 8 reaches a referral decision.
+# Decision_9: Clinic stage 9 reaches a referral decision.
+# Referral_1: A patient case is referred into clinic stage 1.
+# Referral_10: A patient case is referred into clinic stage 10.
+# Referral_11: A patient case is referred into clinic stage 11.
+# Referral_12: A patient case is referred into clinic stage 12.
+# Referral_2: A patient case is referred into clinic stage 2.
+# Referral_3: A patient case is referred into clinic stage 3.
+# Referral_4: A patient case is referred into clinic stage 4.
+# Referral_5: A patient case is referred into clinic stage 5.
+# Referral_6: A patient case is referred into clinic stage 6.
+# Referral_7: A patient case is referred into clinic stage 7.
+# Referral_8: A patient case is referred into clinic stage 8.
+# Referral_9: A patient case is referred into clinic stage 9.
+# Review_10_1: Reviewer 1 evaluates the case at clinic stage 10.
+# Review_10_2: Reviewer 2 evaluates the case at clinic stage 10.
+# Review_10_3: Reviewer 3 evaluates the case at clinic stage 10.
+# Review_10_4: Reviewer 4 evaluates the case at clinic stage 10.
+# Review_11_1: Reviewer 1 evaluates the case at clinic stage 11.
+# Review_11_2: Reviewer 2 evaluates the case at clinic stage 11.
+# Review_11_3: Reviewer 3 evaluates the case at clinic stage 11.
+# Review_11_4: Reviewer 4 evaluates the case at clinic stage 11.
+# Review_12_1: Reviewer 1 evaluates the case at clinic stage 12.
+# Review_12_2: Reviewer 2 evaluates the case at clinic stage 12.
+# Review_12_3: Reviewer 3 evaluates the case at clinic stage 12.
+# Review_12_4: Reviewer 4 evaluates the case at clinic stage 12.
+# Review_1_1: Reviewer 1 evaluates the case at clinic stage 1.
+# Review_1_2: Reviewer 2 evaluates the case at clinic stage 1.
+# Review_1_3: Reviewer 3 evaluates the case at clinic stage 1.
+# Review_1_4: Reviewer 4 evaluates the case at clinic stage 1.
+# Review_2_1: Reviewer 1 evaluates the case at clinic stage 2.
+# Review_2_2: Reviewer 2 evaluates the case at clinic stage 2.
+# Review_2_3: Reviewer 3 evaluates the case at clinic stage 2.
+# Review_2_4: Reviewer 4 evaluates the case at clinic stage 2.
+# Review_3_1: Reviewer 1 evaluates the case at clinic stage 3.
+# Review_3_2: Reviewer 2 evaluates the case at clinic stage 3.
+# Review_3_3: Reviewer 3 evaluates the case at clinic stage 3.
+# Review_3_4: Reviewer 4 evaluates the case at clinic stage 3.
+# Review_4_1: Reviewer 1 evaluates the case at clinic stage 4.
+# Review_4_2: Reviewer 2 evaluates the case at clinic stage 4.
+# Review_4_3: Reviewer 3 evaluates the case at clinic stage 4.
+# Review_4_4: Reviewer 4 evaluates the case at clinic stage 4.
+# Review_5_1: Reviewer 1 evaluates the case at clinic stage 5.
+# Review_5_2: Reviewer 2 evaluates the case at clinic stage 5.
+# Review_5_3: Reviewer 3 evaluates the case at clinic stage 5.
+# Review_5_4: Reviewer 4 evaluates the case at clinic stage 5.
+# Review_6_1: Reviewer 1 evaluates the case at clinic stage 6.
+# Review_6_2: Reviewer 2 evaluates the case at clinic stage 6.
+# Review_6_3: Reviewer 3 evaluates the case at clinic stage 6.
+# Review_6_4: Reviewer 4 evaluates the case at clinic stage 6.
+# Review_7_1: Reviewer 1 evaluates the case at clinic stage 7.
+# Review_7_2: Reviewer 2 evaluates the case at clinic stage 7.
+# Review_7_3: Reviewer 3 evaluates the case at clinic stage 7.
+# Review_7_4: Reviewer 4 evaluates the case at clinic stage 7.
+# Review_8_1: Reviewer 1 evaluates the case at clinic stage 8.
+# Review_8_2: Reviewer 2 evaluates the case at clinic stage 8.
+# Review_8_3: Reviewer 3 evaluates the case at clinic stage 8.
+# Review_8_4: Reviewer 4 evaluates the case at clinic stage 8.
+# Review_9_1: Reviewer 1 evaluates the case at clinic stage 9.
+# Review_9_2: Reviewer 2 evaluates the case at clinic stage 9.
+# Review_9_3: Reviewer 3 evaluates the case at clinic stage 9.
+# Review_9_4: Reviewer 4 evaluates the case at clinic stage 9.
+
+prior_1: 0.223 <= P(Decision_1) <= 0.453
+prior_2: 0.058 <= P(Decision_10) <= 0.133
+prior_3: 0.209 <= P(Decision_11) <= 0.402
+prior_4: 0.203 <= P(Decision_12) <= 0.319
+prior_5: 0.159 <= P(Decision_2) <= 0.328
+prior_6: 0.193 <= P(Decision_3) <= 0.281
+prior_7: 0.131 <= P(Decision_4) <= 0.262
+prior_8: 0.156 <= P(Decision_5) <= 0.395
+prior_9: 0.257 <= P(Decision_6) <= 0.415
+prior_10: 0.146 <= P(Decision_7) <= 0.254
+prior_11: 0.057 <= P(Decision_8) <= 0.122
+prior_12: 0.147 <= P(Decision_9) <= 0.264
+prior_13: 0.072 <= P(Referral_1) <= 0.293
+prior_14: 0.142 <= P(Referral_10) <= 0.302
+prior_15: 0.112 <= P(Referral_11) <= 0.176
+prior_16: 0.125 <= P(Referral_12) <= 0.21
+prior_17: 0.098 <= P(Referral_2) <= 0.338
+prior_18: 0.216 <= P(Referral_3) <= 0.308
+prior_19: 0.22 <= P(Referral_4) <= 0.423
+prior_20: 0.167 <= P(Referral_5) <= 0.39
+prior_21: 0.185 <= P(Referral_6) <= 0.387
+prior_22: 0.057 <= P(Referral_7) <= 0.294
+prior_23: 0.295 <= P(Referral_8) <= 0.384
+prior_24: 0.189 <= P(Referral_9) <= 0.378
+prior_25: 0.127 <= P(Review_10_1) <= 0.282
+prior_26: 0.099 <= P(Review_10_2) <= 0.326
+prior_27: 0.11 <= P(Review_10_3) <= 0.32
+prior_28: 0.066 <= P(Review_10_4) <= 0.285
+prior_29: 0.251 <= P(Review_11_1) <= 0.394
+prior_30: 0.12 <= P(Review_11_2) <= 0.346
+prior_31: 0.202 <= P(Review_11_3) <= 0.349
+prior_32: 0.081 <= P(Review_11_4) <= 0.199
+prior_33: 0.224 <= P(Review_12_1) <= 0.314
+prior_34: 0.271 <= P(Review_12_2) <= 0.379
+prior_35: 0.268 <= P(Review_12_3) <= 0.384
+prior_36: 0.245 <= P(Review_12_4) <= 0.432
+prior_37: 0.14 <= P(Review_1_1) <= 0.293
+prior_38: 0.173 <= P(Review_1_2) <= 0.339
+prior_39: 0.115 <= P(Review_1_3) <= 0.213
+prior_40: 0.104 <= P(Review_1_4) <= 0.332
+prior_41: 0.211 <= P(Review_2_1) <= 0.285
+prior_42: 0.206 <= P(Review_2_2) <= 0.397
+prior_43: 0.278 <= P(Review_2_3) <= 0.372
+prior_44: 0.246 <= P(Review_2_4) <= 0.316
+prior_45: 0.202 <= P(Review_3_1) <= 0.311
+prior_46: 0.032 <= P(Review_3_2) <= 0.25
+prior_47: 0.032 <= P(Review_3_3) <= 0.186
+prior_48: 0.259 <= P(Review_3_4) <= 0.363
+prior_49: 0.028 <= P(Review_4_1) <= 0.246
+prior_50: 0.1 <= P(Review_4_2) <= 0.289
+prior_51: 0.026 <= P(Review_4_3) <= 0.151
+prior_52: 0.036 <= P(Review_4_4) <= 0.217
+prior_53: 0.0 <= P(Review_5_1) <= 0.218
+prior_54: 0.0 <= P(Review_5_2) <= 0.182
+prior_55: 0.033 <= P(Review_5_3) <= 0.139
+prior_56: 0.255 <= P(Review_5_4) <= 0.344
+prior_57: 0.037 <= P(Review_6_1) <= 0.222
+prior_58: 0.15 <= P(Review_6_2) <= 0.218
+prior_59: 0.304 <= P(Review_6_3) <= 0.391
+prior_60: 0.029 <= P(Review_6_4) <= 0.151
+prior_61: 0.149 <= P(Review_7_1) <= 0.343
+prior_62: 0.05 <= P(Review_7_2) <= 0.171
+prior_63: 0.018 <= P(Review_7_3) <= 0.159
+prior_64: 0.19 <= P(Review_7_4) <= 0.383
+prior_65: 0.226 <= P(Review_8_1) <= 0.422
+prior_66: 0.219 <= P(Review_8_2) <= 0.406
+prior_67: 0.157 <= P(Review_8_3) <= 0.258
+prior_68: 0.2 <= P(Review_8_4) <= 0.317
+prior_69: 0.037 <= P(Review_9_1) <= 0.178
+prior_70: 0.275 <= P(Review_9_2) <= 0.358
+prior_71: 0.173 <= P(Review_9_3) <= 0.303
+prior_72: 0.176 <= P(Review_9_4) <= 0.262
+component_1: 0.104 <= P(Review_1_1 and Review_1_2 and Review_1_3 and Review_1_4) <= 0.213 ; True
+component_2: 0.206 <= P(Review_2_1 and Review_2_2 and Review_2_3 and Review_2_4) <= 0.285 ; True
+component_3: 0.032 <= P(Review_3_1 and Review_3_2 and Review_3_3 and Review_3_4) <= 0.186 ; True
+component_4: 0.026 <= P(Review_4_1 and Review_4_2 and Review_4_3 and Review_4_4) <= 0.151 ; True
+component_5: 0.0 <= P(Review_5_1 and Review_5_2 and Review_5_3 and Review_5_4) <= 0.139 ; True
+component_6: 0.029 <= P(Review_6_1 and Review_6_2 and Review_6_3 and Review_6_4) <= 0.151 ; True
+component_7: 0.018 <= P(Review_7_1 and Review_7_2 and Review_7_3 and Review_7_4) <= 0.159 ; True
+component_8: 0.157 <= P(Review_8_1 and Review_8_2 and Review_8_3 and Review_8_4) <= 0.258 ; True
+component_9: 0.037 <= P(Review_9_1 and Review_9_2 and Review_9_3 and Review_9_4) <= 0.178 ; True
+component_10: 0.066 <= P(Review_10_1 and Review_10_2 and Review_10_3 and Review_10_4) <= 0.282 ; True
+component_11: 0.081 <= P(Review_11_1 and Review_11_2 and Review_11_3 and Review_11_4) <= 0.199 ; True
+component_12: 0.224 <= P(Review_12_1 and Review_12_2 and Review_12_3 and Review_12_4) <= 0.314 ; True
+link_1: 0.4 <= P(Review_1_1 and Review_1_2 and Review_1_3 and Review_1_4 | Referral_1) <= 0.491 ; True
+link_2: 0.185 <= P(Decision_1 | Review_1_1 and Review_1_2 and Review_1_3 and Review_1_4) <= 0.221
+link_3: 0.381 <= P(Referral_2 | Decision_1) <= 0.493
+link_4: 0.59 <= P(Review_2_1 and Review_2_2 and Review_2_3 and Review_2_4 | Referral_2) <= 0.649 ; True
+link_5: 0.232 <= P(Decision_2 | Review_2_1 and Review_2_2 and Review_2_3 and Review_2_4) <= 0.284
+link_6: 0.264 <= P(Referral_3 | Decision_2) <= 0.405
+link_7: 0.46 <= P(Review_3_1 and Review_3_2 and Review_3_3 and Review_3_4 | Referral_3) <= 0.544 ; True
+link_8: 0.328 <= P(Decision_3 | Review_3_1 and Review_3_2 and Review_3_3 and Review_3_4) <= 0.432
+link_9: 0.156 <= P(Referral_4 | Decision_3) <= 0.49
+link_10: 0.686 <= P(Review_4_1 and Review_4_2 and Review_4_3 and Review_4_4 | Referral_4) <= 0.815 ; True
+link_11: 0.407 <= P(Decision_4 | Review_4_1 and Review_4_2 and Review_4_3 and Review_4_4) <= 0.496
+link_12: 0.49 <= P(Referral_5 | Decision_4) <= 0.584
+link_13: 0.397 <= P(Review_5_1 and Review_5_2 and Review_5_3 and Review_5_4 | Referral_5) <= 0.488 ; True
+link_14: 0.284 <= P(Decision_5 | Review_5_1 and Review_5_2 and Review_5_3 and Review_5_4) <= 0.326
+link_15: 0.574 <= P(Referral_6 | Decision_5) <= 0.757
+link_16: 0.434 <= P(Review_6_1 and Review_6_2 and Review_6_3 and Review_6_4 | Referral_6) <= 0.569 ; True
+link_17: 0.522 <= P(Decision_6 | Review_6_1 and Review_6_2 and Review_6_3 and Review_6_4) <= 0.586
+link_18: 0.678 <= P(Referral_7 | Decision_6) <= 0.863
+link_19: 0.157 <= P(Review_7_1 and Review_7_2 and Review_7_3 and Review_7_4 | Referral_7) <= 0.265 ; True
+link_20: 0.226 <= P(Decision_7 | Review_7_1 and Review_7_2 and Review_7_3 and Review_7_4) <= 0.292
+link_21: 0.553 <= P(Referral_8 | Decision_7) <= 0.822
+link_22: 0.168 <= P(Review_8_1 and Review_8_2 and Review_8_3 and Review_8_4 | Referral_8) <= 0.25 ; True
+link_23: 0.395 <= P(Decision_8 | Review_8_1 and Review_8_2 and Review_8_3 and Review_8_4) <= 0.481
+link_24: 0.198 <= P(Referral_9 | Decision_8) <= 0.443
+link_25: 0.211 <= P(Review_9_1 and Review_9_2 and Review_9_3 and Review_9_4 | Referral_9) <= 0.275 ; True
+link_26: 0.348 <= P(Decision_9 | Review_9_1 and Review_9_2 and Review_9_3 and Review_9_4) <= 0.485
+link_27: 0.099 <= P(Referral_10 | Decision_9) <= 0.39
+link_28: 0.264 <= P(Review_10_1 and Review_10_2 and Review_10_3 and Review_10_4 | Referral_10) <= 0.36 ; True
+link_29: 0.385 <= P(Decision_10 | Review_10_1 and Review_10_2 and Review_10_3 and Review_10_4) <= 0.469
+link_30: 0.542 <= P(Referral_11 | Decision_10) <= 0.732
+link_31: 0.248 <= P(Review_11_1 and Review_11_2 and Review_11_3 and Review_11_4 | Referral_11) <= 0.293 ; True
+link_32: 0.183 <= P(Decision_11 | Review_11_1 and Review_11_2 and Review_11_3 and Review_11_4) <= 0.31
+link_33: 0.397 <= P(Referral_12 | Decision_11) <= 0.746
+link_34: 0.584 <= P(Review_12_1 and Review_12_2 and Review_12_3 and Review_12_4 | Referral_12) <= 0.619 ; True
+link_35: 0.523 <= P(Decision_12 | Review_12_1 and Review_12_2 and Review_12_3 and Review_12_4) <= 0.642

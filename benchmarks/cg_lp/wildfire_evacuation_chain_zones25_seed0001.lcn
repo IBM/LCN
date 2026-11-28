@@ -1,0 +1,303 @@
+# Title: Wildfire Evacuation Chain
+# Summary: A paper-oriented wildfire benchmark where each zone makes a local evacuation decision before the threat propagates to the next zone.
+# Benchmark Family: wildfire_evacuation_chain
+# Evacuation_1: Evacuation orders are issued in zone 1.
+# Evacuation_10: Evacuation orders are issued in zone 10.
+# Evacuation_11: Evacuation orders are issued in zone 11.
+# Evacuation_12: Evacuation orders are issued in zone 12.
+# Evacuation_13: Evacuation orders are issued in zone 13.
+# Evacuation_14: Evacuation orders are issued in zone 14.
+# Evacuation_15: Evacuation orders are issued in zone 15.
+# Evacuation_16: Evacuation orders are issued in zone 16.
+# Evacuation_17: Evacuation orders are issued in zone 17.
+# Evacuation_18: Evacuation orders are issued in zone 18.
+# Evacuation_19: Evacuation orders are issued in zone 19.
+# Evacuation_2: Evacuation orders are issued in zone 2.
+# Evacuation_20: Evacuation orders are issued in zone 20.
+# Evacuation_21: Evacuation orders are issued in zone 21.
+# Evacuation_22: Evacuation orders are issued in zone 22.
+# Evacuation_23: Evacuation orders are issued in zone 23.
+# Evacuation_24: Evacuation orders are issued in zone 24.
+# Evacuation_25: Evacuation orders are issued in zone 25.
+# Evacuation_3: Evacuation orders are issued in zone 3.
+# Evacuation_4: Evacuation orders are issued in zone 4.
+# Evacuation_5: Evacuation orders are issued in zone 5.
+# Evacuation_6: Evacuation orders are issued in zone 6.
+# Evacuation_7: Evacuation orders are issued in zone 7.
+# Evacuation_8: Evacuation orders are issued in zone 8.
+# Evacuation_9: Evacuation orders are issued in zone 9.
+# Patrol_1: Patrol coordination is activated in zone 1.
+# Patrol_10: Patrol coordination is activated in zone 10.
+# Patrol_11: Patrol coordination is activated in zone 11.
+# Patrol_12: Patrol coordination is activated in zone 12.
+# Patrol_13: Patrol coordination is activated in zone 13.
+# Patrol_14: Patrol coordination is activated in zone 14.
+# Patrol_15: Patrol coordination is activated in zone 15.
+# Patrol_16: Patrol coordination is activated in zone 16.
+# Patrol_17: Patrol coordination is activated in zone 17.
+# Patrol_18: Patrol coordination is activated in zone 18.
+# Patrol_19: Patrol coordination is activated in zone 19.
+# Patrol_2: Patrol coordination is activated in zone 2.
+# Patrol_20: Patrol coordination is activated in zone 20.
+# Patrol_21: Patrol coordination is activated in zone 21.
+# Patrol_22: Patrol coordination is activated in zone 22.
+# Patrol_23: Patrol coordination is activated in zone 23.
+# Patrol_24: Patrol coordination is activated in zone 24.
+# Patrol_25: Patrol coordination is activated in zone 25.
+# Patrol_3: Patrol coordination is activated in zone 3.
+# Patrol_4: Patrol coordination is activated in zone 4.
+# Patrol_5: Patrol coordination is activated in zone 5.
+# Patrol_6: Patrol coordination is activated in zone 6.
+# Patrol_7: Patrol coordination is activated in zone 7.
+# Patrol_8: Patrol coordination is activated in zone 8.
+# Patrol_9: Patrol coordination is activated in zone 9.
+# Shelter_1: Shelter activation begins in zone 1.
+# Shelter_10: Shelter activation begins in zone 10.
+# Shelter_11: Shelter activation begins in zone 11.
+# Shelter_12: Shelter activation begins in zone 12.
+# Shelter_13: Shelter activation begins in zone 13.
+# Shelter_14: Shelter activation begins in zone 14.
+# Shelter_15: Shelter activation begins in zone 15.
+# Shelter_16: Shelter activation begins in zone 16.
+# Shelter_17: Shelter activation begins in zone 17.
+# Shelter_18: Shelter activation begins in zone 18.
+# Shelter_19: Shelter activation begins in zone 19.
+# Shelter_2: Shelter activation begins in zone 2.
+# Shelter_20: Shelter activation begins in zone 20.
+# Shelter_21: Shelter activation begins in zone 21.
+# Shelter_22: Shelter activation begins in zone 22.
+# Shelter_23: Shelter activation begins in zone 23.
+# Shelter_24: Shelter activation begins in zone 24.
+# Shelter_25: Shelter activation begins in zone 25.
+# Shelter_3: Shelter activation begins in zone 3.
+# Shelter_4: Shelter activation begins in zone 4.
+# Shelter_5: Shelter activation begins in zone 5.
+# Shelter_6: Shelter activation begins in zone 6.
+# Shelter_7: Shelter activation begins in zone 7.
+# Shelter_8: Shelter activation begins in zone 8.
+# Shelter_9: Shelter activation begins in zone 9.
+# Smoke_1: Smoke is detected in wildfire response zone 1.
+# Smoke_10: Smoke is detected in wildfire response zone 10.
+# Smoke_11: Smoke is detected in wildfire response zone 11.
+# Smoke_12: Smoke is detected in wildfire response zone 12.
+# Smoke_13: Smoke is detected in wildfire response zone 13.
+# Smoke_14: Smoke is detected in wildfire response zone 14.
+# Smoke_15: Smoke is detected in wildfire response zone 15.
+# Smoke_16: Smoke is detected in wildfire response zone 16.
+# Smoke_17: Smoke is detected in wildfire response zone 17.
+# Smoke_18: Smoke is detected in wildfire response zone 18.
+# Smoke_19: Smoke is detected in wildfire response zone 19.
+# Smoke_2: Smoke is detected in wildfire response zone 2.
+# Smoke_20: Smoke is detected in wildfire response zone 20.
+# Smoke_21: Smoke is detected in wildfire response zone 21.
+# Smoke_22: Smoke is detected in wildfire response zone 22.
+# Smoke_23: Smoke is detected in wildfire response zone 23.
+# Smoke_24: Smoke is detected in wildfire response zone 24.
+# Smoke_25: Smoke is detected in wildfire response zone 25.
+# Smoke_3: Smoke is detected in wildfire response zone 3.
+# Smoke_4: Smoke is detected in wildfire response zone 4.
+# Smoke_5: Smoke is detected in wildfire response zone 5.
+# Smoke_6: Smoke is detected in wildfire response zone 6.
+# Smoke_7: Smoke is detected in wildfire response zone 7.
+# Smoke_8: Smoke is detected in wildfire response zone 8.
+# Smoke_9: Smoke is detected in wildfire response zone 9.
+
+prior_1: 0.01 <= P(Evacuation_1) <= 0.223
+prior_2: 0.233 <= P(Evacuation_10) <= 0.339
+prior_3: 0.143 <= P(Evacuation_11) <= 0.284
+prior_4: 0.155 <= P(Evacuation_12) <= 0.357
+prior_5: 0.073 <= P(Evacuation_13) <= 0.138
+prior_6: 0.237 <= P(Evacuation_14) <= 0.375
+prior_7: 0.256 <= P(Evacuation_15) <= 0.316
+prior_8: 0.105 <= P(Evacuation_16) <= 0.295
+prior_9: 0.027 <= P(Evacuation_17) <= 0.257
+prior_10: 0.291 <= P(Evacuation_18) <= 0.356
+prior_11: 0.008 <= P(Evacuation_19) <= 0.166
+prior_12: 0.269 <= P(Evacuation_2) <= 0.398
+prior_13: 0.07 <= P(Evacuation_20) <= 0.206
+prior_14: 0.038 <= P(Evacuation_21) <= 0.138
+prior_15: 0.124 <= P(Evacuation_22) <= 0.273
+prior_16: 0.092 <= P(Evacuation_23) <= 0.194
+prior_17: 0.068 <= P(Evacuation_24) <= 0.21
+prior_18: 0.126 <= P(Evacuation_25) <= 0.19
+prior_19: 0.226 <= P(Evacuation_3) <= 0.386
+prior_20: 0.207 <= P(Evacuation_4) <= 0.3
+prior_21: 0.241 <= P(Evacuation_5) <= 0.455
+prior_22: 0.053 <= P(Evacuation_6) <= 0.173
+prior_23: 0.181 <= P(Evacuation_7) <= 0.369
+prior_24: 0.265 <= P(Evacuation_8) <= 0.401
+prior_25: 0.214 <= P(Evacuation_9) <= 0.394
+prior_26: 0.079 <= P(Patrol_1) <= 0.245
+prior_27: 0.212 <= P(Patrol_10) <= 0.424
+prior_28: 0.133 <= P(Patrol_11) <= 0.299
+prior_29: 0.037 <= P(Patrol_12) <= 0.141
+prior_30: 0.228 <= P(Patrol_13) <= 0.363
+prior_31: 0.047 <= P(Patrol_14) <= 0.206
+prior_32: 0.179 <= P(Patrol_15) <= 0.361
+prior_33: 0.112 <= P(Patrol_16) <= 0.251
+prior_34: 0.117 <= P(Patrol_17) <= 0.317
+prior_35: 0.155 <= P(Patrol_18) <= 0.286
+prior_36: 0.18 <= P(Patrol_19) <= 0.245
+prior_37: 0.0 <= P(Patrol_2) <= 0.185
+prior_38: 0.262 <= P(Patrol_20) <= 0.429
+prior_39: 0.141 <= P(Patrol_21) <= 0.232
+prior_40: 0.097 <= P(Patrol_22) <= 0.334
+prior_41: 0.209 <= P(Patrol_23) <= 0.367
+prior_42: 0.261 <= P(Patrol_24) <= 0.363
+prior_43: 0.103 <= P(Patrol_25) <= 0.334
+prior_44: 0.165 <= P(Patrol_3) <= 0.307
+prior_45: 0.073 <= P(Patrol_4) <= 0.232
+prior_46: 0.308 <= P(Patrol_5) <= 0.369
+prior_47: 0.188 <= P(Patrol_6) <= 0.395
+prior_48: 0.223 <= P(Patrol_7) <= 0.416
+prior_49: 0.222 <= P(Patrol_8) <= 0.375
+prior_50: 0.163 <= P(Patrol_9) <= 0.3
+prior_51: 0.0 <= P(Shelter_1) <= 0.203
+prior_52: 0.186 <= P(Shelter_10) <= 0.282
+prior_53: 0.143 <= P(Shelter_11) <= 0.29
+prior_54: 0.115 <= P(Shelter_12) <= 0.237
+prior_55: 0.139 <= P(Shelter_13) <= 0.312
+prior_56: 0.174 <= P(Shelter_14) <= 0.317
+prior_57: 0.037 <= P(Shelter_15) <= 0.138
+prior_58: 0.045 <= P(Shelter_16) <= 0.21
+prior_59: 0.211 <= P(Shelter_17) <= 0.414
+prior_60: 0.192 <= P(Shelter_18) <= 0.399
+prior_61: 0.043 <= P(Shelter_19) <= 0.255
+prior_62: 0.224 <= P(Shelter_2) <= 0.299
+prior_63: 0.053 <= P(Shelter_20) <= 0.116
+prior_64: 0.232 <= P(Shelter_21) <= 0.336
+prior_65: 0.023 <= P(Shelter_22) <= 0.196
+prior_66: 0.137 <= P(Shelter_23) <= 0.209
+prior_67: 0.046 <= P(Shelter_24) <= 0.201
+prior_68: 0.071 <= P(Shelter_25) <= 0.18
+prior_69: 0.201 <= P(Shelter_3) <= 0.343
+prior_70: 0.094 <= P(Shelter_4) <= 0.24
+prior_71: 0.022 <= P(Shelter_5) <= 0.151
+prior_72: 0.147 <= P(Shelter_6) <= 0.241
+prior_73: 0.0 <= P(Shelter_7) <= 0.22
+prior_74: 0.169 <= P(Shelter_8) <= 0.267
+prior_75: 0.14 <= P(Shelter_9) <= 0.347
+prior_76: 0.054 <= P(Smoke_1) <= 0.117
+prior_77: 0.025 <= P(Smoke_10) <= 0.214
+prior_78: 0.03 <= P(Smoke_11) <= 0.217
+prior_79: 0.184 <= P(Smoke_12) <= 0.342
+prior_80: 0.022 <= P(Smoke_13) <= 0.257
+prior_81: 0.219 <= P(Smoke_14) <= 0.372
+prior_82: 0.052 <= P(Smoke_15) <= 0.229
+prior_83: 0.105 <= P(Smoke_16) <= 0.268
+prior_84: 0.08 <= P(Smoke_17) <= 0.254
+prior_85: 0.039 <= P(Smoke_18) <= 0.153
+prior_86: 0.233 <= P(Smoke_19) <= 0.45
+prior_87: 0.055 <= P(Smoke_2) <= 0.27
+prior_88: 0.049 <= P(Smoke_20) <= 0.278
+prior_89: 0.213 <= P(Smoke_21) <= 0.348
+prior_90: 0.117 <= P(Smoke_22) <= 0.179
+prior_91: 0.284 <= P(Smoke_23) <= 0.351
+prior_92: 0.185 <= P(Smoke_24) <= 0.418
+prior_93: 0.189 <= P(Smoke_25) <= 0.279
+prior_94: 0.197 <= P(Smoke_3) <= 0.432
+prior_95: 0.194 <= P(Smoke_4) <= 0.346
+prior_96: 0.121 <= P(Smoke_5) <= 0.243
+prior_97: 0.045 <= P(Smoke_6) <= 0.226
+prior_98: 0.149 <= P(Smoke_7) <= 0.244
+prior_99: 0.018 <= P(Smoke_8) <= 0.198
+prior_100: 0.085 <= P(Smoke_9) <= 0.235
+component_1: 0.0 <= P(Patrol_1 and Shelter_1) <= 0.203 ; True
+component_2: 0.0 <= P(Patrol_2 and Shelter_2) <= 0.185 ; True
+component_3: 0.165 <= P(Patrol_3 and Shelter_3) <= 0.307 ; True
+component_4: 0.073 <= P(Patrol_4 and Shelter_4) <= 0.232 ; True
+component_5: 0.022 <= P(Patrol_5 and Shelter_5) <= 0.151 ; True
+component_6: 0.147 <= P(Patrol_6 and Shelter_6) <= 0.241 ; True
+component_7: 0.0 <= P(Patrol_7 and Shelter_7) <= 0.22 ; True
+component_8: 0.169 <= P(Patrol_8 and Shelter_8) <= 0.267 ; True
+component_9: 0.14 <= P(Patrol_9 and Shelter_9) <= 0.3 ; True
+component_10: 0.151 <= P(Patrol_10 and Shelter_10) <= 0.282 ; True
+component_11: 0.133 <= P(Patrol_11 and Shelter_11) <= 0.276 ; True
+component_12: 0.037 <= P(Patrol_12 and Shelter_12) <= 0.141 ; True
+component_13: 0.139 <= P(Patrol_13 and Shelter_13) <= 0.312 ; True
+component_14: 0.047 <= P(Patrol_14 and Shelter_14) <= 0.206 ; True
+component_15: 0.037 <= P(Patrol_15 and Shelter_15) <= 0.138 ; True
+component_16: 0.045 <= P(Patrol_16 and Shelter_16) <= 0.21 ; True
+component_17: 0.117 <= P(Patrol_17 and Shelter_17) <= 0.317 ; True
+component_18: 0.131 <= P(Patrol_18 and Shelter_18) <= 0.286 ; True
+component_19: 0.043 <= P(Patrol_19 and Shelter_19) <= 0.245 ; True
+component_20: 0.053 <= P(Patrol_20 and Shelter_20) <= 0.116 ; True
+component_21: 0.141 <= P(Patrol_21 and Shelter_21) <= 0.232 ; True
+component_22: 0.023 <= P(Patrol_22 and Shelter_22) <= 0.196 ; True
+component_23: 0.137 <= P(Patrol_23 and Shelter_23) <= 0.209 ; True
+component_24: 0.046 <= P(Patrol_24 and Shelter_24) <= 0.201 ; True
+component_25: 0.071 <= P(Patrol_25 and Shelter_25) <= 0.18 ; True
+link_1: 0.598 <= P(Evacuation_1 | Smoke_1) <= 0.836
+link_2: 0.667 <= P(Patrol_1 and Shelter_1 | Evacuation_1) <= 0.806 ; True
+link_3: 0.211 <= P(Smoke_2 | Evacuation_1) <= 0.511
+link_4: 0.638 <= P(Evacuation_2 | Smoke_2) <= 0.722
+link_5: 0.554 <= P(Patrol_2 and Shelter_2 | Evacuation_2) <= 0.624 ; True
+link_6: 0.103 <= P(Smoke_3 | Evacuation_2) <= 0.431
+link_7: 0.15 <= P(Evacuation_3 | Smoke_3) <= 0.297
+link_8: 0.707 <= P(Patrol_3 and Shelter_3 | Evacuation_3) <= 0.839 ; True
+link_9: 0.204 <= P(Smoke_4 | Evacuation_3) <= 0.33
+link_10: 0.196 <= P(Evacuation_4 | Smoke_4) <= 0.484
+link_11: 0.148 <= P(Patrol_4 and Shelter_4 | Evacuation_4) <= 0.371 ; True
+link_12: 0.244 <= P(Smoke_5 | Evacuation_4) <= 0.595
+link_13: 0.646 <= P(Evacuation_5 | Smoke_5) <= 0.809
+link_14: 0.276 <= P(Patrol_5 and Shelter_5 | Evacuation_5) <= 0.418 ; True
+link_15: 0.127 <= P(Smoke_6 | Evacuation_5) <= 0.389
+link_16: 0.182 <= P(Evacuation_6 | Smoke_6) <= 0.264
+link_17: 0.716 <= P(Patrol_6 and Shelter_6 | Evacuation_6) <= 0.824 ; True
+link_18: 0.443 <= P(Smoke_7 | Evacuation_6) <= 0.649
+link_19: 0.333 <= P(Evacuation_7 | Smoke_7) <= 0.431
+link_20: 0.613 <= P(Patrol_7 and Shelter_7 | Evacuation_7) <= 0.847 ; True
+link_21: 0.707 <= P(Smoke_8 | Evacuation_7) <= 0.818
+link_22: 0.198 <= P(Evacuation_8 | Smoke_8) <= 0.451
+link_23: 0.691 <= P(Patrol_8 and Shelter_8 | Evacuation_8) <= 0.846 ; True
+link_24: 0.466 <= P(Smoke_9 | Evacuation_8) <= 0.732
+link_25: 0.234 <= P(Evacuation_9 | Smoke_9) <= 0.466
+link_26: 0.329 <= P(Patrol_9 and Shelter_9 | Evacuation_9) <= 0.428 ; True
+link_27: 0.168 <= P(Smoke_10 | Evacuation_9) <= 0.327
+link_28: 0.668 <= P(Evacuation_10 | Smoke_10) <= 0.873
+link_29: 0.491 <= P(Patrol_10 and Shelter_10 | Evacuation_10) <= 0.665 ; True
+link_30: 0.651 <= P(Smoke_11 | Evacuation_10) <= 0.84
+link_31: 0.292 <= P(Evacuation_11 | Smoke_11) <= 0.464
+link_32: 0.278 <= P(Patrol_11 and Shelter_11 | Evacuation_11) <= 0.489 ; True
+link_33: 0.636 <= P(Smoke_12 | Evacuation_11) <= 0.801
+link_34: 0.278 <= P(Evacuation_12 | Smoke_12) <= 0.51
+link_35: 0.454 <= P(Patrol_12 and Shelter_12 | Evacuation_12) <= 0.618 ; True
+link_36: 0.299 <= P(Smoke_13 | Evacuation_12) <= 0.385
+link_37: 0.291 <= P(Evacuation_13 | Smoke_13) <= 0.392
+link_38: 0.486 <= P(Patrol_13 and Shelter_13 | Evacuation_13) <= 0.553 ; True
+link_39: 0.115 <= P(Smoke_14 | Evacuation_13) <= 0.373
+link_40: 0.218 <= P(Evacuation_14 | Smoke_14) <= 0.52
+link_41: 0.379 <= P(Patrol_14 and Shelter_14 | Evacuation_14) <= 0.593 ; True
+link_42: 0.179 <= P(Smoke_15 | Evacuation_14) <= 0.4
+link_43: 0.61 <= P(Evacuation_15 | Smoke_15) <= 0.712
+link_44: 0.539 <= P(Patrol_15 and Shelter_15 | Evacuation_15) <= 0.793 ; True
+link_45: 0.472 <= P(Smoke_16 | Evacuation_15) <= 0.828
+link_46: 0.592 <= P(Evacuation_16 | Smoke_16) <= 0.761
+link_47: 0.187 <= P(Patrol_16 and Shelter_16 | Evacuation_16) <= 0.337 ; True
+link_48: 0.652 <= P(Smoke_17 | Evacuation_16) <= 0.814
+link_49: 0.659 <= P(Evacuation_17 | Smoke_17) <= 0.778
+link_50: 0.698 <= P(Patrol_17 and Shelter_17 | Evacuation_17) <= 0.758 ; True
+link_51: 0.217 <= P(Smoke_18 | Evacuation_17) <= 0.55
+link_52: 0.499 <= P(Evacuation_18 | Smoke_18) <= 0.833
+link_53: 0.591 <= P(Patrol_18 and Shelter_18 | Evacuation_18) <= 0.784 ; True
+link_54: 0.535 <= P(Smoke_19 | Evacuation_18) <= 0.665
+link_55: 0.389 <= P(Evacuation_19 | Smoke_19) <= 0.513
+link_56: 0.526 <= P(Patrol_19 and Shelter_19 | Evacuation_19) <= 0.704 ; True
+link_57: 0.297 <= P(Smoke_20 | Evacuation_19) <= 0.396
+link_58: 0.606 <= P(Evacuation_20 | Smoke_20) <= 0.912
+link_59: 0.441 <= P(Patrol_20 and Shelter_20 | Evacuation_20) <= 0.596 ; True
+link_60: 0.59 <= P(Smoke_21 | Evacuation_20) <= 0.797
+link_61: 0.342 <= P(Evacuation_21 | Smoke_21) <= 0.517
+link_62: 0.321 <= P(Patrol_21 and Shelter_21 | Evacuation_21) <= 0.379 ; True
+link_63: 0.477 <= P(Smoke_22 | Evacuation_21) <= 0.673
+link_64: 0.482 <= P(Evacuation_22 | Smoke_22) <= 0.58
+link_65: 0.366 <= P(Patrol_22 and Shelter_22 | Evacuation_22) <= 0.445 ; True
+link_66: 0.196 <= P(Smoke_23 | Evacuation_22) <= 0.349
+link_67: 0.585 <= P(Evacuation_23 | Smoke_23) <= 0.776
+link_68: 0.349 <= P(Patrol_23 and Shelter_23 | Evacuation_23) <= 0.516 ; True
+link_69: 0.294 <= P(Smoke_24 | Evacuation_23) <= 0.376
+link_70: 0.397 <= P(Evacuation_24 | Smoke_24) <= 0.617
+link_71: 0.509 <= P(Patrol_24 and Shelter_24 | Evacuation_24) <= 0.644 ; True
+link_72: 0.456 <= P(Smoke_25 | Evacuation_24) <= 0.741
+link_73: 0.229 <= P(Evacuation_25 | Smoke_25) <= 0.448
+link_74: 0.43 <= P(Patrol_25 and Shelter_25 | Evacuation_25) <= 0.525 ; True

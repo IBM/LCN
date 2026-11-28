@@ -1,0 +1,11 @@
+{
+ "evidence": {
+  "Referral_1": 1
+ },
+ "query": {
+  "label": "final_decision_given_initial_referral",
+  "target": "Decision_12",
+  "evidence": "Referral_1",
+  "description": "Inspect whether the initial referral propagates through the full referral chain."
+ }
+}

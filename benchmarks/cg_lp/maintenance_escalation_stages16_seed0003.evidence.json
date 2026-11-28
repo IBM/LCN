@@ -1,0 +1,11 @@
+{
+ "evidence": {
+  "Signal_1": 1
+ },
+ "query": {
+  "label": "final_repair_given_initial_signal",
+  "target": "Repair_16",
+  "evidence": "Signal_1",
+  "description": "Inspect whether the first detected issue propagates to the final repair stage."
+ }
+}

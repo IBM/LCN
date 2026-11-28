@@ -1,0 +1,34 @@
+# Title: Synthetic Court
+# Summary: A synthetic stand-in for the Supreme Court judicial-power benchmark: one issue atom feeding a k-voter undirected interaction component, with every voter conditioned on each configuration of the issue and its neighbours. Parameters come from a seeded issue-dependent Ising model, so every instance is consistent by construction.
+# Benchmark Family: synthetic_court
+# issue: The case falls in the synthetic issue area.
+# vote_1: Voter 1 casts a liberal vote.
+# vote_2: Voter 2 casts a liberal vote.
+# vote_3: Voter 3 casts a liberal vote.
+# vote_4: Voter 4 casts a liberal vote.
+
+sc_issue_prior: 0.149 <= P(issue) <= 0.149
+sc_credal_v1_f_000: 0.0 <= P(vote_1 | not issue and not vote_2 and not vote_4) <= 0.092
+sc_credal_v1_f_001: 0.25 <= P(vote_1 | not issue and not vote_2 and vote_4) <= 0.351
+sc_credal_v1_f_002: 0.202 <= P(vote_1 | not issue and vote_2 and not vote_4) <= 0.303
+sc_credal_v1_f_003: 0.721 <= P(vote_1 | not issue and vote_2 and vote_4) <= 0.822
+sc_credal_v1_t_000: 0.0 <= P(vote_1 | issue and not vote_2 and not vote_4) <= 0.073
+sc_credal_v1_t_001: 0.138 <= P(vote_1 | issue and not vote_2 and vote_4) <= 0.239
+sc_credal_v1_t_002: 0.104 <= P(vote_1 | issue and vote_2 and not vote_4) <= 0.205
+sc_credal_v1_t_003: 0.596 <= P(vote_1 | issue and vote_2 and vote_4) <= 0.697
+sc_credal_v2_f_000: 0.166 <= P(vote_2 | not issue and not vote_1 and not vote_3) <= 0.267
+sc_credal_v2_f_001: 0.554 <= P(vote_2 | not issue and not vote_1 and vote_3) <= 0.655
+sc_credal_v2_f_002: 0.633 <= P(vote_2 | not issue and vote_1 and not vote_3) <= 0.734
+sc_credal_v2_f_003: 0.873 <= P(vote_2 | not issue and vote_1 and vote_3) <= 0.974
+sc_credal_v2_t_000: 0.291 <= P(vote_2 | issue and not vote_1 and not vote_3) <= 0.392
+sc_credal_v2_t_001: 0.692 <= P(vote_2 | issue and not vote_1 and vote_3) <= 0.793
+sc_credal_v2_t_002: 0.752 <= P(vote_2 | issue and vote_1 and not vote_3) <= 0.853
+sc_credal_v2_t_003: 0.907 <= P(vote_2 | issue and vote_1 and vote_3) <= 1.0
+sc_credal_v3_f_000: 0.09 <= P(vote_3 | not issue and not vote_2) <= 0.191
+sc_credal_v3_f_001: 0.424 <= P(vote_3 | not issue and vote_2) <= 0.525
+sc_credal_v3_t_000: 0.225 <= P(vote_3 | issue and not vote_2) <= 0.326
+sc_credal_v3_t_001: 0.628 <= P(vote_3 | issue and vote_2) <= 0.729
+sc_credal_v4_f_000: 0.055 <= P(vote_4 | not issue and not vote_1) <= 0.156
+sc_credal_v4_f_001: 0.491 <= P(vote_4 | not issue and vote_1) <= 0.592
+sc_credal_v4_t_000: 0.0 <= P(vote_4 | issue and not vote_1) <= 0.088
+sc_credal_v4_t_001: 0.231 <= P(vote_4 | issue and vote_1) <= 0.332
