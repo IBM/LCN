@@ -71,3 +71,57 @@ def test_make_expands_one_task_per_instance(tmp_path):
     assert "--evidence-atoms 3" in lines[0] and f"--shard 0/{n_tree}" in lines[0]
     assert any("--evidence-frac 0.1" in ln for ln in lines)
     assert any("--evidence-sidecar" in ln for ln in lines)
+
+
+def _claim_all(args):
+    path, tag = args
+    pool = tp.Pool(path)
+    got = []
+    while True:
+        i = pool.claim(tag)
+        if i is None:
+            return got
+        got.append(i)
+        pool.mark_done(i, 0)
+
+
+def test_concurrent_claims_never_duplicate(tmp_path):
+    # Lock-free claims (flock does not exclude across GPFS nodes): many
+    # processes race on one pool; every task is claimed exactly once.
+    import multiprocessing as mp
+    pool = _pool(tmp_path, "a.tasks", 400)
+    with mp.get_context("spawn").Pool(16) as workers:
+        res = workers.map(_claim_all, [(pool.path, f"{k} 0")
+                                       for k in range(16)])
+    got = [i for r in res for i in r]
+    assert sorted(got) == list(range(400))
+    assert pool.counts() == {"tasks": 400, "done": 400, "running": 0,
+                             "left": 0}
+
+
+def test_orphans_are_requeued(tmp_path):
+    # A task below `next` that is neither claimed, done nor requeued (a
+    # worker died between claim and run, or the old lock-based state) is
+    # found by orphans() and requeued by the feeder.
+    pool = _pool(tmp_path, "a.tasks", 4)
+    for _ in range(3):
+        pool.claim("5 0")
+    pool.mark_done(0, 0)
+    os.remove(os.path.join(pool.state, "claim", "1"))   # lost claim
+    assert pool.orphans() == [1]
+    q = tmp_path / "queue.txt"
+    q.write_text(pool.path + "\n")
+    assert tp.recover_dead(str(q), alive={"5"}) == 1
+    assert pool.claim("6 0") == 1
+    assert pool.orphans() == []
+
+
+def test_requeue_marker_of_held_task_is_spent(tmp_path):
+    # A stale marker for a task another worker holds must not hand it out
+    # twice; the marker is dropped and the next fresh task is returned.
+    pool = _pool(tmp_path, "a.tasks", 2)
+    assert pool.claim("1 0") == 0
+    open(os.path.join(pool.state, "requeued", "0"), "w").close()
+    assert pool.claim("2 0") == 1
+    assert pool.claim("3 0") is None
+    assert not os.listdir(os.path.join(pool.state, "requeued"))

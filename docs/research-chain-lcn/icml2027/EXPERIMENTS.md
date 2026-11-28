@@ -32,7 +32,7 @@ The old layout ran one array element per (set, run) on 16 CPUs, about 4 instance
 **New layout:**
 - **One task** is one command on one CPU for at most about an hour, with RLIMIT_AS 8 GB. It is either one (instance, run, evidence level), via `run_experiment.py --shard i/N` with N = the number of instances (each shard is one instance), or one endpoint re-solve (`resolve_uncertified.py run --index i`).
 - **A task file** has one command per line. **A queue** lists the task files in priority order.
-- **Jobs** (`run_tasks.sh`, `--cpus-per-task 32`, 6 h) run one worker per CPU. Each worker claims tasks under an flock from the first task file that still has some, until the pool is empty or less than 80 minutes of wall time remain. That is more than the longest task; resolve tasks take at most 2·1800/0.9 + 600 s.
+- **Jobs** (`run_tasks.sh`, `--cpus-per-task 32`, 6 h) run one worker per CPU. Each worker claims tasks from the first task file that still has some (lock-free: a claim is an atomic hard link of `claim/<i>`; `flock` does not exclude across GPFS nodes, which crashed most workers and ran 129 tasks several times on 2026-11-28), until the pool is empty or less than 80 minutes of wall time remain. That is more than the longest task; resolve tasks take at most 2·1800/0.9 + 600 s.
 - **Utilization:** idle CPUs appear only at the tail of a job, not while slow and fast tasks share it.
 - **Feeder:** `taskpool.py feed` runs on the login node (light, in `tmux`). It keeps about 150 jobs × 32 CPUs = 4,800 CPUs busy, far below the 480-job cap. It requeues the tasks of jobs that no longer exist.
 - **GPU evictions:** a requeued job keeps its job id but gets a higher `SLURM_RESTART_COUNT`. Its older claims are requeued when it restarts.

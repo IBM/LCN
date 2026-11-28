@@ -10,22 +10,28 @@ files in priority order (Phase 1 first).
 SLURM jobs (``run_tasks.sh``) run one worker per CPU. A worker repeatedly
 claims the next task of the first task file that still has one, runs it, and
 marks it done; it stops when the pool is empty or when the job's remaining
-wall time is shorter than ``--margin`` (the longest task). Claims live in
-``<task file>.state/``:
+wall time is shorter than ``--margin`` (the longest task). The state lives in
+``<task file>.state/`` and uses NO lock: ``flock`` does not exclude processes
+on different nodes of this cluster's GPFS (two workers rewrote one ``next.tmp``
+at once, one crashed, and one task ran on up to 12 workers):
 
-    next          counter of the next fresh task (under an flock)
-    requeue       tasks to run again (claimed by a job that died)
-    claim/<i>     "<job id> <restart count>" of the worker that took task i
-    done/<i>      exit status of task i
+    claim/<i>     "<job id> <restart count>" of the worker that took task i;
+                  created atomically (hard link of a writer-unique temporary
+                  file, which fails if it exists), so exactly one worker wins
+    done/<i>      exit status of task i (written before claim/<i> is removed)
+    requeued/<i>  marker: task i must run again (its claim was dropped)
+    next          hint, the first index that may be unclaimed (races only
+                  make workers re-check a few indices)
     logs/<i>.log  its stdout and stderr
 
 A job that SLURM requeues after a GPU eviction keeps its job id but gets a
-higher ``SLURM_RESTART_COUNT``; at start it moves its own older claims to
-``requeue``. ``feed`` (run on the login node, light) keeps enough jobs queued
-to use ``--max-cpus`` and moves claims of jobs that no longer exist to
-``requeue``. Tasks are idempotent: run_experiment.py skips an instance whose
-record exists and resolve tasks skip an existing output, so a task run twice
-costs nothing.
+higher ``SLURM_RESTART_COUNT``; at start it requeues its own older claims.
+``feed`` (run on the login node, light) keeps enough jobs queued to use
+``--max-cpus``, requeues claims of jobs that no longer exist, and requeues
+orphans (below ``next``, neither claimed, done nor requeued). Tasks are
+idempotent: run_experiment.py skips an instance whose record exists and
+resolve tasks skip an existing output, so a task run twice in sequence costs
+nothing.
 
     # build the task files of a manifest (lines "<dir> <run> [<ev>] [flags]")
     python experiments/slurm/taskpool.py make experiments/slurm/phase1.txt \
@@ -40,11 +46,11 @@ evp<NN>), ``a<K>`` (K aligned child atoms = 1, eva<K>). Further tokens are
 passed to run_experiment.py verbatim (e.g. ``--time-limit 7200``).
 """
 import argparse
-import fcntl
 import glob
 import os
 import shlex
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -137,11 +143,20 @@ def make_resolve(tasks_jsonl, out):
 # state
 # ----------------------------------------------------------------------
 
+_UNIQ = f"{socket.gethostname()}.{os.getpid()}"
+
+
+def _is_index(name):
+    return name.isdigit()
+
+
 class Pool:
+    """Lock-free task-pool state (see the module docstring)."""
+
     def __init__(self, task_file):
         self.path = os.path.abspath(task_file)
         self.state = self.path + ".state"
-        for sub in ("claim", "done", "logs"):
+        for sub in ("claim", "done", "logs", "requeued"):
             os.makedirs(os.path.join(self.state, sub), exist_ok=True)
         self._n = None
 
@@ -159,107 +174,128 @@ class Pool:
                     return line.rstrip("\n")
         raise IndexError(i)
 
-    def _locked(self):
-        fh = open(os.path.join(self.state, "lock"), "a+")
-        fcntl.flock(fh, fcntl.LOCK_EX)
-        return fh
+    # -- primitives ----------------------------------------------------
+    def _p(self, *parts):
+        return os.path.join(self.state, *parts)
 
-    def _read_int(self, name, default=0):
-        p = os.path.join(self.state, name)
-        try:
-            with open(p) as f:
-                return int(f.read().strip() or default)
-        except (OSError, ValueError):
-            return default
+    def _tmp(self, p):
+        return f"{p}.{_UNIQ}.{time.monotonic_ns()}.tmp"
 
-    def _write(self, name, text):
-        p = os.path.join(self.state, name)
-        tmp = p + ".tmp"
+    def _write(self, rel, text):
+        """Atomic replace with a writer-unique temporary file."""
+        p = self._p(rel)
+        tmp = self._tmp(p)
         with open(tmp, "w") as f:
             f.write(text)
         os.replace(tmp, p)
 
-    def _requeue_list(self):
-        p = os.path.join(self.state, "requeue")
-        if not os.path.exists(p):
-            return []
-        with open(p) as f:
-            return [int(x) for x in f.read().split()]
-
-    def claim(self, tag):
-        """Claim a task; returns its index or None. ``tag`` = "job restart"."""
-        fh = self._locked()
+    def _create(self, rel, text):
+        """Create ``rel`` with ``text`` iff it does not exist (atomic: a hard
+        link fails with EEXIST). True if this call created it."""
+        p = self._p(rel)
+        tmp = self._tmp(p)
+        with open(tmp, "w") as f:
+            f.write(text)
         try:
-            req = self._requeue_list()
-            while req:
-                i = req.pop(0)
-                if not self.is_done(i):
-                    self._write("requeue", " ".join(map(str, req)))
-                    self._write(f"claim/{i}", tag)
-                    return i
-            self._write("requeue", "")
-            nxt = self._read_int("next")
-            while nxt < self.n and self.is_done(nxt):
-                nxt += 1
-            if nxt >= self.n:
-                self._write("next", str(nxt))
-                return None
-            self._write("next", str(nxt + 1))
-            self._write(f"claim/{nxt}", tag)
-            return nxt
+            os.link(tmp, p)
+            return True
+        except FileExistsError:
+            return False
         finally:
-            fcntl.flock(fh, fcntl.LOCK_UN)
-            fh.close()
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
 
-    def is_done(self, i):
-        return os.path.exists(os.path.join(self.state, "done", str(i)))
-
-    def mark_done(self, i, status):
-        self._write(f"done/{i}", str(status))
+    def _rm(self, rel):
         try:
-            os.remove(os.path.join(self.state, "claim", str(i)))
+            os.remove(self._p(rel))
         except OSError:
             pass
 
+    def _read_int(self, name, default=0):
+        try:
+            with open(self._p(name)) as f:
+                return int(f.read().strip() or default)
+        except (OSError, ValueError):
+            return default
+
+    def _indices(self, sub):
+        try:
+            return {int(x) for x in os.listdir(self._p(sub)) if _is_index(x)}
+        except OSError:
+            return set()
+
+    # -- claims --------------------------------------------------------
+    def _take(self, i, tag):
+        """Claim task i; False if someone holds it or it is done."""
+        if self.is_done(i) or not self._create(f"claim/{i}", tag):
+            return False
+        if self.is_done(i):
+            # finished (and its claim dropped) between the two checks
+            self._rm(f"claim/{i}")
+            return False
+        return True
+
+    def claim(self, tag):
+        """Claim a task; returns its index or None. ``tag`` = "job restart"."""
+        for i in sorted(self._indices("requeued")):
+            ok = self._take(i, tag)
+            # Either way the marker is spent: taken now, done, or held by a
+            # live worker (requeue drops a claim BEFORE adding the marker).
+            self._rm(f"requeued/{i}")
+            if ok:
+                return i
+        i = self._read_int("next")
+        while i < self.n:
+            if self._take(i, tag):
+                self._write("next", str(i + 1))
+                return i
+            i += 1
+        return None
+
+    def is_done(self, i):
+        return os.path.exists(self._p("done", str(i)))
+
+    def mark_done(self, i, status):
+        self._write(f"done/{i}", str(status))
+        self._rm(f"claim/{i}")
+
     def claims(self):
         out = {}
-        for p in glob.glob(os.path.join(self.state, "claim", "*")):
-            if p.endswith(".tmp"):
-                continue
+        for i in self._indices("claim"):
             try:
-                with open(p) as f:
-                    out[int(os.path.basename(p))] = f.read().split()
-            except (OSError, ValueError):
+                with open(self._p("claim", str(i))) as f:
+                    tag = f.read().split()
+            except OSError:
                 continue
+            if len(tag) == 2:
+                out[i] = tag
         return out
 
     def requeue(self, idx):
-        """Put the claimed tasks ``idx`` back (their job died)."""
-        if not idx:
-            return
-        fh = self._locked()
-        try:
-            req = self._requeue_list()
-            for i in idx:
-                try:
-                    os.remove(os.path.join(self.state, "claim", str(i)))
-                except OSError:
-                    pass
-                if not self.is_done(i) and i not in req:
-                    req.append(i)
-            self._write("requeue", " ".join(map(str, req)))
-        finally:
-            fcntl.flock(fh, fcntl.LOCK_UN)
-            fh.close()
+        """Put the claimed tasks ``idx`` back (their job died). The claim is
+        dropped first, then the marker added; claim() spends a marker it
+        cannot take, so the reverse order could lose a task."""
+        for i in idx:
+            self._rm(f"claim/{i}")
+            if not self.is_done(i):
+                self._write(f"requeued/{i}", "")
+
+    def orphans(self):
+        """Tasks below ``next`` that are neither done, claimed nor requeued
+        (e.g. left by a worker that died between claim and run, or by the old
+        lock-based state). Racy by nature; a spurious marker is harmless."""
+        nxt = min(self._read_int("next"), self.n)
+        held = (self._indices("done") | self._indices("claim")
+                | self._indices("requeued"))
+        return sorted(set(range(nxt)) - held)
 
     def counts(self):
-        done = len(os.listdir(os.path.join(self.state, "done")))
-        claimed = len(self.claims())
-        nxt = self._read_int("next")
-        req = len(self._requeue_list())
-        left = max(0, self.n - nxt) + req
-        return {"tasks": self.n, "done": done, "running": claimed,
-                "left": left}
+        done = len(self._indices("done"))
+        running = len(self._indices("claim"))
+        return {"tasks": self.n, "done": done, "running": running,
+                "left": max(0, self.n - done - running)}
 
 
 def read_queue(queue):
@@ -293,11 +329,18 @@ def worker(queue, deadline, margin, slot):
     n_run = 0
     while time.time() + margin < deadline:
         got = None
-        for pool in read_queue(queue):
-            i = pool.claim(tag)
-            if i is not None:
-                got = (pool, i)
-                break
+        try:
+            for pool in read_queue(queue):
+                i = pool.claim(tag)
+                if i is not None:
+                    got = (pool, i)
+                    break
+        except OSError as e:
+            # Never let a filesystem hiccup kill the worker (an idle CPU for
+            # the rest of the job); retry shortly.
+            print(f"slot {slot}: claim failed ({e}); retrying", flush=True)
+            time.sleep(5 + 10 * (slot % 7) / 7)
+            continue
         if got is None:
             break
         pool, i = got
@@ -320,7 +363,13 @@ def worker(queue, deadline, margin, slot):
             _child = None
             lf.write(f"=== {time.ctime()} exit {rc}\n")
         subprocess.run(["rm", "-rf", tmpdir], check=False)
-        pool.mark_done(i, rc)
+        for attempt in range(5):
+            try:
+                pool.mark_done(i, rc)
+                break
+            except OSError as e:
+                print(f"slot {slot}: mark_done({i}) failed ({e})", flush=True)
+                time.sleep(2)
         n_run += 1
     print(f"slot {slot}: {n_run} task(s), stopping "
           f"({'deadline' if time.time() + margin >= deadline else 'empty'})")
@@ -362,7 +411,9 @@ def recover_dead(queue, alive):
     for pool in read_queue(queue):
         stale = [i for i, (j, _r) in pool.claims().items() if j not in alive]
         pool.requeue(stale)
-        n += len(stale)
+        orphans = pool.orphans()
+        pool.requeue(orphans)
+        n += len(stale) + len(orphans)
     return n
 
 
