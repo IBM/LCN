@@ -451,10 +451,40 @@ def _my_jobs(name):
     return jobs
 
 
+# Claim tag of a task held back on purpose (``hold``): workers skip it like
+# any claimed task, and recover_dead never requeues it.
+HOLD_TAG = "HOLD 0"
+
+
+def hold(queue, pattern, release=False):
+    """Hold (or release) every pending task whose command matches the regex
+    ``pattern``: a hold is a claim with tag HOLD_TAG, so running workers of
+    any version skip the task. Released tasks become orphans that the
+    feeder requeues. Returns the number of tasks changed."""
+    import re
+    rx = re.compile(pattern)
+    n = 0
+    for pool in read_queue(queue):
+        with open(pool.path) as f:
+            cmds = [ln.rstrip("\n") for ln in f]
+        claims = pool.claims()
+        for i, cmd in enumerate(cmds):
+            if not rx.search(cmd) or pool.is_done(i):
+                continue
+            if release:
+                if claims.get(i) == HOLD_TAG.split():
+                    pool._rm(f"claim/{i}")
+                    n += 1
+            elif i not in claims and pool._create(f"claim/{i}", HOLD_TAG):
+                n += 1
+    return n
+
+
 def recover_dead(queue, alive):
     n = 0
     for pool in read_queue(queue):
-        stale = [i for i, (j, _r) in pool.claims().items() if j not in alive]
+        stale = [i for i, (j, _r) in pool.claims().items()
+                 if j not in alive and j != HOLD_TAG.split()[0]]
         pool.requeue(stale)
         orphans = pool.orphans()
         pool.requeue(orphans)
@@ -557,6 +587,11 @@ def main():
     f.add_argument("--interval", type=int, default=300)
     f.add_argument("--once", action="store_true")
     f.add_argument("--dry-run", action="store_true")
+    h = sub.add_parser("hold")
+    h.add_argument("--queue", required=True)
+    h.add_argument("--pattern", required=True,
+                   help="regex on the task command")
+    h.add_argument("--release", action="store_true")
     s = sub.add_parser("status")
     s.add_argument("--queue", required=True)
     args = p.parse_args()
@@ -572,6 +607,9 @@ def main():
     elif args.cmd == "feed":
         feed(args.queue, args.cpus_per_job, args.max_cpus, args.walltime,
              args.margin, args.name, args.once, args.dry_run, args.interval)
+    elif args.cmd == "hold":
+        print(f"{hold(args.queue, args.pattern, args.release)} task(s) "
+              f"{'released' if args.release else 'held'}")
     else:
         status(args.queue)
 
