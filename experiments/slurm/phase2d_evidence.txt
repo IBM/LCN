@@ -1,6 +1,7 @@
 tree_small_fr_ar exact_scip 1
 tree_small_fr_ar cjt_scip 1
 tree_small_fr_ar cjt_scip_cut 1
+tree_small_fr_ar cjt_ipopt 1
 tree_small_fr_ar ariel 1
 tree_small_fr_ar cve 1
 tree_small_fr_ar cve_eps_0.1 1
@@ -11,6 +12,7 @@ tree_small_fr_ar cnmc 1
 polytree_small_fr_ar exact_scip 1
 polytree_small_fr_ar cjt_scip 1
 polytree_small_fr_ar cjt_scip_cut 1
+polytree_small_fr_ar cjt_ipopt 1
 polytree_small_fr_ar ariel 1
 polytree_small_fr_ar cve 1
 polytree_small_fr_ar cve_eps_0.1 1
@@ -21,6 +23,7 @@ polytree_small_fr_ar cnmc 1
 ktree_small_fr_ar exact_scip 1
 ktree_small_fr_ar cjt_scip 1
 ktree_small_fr_ar cjt_scip_cut 1
+ktree_small_fr_ar cjt_ipopt 1
 ktree_small_fr_ar ariel 1
 ktree_small_fr_ar cve 1
 ktree_small_fr_ar cve_eps_0.1 1
@@ -31,6 +34,7 @@ ktree_small_fr_ar cnmc 1
 dag_small_fr_ar exact_scip 1
 dag_small_fr_ar cjt_scip 1
 dag_small_fr_ar cjt_scip_cut 1
+dag_small_fr_ar cjt_ipopt 1
 dag_small_fr_ar ariel 1
 dag_small_fr_ar cve 1
 dag_small_fr_ar cve_eps_0.1 1
@@ -41,6 +45,7 @@ dag_small_fr_ar cnmc 1
 tree_small_fr exact_scip 1
 tree_small_fr cjt_scip 1
 tree_small_fr cjt_scip_cut 1
+tree_small_fr cjt_ipopt 1
 tree_small_fr ariel 1
 tree_small_fr cve 1
 tree_small_fr cve_eps_0.1 1
@@ -51,6 +56,7 @@ tree_small_fr cnmc 1
 dag_small_fr exact_scip 1
 dag_small_fr cjt_scip 1
 dag_small_fr cjt_scip_cut 1
+dag_small_fr cjt_ipopt 1
 dag_small_fr ariel 1
 dag_small_fr cve 1
 dag_small_fr cve_eps_0.1 1
@@ -61,6 +67,7 @@ dag_small_fr cnmc 1
 tree_large_fr_ar exact_scip 1
 tree_large_fr_ar cjt_scip 1
 tree_large_fr_ar cjt_scip_cut 1
+tree_large_fr_ar cjt_ipopt 1
 tree_large_fr_ar ariel 1
 tree_large_fr_ar cve 1
 tree_large_fr_ar cve_eps_0.1 1
@@ -71,6 +78,7 @@ tree_large_fr_ar cnmc 1
 dag_large_fr_ar exact_scip 1
 dag_large_fr_ar cjt_scip 1
 dag_large_fr_ar cjt_scip_cut 1
+dag_large_fr_ar cjt_ipopt 1
 dag_large_fr_ar ariel 1
 dag_large_fr_ar cve 1
 dag_large_fr_ar cve_eps_0.1 1
@@ -81,6 +89,7 @@ dag_large_fr_ar cnmc 1
 nr_dag_large_ar exact_scip 1
 nr_dag_large_ar cjt_scip 1
 nr_dag_large_ar cjt_scip_cut 1
+nr_dag_large_ar cjt_ipopt 1
 nr_dag_large_ar ariel 1
 nr_dag_large_ar cve 1
 nr_dag_large_ar cve_eps_0.1 1
@@ -91,6 +100,7 @@ nr_dag_large_ar cnmc 1
 real exact_scip 1
 real cjt_scip 1
 real cjt_scip_cut 1
+real cjt_ipopt 1
 real ariel 1
 real cve 1
 real cve_eps_0.1 1
@@ -101,6 +111,7 @@ real cnmc 1
 chain_graph_tau exact_scip 1
 chain_graph_tau cjt_scip 1
 chain_graph_tau cjt_scip_cut 1
+chain_graph_tau cjt_ipopt 1
 chain_graph_tau ariel 1
 chain_graph_tau cve 1
 chain_graph_tau cve_eps_0.1 1
@@ -111,6 +122,7 @@ chain_graph_tau cnmc 1
 compound_examples exact_scip 1
 compound_examples cjt_scip 1
 compound_examples cjt_scip_cut 1
+compound_examples cjt_ipopt 1
 compound_examples ariel 1
 compound_examples cve 1
 compound_examples cve_eps_0.1 1
@@ -121,6 +133,7 @@ compound_examples cnmc 1
 tree_small_fr_ar exact_scip 3
 tree_small_fr_ar cjt_scip 3
 tree_small_fr_ar cjt_scip_cut 3
+tree_small_fr_ar cjt_ipopt 3
 tree_small_fr_ar ariel 3
 tree_small_fr_ar cve 3
 tree_small_fr_ar cve_eps_0.1 3
@@ -131,6 +144,7 @@ tree_small_fr_ar cnmc 3
 polytree_small_fr_ar exact_scip 3
 polytree_small_fr_ar cjt_scip 3
 polytree_small_fr_ar cjt_scip_cut 3
+polytree_small_fr_ar cjt_ipopt 3
 polytree_small_fr_ar ariel 3
 polytree_small_fr_ar cve 3
 polytree_small_fr_ar cve_eps_0.1 3
@@ -141,6 +155,7 @@ polytree_small_fr_ar cnmc 3
 ktree_small_fr_ar exact_scip 3
 ktree_small_fr_ar cjt_scip 3
 ktree_small_fr_ar cjt_scip_cut 3
+ktree_small_fr_ar cjt_ipopt 3
 ktree_small_fr_ar ariel 3
 ktree_small_fr_ar cve 3
 ktree_small_fr_ar cve_eps_0.1 3
@@ -151,6 +166,7 @@ ktree_small_fr_ar cnmc 3
 dag_small_fr_ar exact_scip 3
 dag_small_fr_ar cjt_scip 3
 dag_small_fr_ar cjt_scip_cut 3
+dag_small_fr_ar cjt_ipopt 3
 dag_small_fr_ar ariel 3
 dag_small_fr_ar cve 3
 dag_small_fr_ar cve_eps_0.1 3
@@ -161,6 +177,7 @@ dag_small_fr_ar cnmc 3
 tree_small_fr exact_scip 3
 tree_small_fr cjt_scip 3
 tree_small_fr cjt_scip_cut 3
+tree_small_fr cjt_ipopt 3
 tree_small_fr ariel 3
 tree_small_fr cve 3
 tree_small_fr cve_eps_0.1 3
@@ -171,6 +188,7 @@ tree_small_fr cnmc 3
 dag_small_fr exact_scip 3
 dag_small_fr cjt_scip 3
 dag_small_fr cjt_scip_cut 3
+dag_small_fr cjt_ipopt 3
 dag_small_fr ariel 3
 dag_small_fr cve 3
 dag_small_fr cve_eps_0.1 3
@@ -181,6 +199,7 @@ dag_small_fr cnmc 3
 tree_large_fr_ar exact_scip 3
 tree_large_fr_ar cjt_scip 3
 tree_large_fr_ar cjt_scip_cut 3
+tree_large_fr_ar cjt_ipopt 3
 tree_large_fr_ar ariel 3
 tree_large_fr_ar cve 3
 tree_large_fr_ar cve_eps_0.1 3
@@ -191,6 +210,7 @@ tree_large_fr_ar cnmc 3
 dag_large_fr_ar exact_scip 3
 dag_large_fr_ar cjt_scip 3
 dag_large_fr_ar cjt_scip_cut 3
+dag_large_fr_ar cjt_ipopt 3
 dag_large_fr_ar ariel 3
 dag_large_fr_ar cve 3
 dag_large_fr_ar cve_eps_0.1 3
@@ -201,6 +221,7 @@ dag_large_fr_ar cnmc 3
 nr_dag_large_ar exact_scip 3
 nr_dag_large_ar cjt_scip 3
 nr_dag_large_ar cjt_scip_cut 3
+nr_dag_large_ar cjt_ipopt 3
 nr_dag_large_ar ariel 3
 nr_dag_large_ar cve 3
 nr_dag_large_ar cve_eps_0.1 3
@@ -211,6 +232,7 @@ nr_dag_large_ar cnmc 3
 real exact_scip 3
 real cjt_scip 3
 real cjt_scip_cut 3
+real cjt_ipopt 3
 real ariel 3
 real cve 3
 real cve_eps_0.1 3
@@ -221,6 +243,7 @@ real cnmc 3
 chain_graph_tau exact_scip 3
 chain_graph_tau cjt_scip 3
 chain_graph_tau cjt_scip_cut 3
+chain_graph_tau cjt_ipopt 3
 chain_graph_tau ariel 3
 chain_graph_tau cve 3
 chain_graph_tau cve_eps_0.1 3
@@ -231,6 +254,7 @@ chain_graph_tau cnmc 3
 compound_examples exact_scip 3
 compound_examples cjt_scip 3
 compound_examples cjt_scip_cut 3
+compound_examples cjt_ipopt 3
 compound_examples ariel 3
 compound_examples cve 3
 compound_examples cve_eps_0.1 3
@@ -241,6 +265,7 @@ compound_examples cnmc 3
 tree_large_fr_ar exact_scip p10
 tree_large_fr_ar cjt_scip p10
 tree_large_fr_ar cjt_scip_cut p10
+tree_large_fr_ar cjt_ipopt p10
 tree_large_fr_ar ariel p10
 tree_large_fr_ar cve p10
 tree_large_fr_ar cve_eps_0.1 p10
@@ -251,6 +276,7 @@ tree_large_fr_ar cnmc p10
 dag_large_fr_ar exact_scip p10
 dag_large_fr_ar cjt_scip p10
 dag_large_fr_ar cjt_scip_cut p10
+dag_large_fr_ar cjt_ipopt p10
 dag_large_fr_ar ariel p10
 dag_large_fr_ar cve p10
 dag_large_fr_ar cve_eps_0.1 p10
@@ -261,6 +287,7 @@ dag_large_fr_ar cnmc p10
 nr_dag_large_ar exact_scip p10
 nr_dag_large_ar cjt_scip p10
 nr_dag_large_ar cjt_scip_cut p10
+nr_dag_large_ar cjt_ipopt p10
 nr_dag_large_ar ariel p10
 nr_dag_large_ar cve p10
 nr_dag_large_ar cve_eps_0.1 p10
@@ -271,6 +298,7 @@ nr_dag_large_ar cnmc p10
 real exact_scip p10
 real cjt_scip p10
 real cjt_scip_cut p10
+real cjt_ipopt p10
 real ariel p10
 real cve p10
 real cve_eps_0.1 p10
@@ -281,6 +309,7 @@ real cnmc p10
 chain_graph_tau exact_scip p10
 chain_graph_tau cjt_scip p10
 chain_graph_tau cjt_scip_cut p10
+chain_graph_tau cjt_ipopt p10
 chain_graph_tau ariel p10
 chain_graph_tau cve p10
 chain_graph_tau cve_eps_0.1 p10
@@ -291,6 +320,7 @@ chain_graph_tau cnmc p10
 cg_lp exact_scip q
 cg_lp cjt_scip q
 cg_lp cjt_scip_cut q
+cg_lp cjt_ipopt q
 cg_lp ariel q
 cg_lp cve q
 cg_lp cve_eps_0.1 q
@@ -301,6 +331,7 @@ cg_lp cnmc q
 cg_nonconvex exact_scip q
 cg_nonconvex cjt_scip q
 cg_nonconvex cjt_scip_cut q
+cg_nonconvex cjt_ipopt q
 cg_nonconvex ariel q
 cg_nonconvex cve q
 cg_nonconvex cve_eps_0.1 q
@@ -311,6 +342,7 @@ cg_nonconvex cnmc q
 cg_court exact_scip q
 cg_court cjt_scip q
 cg_court cjt_scip_cut q
+cg_court cjt_ipopt q
 cg_court ariel q
 cg_court cve q
 cg_court cve_eps_0.1 q
@@ -319,31 +351,37 @@ cg_court cdve q
 cg_court l2u q
 cg_court cnmc q
 tree_large_fr_ar cjt_scip_cut a10
+tree_large_fr_ar cjt_ipopt a10
 tree_large_fr_ar cve a10
 tree_large_fr_ar ivbp a10
 tree_large_fr_ar cdve a10
 tree_large_fr_ar ariel a10
 polytree_large_fr_ar cjt_scip_cut a10
+polytree_large_fr_ar cjt_ipopt a10
 polytree_large_fr_ar cve a10
 polytree_large_fr_ar ivbp a10
 polytree_large_fr_ar cdve a10
 polytree_large_fr_ar ariel a10
 tree_large_fr_ar cjt_scip_cut a30
+tree_large_fr_ar cjt_ipopt a30
 tree_large_fr_ar cve a30
 tree_large_fr_ar ivbp a30
 tree_large_fr_ar cdve a30
 tree_large_fr_ar ariel a30
 polytree_large_fr_ar cjt_scip_cut a30
+polytree_large_fr_ar cjt_ipopt a30
 polytree_large_fr_ar cve a30
 polytree_large_fr_ar ivbp a30
 polytree_large_fr_ar cdve a30
 polytree_large_fr_ar ariel a30
 strong_evidence cjt_scip_cut a40
+strong_evidence cjt_ipopt a40
 strong_evidence cve a40
 strong_evidence ivbp a40
 strong_evidence cdve a40
 strong_evidence ariel a40
 strong_evidence cjt_scip_cut a80
+strong_evidence cjt_ipopt a80
 strong_evidence cve a80
 strong_evidence ivbp a80
 strong_evidence cdve a80

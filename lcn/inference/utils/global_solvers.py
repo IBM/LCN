@@ -61,6 +61,34 @@ NO_SOLUTION = {TerminationCondition.infeasible, TerminationCondition.unbounded,
                TerminationCondition.infeasibleOrUnbounded}
 
 
+# Process-wide wall-clock deadline (time.time() seconds) of the current run.
+# The experiment runner sets it so that the time limit is PER INSTANCE: every
+# solve gets at most the time left before the deadline, and a solve that would
+# start after it is skipped (termination "deadline", never certified).
+_DEADLINE: Optional[float] = None
+
+
+def set_deadline(t: Optional[float]) -> None:
+    global _DEADLINE
+    _DEADLINE = None if t is None else float(t)
+
+
+def get_deadline() -> Optional[float]:
+    return _DEADLINE
+
+
+def clamp_time(limit: Optional[float]) -> Optional[float]:
+    """``limit`` capped by the time left before the deadline (>= 0)."""
+    if _DEADLINE is None:
+        return limit
+    rem = max(0.0, _DEADLINE - time.time())
+    return rem if limit is None else min(float(limit), rem)
+
+
+def deadline_passed(slack: float = 1.0) -> bool:
+    return _DEADLINE is not None and time.time() >= _DEADLINE - slack
+
+
 def couenne_executable() -> Optional[str]:
     """Path of the Couenne binary, or None if none is found."""
     for cand in (os.environ.get("LCN_COUENNE"), _DEFAULT_COUENNE):
@@ -129,6 +157,13 @@ class GlobalSolver:
         """Solve ``model`` (with its single active ``objective``)."""
         sense_max = _is_max(model)
         t0 = time.time()
+        tl = clamp_time(self.time_limit)
+        if _DEADLINE is not None and tl < 1.0:
+            return GlobalResult("deadline", False, None, None, None, None, 0.0)
+        if self.name == "scip":
+            self.opt.options['limits/time'] = tl
+        else:
+            self.opt.options['bonmin.time_limit'] = tl
         logfile = None
         kw = dict(load_solutions=False, tee=tee)
         if self.name == "couenne":

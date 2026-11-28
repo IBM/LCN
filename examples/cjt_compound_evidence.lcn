@@ -1,0 +1,28 @@
+# Two sites of the lcn_chain_graph alarm_cascade family (sites4, seed 1):
+# compound children {Call_k, Concern_k} (tau = True) below Alarm_k, and a
+# chain Sensor_1 -> Alarm_1 -> Sensor_2 -> Alarm_2.
+#
+# Regression for the CJT evidence route: for the query Call_2 with evidence
+# Sensor_1 = 1, the H4 augmentation puts Sensor_1 into the clique of the
+# compound node {Call_2, Concern_2}. The ordered row
+# ({Call_2, Concern_2} _||_ Sensor_1 | Alarm_2) is not entailed by a single
+# (atom-wise) LMC assertion, so the ordered tree used to be rejected and the
+# min-fill fallback widened the tree to the whole joint (16 atoms on the
+# four-site instance, where SCIP ran out of memory). The ordered triage now
+# skips that row and discharges the atom-wise assertions by a contraction
+# split on the node's cluster.
+prior_1: 0.01 <= P(Alarm_1) <= 0.223
+prior_2: 0.233 <= P(Alarm_2) <= 0.339
+prior_5: 0.073 <= P(Call_1) <= 0.138
+prior_6: 0.237 <= P(Call_2) <= 0.375
+prior_9: 0.027 <= P(Concern_1) <= 0.257
+prior_10: 0.291 <= P(Concern_2) <= 0.356
+prior_13: 0.07 <= P(Sensor_1) <= 0.206
+prior_14: 0.038 <= P(Sensor_2) <= 0.138
+component_1: 0.027 <= P(Call_1 and Concern_1) <= 0.138 ; True
+component_2: 0.237 <= P(Call_2 and Concern_2) <= 0.344 ; True
+link_1: 0.615 <= P(Alarm_1 | Sensor_1) <= 0.936
+link_2: 0.212 <= P(Call_1 and Concern_1 | Alarm_1) <= 0.328 ; True
+link_3: 0.479 <= P(Sensor_2 | Alarm_1) <= 0.758
+link_4: 0.644 <= P(Alarm_2 | Sensor_2) <= 0.842
+link_5: 0.592 <= P(Call_2 and Concern_2 | Alarm_2) <= 0.771 ; True

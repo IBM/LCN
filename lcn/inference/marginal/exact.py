@@ -39,7 +39,7 @@ from typing import Dict, Tuple
 # Local
 from lcn.core.model import LCN, SentenceType, Formula
 from lcn.core.independencies import Independencies
-from lcn.inference.utils.global_solvers import GlobalSolver
+from lcn.inference.utils.global_solvers import GlobalSolver, clamp_time
 from lcn.inference.utils.common import (
     make_conjunction, check_consistency, make_ipopt,
     lmc_constraint_groups_vec, build_truth_table,
@@ -817,8 +817,8 @@ class ExactInference:
 
         ipopt_mode = "exact" if mode == "slow" else "fast"
         solver = _make_ipopt(debug=debug, mode=ipopt_mode)
-        solver.options['max_cpu_time'] = float(time_limit)
-        solver.options['max_wall_time'] = float(time_limit)  # ignored if unsupported
+        solver.options['max_cpu_time'] = max(1.0, float(clamp_time(time_limit)))
+        solver.options['max_wall_time'] = max(1.0, float(clamp_time(time_limit)))  # ignored if unsupported
         tee = bool(debug) or (verbosity == 2)
 
         # Lazy feasible seeds for the SLSQP fallback (computed once, only if
@@ -950,8 +950,8 @@ class ExactInference:
         # the caller's time_limit (ipopt CPU time, plus a best-effort wall cap).
         ipopt_mode = "exact" if mode == "slow" else "fast"
         solver = _make_ipopt(debug=debug, mode=ipopt_mode)
-        solver.options['max_cpu_time'] = float(time_limit)
-        solver.options['max_wall_time'] = float(time_limit)  # ignored if unsupported
+        solver.options['max_cpu_time'] = max(1.0, float(clamp_time(time_limit)))
+        solver.options['max_wall_time'] = max(1.0, float(clamp_time(time_limit)))  # ignored if unsupported
 
         # Stream ipopt's log at verbosity 2 (or under debug).
         tee = bool(debug) or (verbosity == 2)

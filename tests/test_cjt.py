@@ -656,3 +656,86 @@ class TestAugmentedTreeRIP:
         assert hi == pytest.approx(0.2706, abs=1e-3)
         assert lo == pytest.approx(0.0499, abs=2e-3)
 
+
+
+# ======================================================================
+# Ordered triage with skipped rows + contraction split (compound query
+# node under evidence; examples/cjt_compound_evidence.lcn)
+# ======================================================================
+
+class TestCompoundQueryEvidence:
+
+    _FILE = os.path.join(_ROOT, "examples", "cjt_compound_evidence.lcn")
+    _EV = {"Sensor_1": 1}
+
+    def _cnv(self):
+        lcn = LCN()
+        _quiet(lcn.from_lcn, file_name=self._FILE)
+        return _quiet(CredalNetworkVertices.from_lcn, lcn, method="linear",
+                      solve_families=False, verbosity=0)
+
+    def test_augmented_tree_is_ordered_and_narrow(self):
+        from lcn.inference.marginal.cn.cjt import _build_jt_and_hosts
+        for q in ("Call_2", "Concern_2"):
+            jt, sbh, lbh, qc, over, fb = _build_jt_and_hosts(
+                self._cnv(), q, self._EV, 16)
+            assert not over and not fb and qc is not None
+            assert jt.h3["mode"] == "ordered" and jt.h3["holds"]
+            assert jt.h3["skipped_rows"] >= 1 and jt.h3["split"] >= 1
+            assert jt.max_cluster_size() <= 4 and jt.rip
+
+    @_needs_scip
+    def test_certified_and_within_hand_bounds(self):
+        jt = CredalJT(cnv=self._cnv())
+        _quiet(jt.run, evidence=self._EV, solver="scip", verbosity=0,
+               time_limit=60)
+        assert jt.d5_exact and jt.certified
+        assert all(st["structural"] for st in jt.atom_status.values())
+        m = jt.singleton_marginals
+        # Hand bound from single-atom LMC rows (A2 _||_ S1 | S2 and
+        # S2 _||_ S1 | A1): P(A2|S1) >= 0.644 * 0.479 * 0.615 = 0.19.
+        assert m["Alarm_2"][0] >= 0.644 * 0.479 * 0.615 - 1e-6
+        # The atom-wise LMC of {Call_2, Concern_2} does not give
+        # Call_2 _||_ S1 | A2 without positivity: Call_2 = Concern_2 = f(S1)
+        # given A2 satisfies both rows, so a lower bound of 0 is genuine.
+        assert m["Call_2"][0] == pytest.approx(0.0, abs=_TOL)
+
+    @_needs_scip
+    def test_one_site_matches_2n_program(self):
+        # The 2^n program certifies too little of the two-site instance under
+        # evidence; one site (4 atoms) has the same structure. Certified 2^n
+        # endpoints must equal CJT's, and every 2^n incumbent (a feasible
+        # point, so inside the true interval) must lie within CJT's certified
+        # interval.
+        f = os.path.join(_ROOT, "examples", "cjt_compound_evidence_1site.lcn")
+        lcn = LCN()
+        _quiet(lcn.from_lcn, file_name=f)
+        cnv = _quiet(CredalNetworkVertices.from_lcn, lcn, method="linear",
+                     solve_families=False, verbosity=0)
+        jt = CredalJT(cnv=cnv)
+        _quiet(jt.run, evidence=self._EV, solver="scip", verbosity=0,
+               time_limit=60)
+        assert jt.d5_exact and jt.certified
+        assert jt.h3["mode"] == "ordered"
+        m = jt.singleton_marginals
+        lcn2 = LCN()
+        _quiet(lcn2.from_lcn, file_name=f)
+        ei = ExactInference(lcn2)
+        raw = _quiet(ei.run, evidence=self._EV, solver="scip", verbosity=0,
+                     time_limit=60)
+        n_cert = 0
+        for atom, (lo_arr, hi_arr) in raw.items():
+            if atom not in m:
+                continue
+            for k, sense, val in ((0, "min", lo_arr[1]), (1, "max", hi_arr[1])):
+                st = ei.status[atom][sense][2]
+                if st == "confirmed":
+                    assert m[atom][k] == pytest.approx(val, abs=_TOL)
+                    n_cert += 1
+                elif st == "unconfirmed":
+                    # incumbent: no better than the certified endpoint
+                    if k == 0:
+                        assert val >= m[atom][0] - _TOL
+                    else:
+                        assert val <= m[atom][1] + _TOL
+        assert n_cert >= 2

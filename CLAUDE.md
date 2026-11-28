@@ -101,8 +101,8 @@ There is **no** `lcn/inference/legacy/` package — it was removed; the active e
 - `results_legacy/` holds the pre-revision logs (old names, uncorrected CJT reference) — never use them as a reference.
 - **ICML-revision Phase 2 additions** (see `docs/research-chain-lcn/icml2027/FIXES.md`):
   - Runs `l2u` (pyAgrum `CNLoopyPropagation`; binary nodes only; no guarantee) and `cnmc` (`CNMonteCarloSampling`; inner for D_SE; aborts if a sampled vertex gives P(e) = 0). Both bypass the `.vtx` cache.
-  - Per-endpoint budget: `--per-solve-limit S` on both runners gives run names `cjt_scip_ps<S>` / `exact_*_ps<S>`. Without it, the budget is the default split 0.9·T/(2n), recorded as `per_solve_limit`. `--atoms a,b` makes CJT solve only those atoms.
-  - `resolve_uncertified.py plan|run` re-solves uncertified CJT endpoints. Analyze the result with `--resolved cjt_scip_ps<S>`.
+  - **Time limit is per instance (1 h).** `exact`/`cjt` get a run deadline at 0.95·T (`global_solvers.set_deadline`/`clamp_time`: every SCIP/Couenne/ipopt solve gets the time left; a solve past the deadline is skipped, termination `deadline`); recorded as `engine_budget`. A global-solver run whose marginals are not ALL certified is `status: "timeout"` (`_apply_timeout_rule`, `timeout_reason` deadline/uncertified, partial bounds kept). `--per-solve-limit S` (run names `*_ps<S>`) only adds a per-solve cap. `--atoms a,b` makes CJT solve only those atoms.
+  - `resolve_uncertified.py` (per-endpoint re-solves) is NOT used by the revision grids (stage 2 dropped 2026-11-28).
   - `analyze_results.py`:
     - `--vacuous` adds an [0, 1] baseline row;
     - new columns `ref_w_med`, `ref_w_ge08`, `nmae`, `mae_ci_lo/hi` (instance-level bootstrap);

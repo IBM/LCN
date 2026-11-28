@@ -40,8 +40,8 @@ ALL_RUNS = ["exact_scip", "exact_ipopt", "ariel", "cjt_scip", "cjt_ipopt",
             "cve", "cve_eps_0.1", "ivbp", "cdve", "l2u", "cnmc"]
 # Evidence runs: CJT with and without the CVE objective cut, the 2^n program
 # (n <= 15) as a second reference, every compiled method.
-EV_RUNS = ["exact_scip", "cjt_scip", "cjt_scip_cut", "ariel", "cve",
-           "cve_eps_0.1", "ivbp", "cdve", "l2u", "cnmc"]
+EV_RUNS = ["exact_scip", "cjt_scip", "cjt_scip_cut", "cjt_ipopt", "ariel",
+           "cve", "cve_eps_0.1", "ivbp", "cdve", "l2u", "cnmc"]
 GLOBAL_ALT = ["exact_couenne", "cjt_couenne"]
 
 
@@ -91,10 +91,12 @@ def phase2d_evidence():
     out += lines(["cg_lp", "cg_nonconvex", "cg_court"], EV_RUNS, "q")
     for k in ("a10", "a30"):
         out += lines(["tree_large_fr_ar", "polytree_large_fr_ar"],
-                     ["cjt_scip_cut", "cve", "ivbp", "cdve", "ariel"], k)
+                     ["cjt_scip_cut", "cjt_ipopt", "cve", "ivbp", "cdve",
+                      "ariel"], k)
     for k in ("a40", "a80"):
         out += lines(["strong_evidence"],
-                     ["cjt_scip_cut", "cve", "ivbp", "cdve", "ariel"], k)
+                     ["cjt_scip_cut", "cjt_ipopt", "cve", "ivbp", "cdve",
+                      "ariel"], k)
     return out
 
 

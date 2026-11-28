@@ -1,0 +1,13 @@
+# One site of examples/cjt_compound_evidence.lcn (4 atoms): Sensor_1 ->
+# Alarm_1 -> {Call_1, Concern_1} (tau = True). Same structural case -- the
+# evidence Sensor_1 is a non-parent ancestor of the compound query node, so
+# the H4 augmentation adds it to that node's clique and the ordered row is
+# skipped -- but small enough for the 2^n SCIP program to certify under
+# evidence, which the CJT bounds are compared with.
+prior_1: 0.01 <= P(Alarm_1) <= 0.223
+prior_5: 0.073 <= P(Call_1) <= 0.138
+prior_9: 0.027 <= P(Concern_1) <= 0.257
+prior_13: 0.07 <= P(Sensor_1) <= 0.206
+component_1: 0.027 <= P(Call_1 and Concern_1) <= 0.138 ; True
+link_1: 0.615 <= P(Alarm_1 | Sensor_1) <= 0.936
+link_2: 0.212 <= P(Call_1 and Concern_1 | Alarm_1) <= 0.328 ; True

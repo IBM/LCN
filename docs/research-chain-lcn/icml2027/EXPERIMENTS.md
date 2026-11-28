@@ -2,6 +2,8 @@
 
 This plan supersedes the "How to run" and grid sections of `FIXES.md` (Phase 2 / 2b) and the old `experiments/slurm/phase2_*.txt` manifests. Review IDs (`C2`, `M5`, `m14`, `Q3`, …) refer to `REVIEW.md`.
 
+**Time limit: 1 hour per instance** (one run on one instance; decided 2026-11-28). The exact engines (`exact_*`, `cjt_*`) solve their endpoints one after another, each with the time left before a run deadline at 0.95 h (`global_solvers.set_deadline`; there is no fixed per-endpoint slice). A run of a global solver (SCIP, Couenne) whose marginals are not **all** certified within the hour is a **timeout** (`timeout_reason` = `deadline` or `uncertified`); its partial bounds stay in the record. There are no per-endpoint re-solves (the former stage 2 is dropped).
+
 Everything runs on the current code. The Nov 12–13 results in `results/` predate the Phase 1 code fixes (CVE/IVBP numerics, the CJT ordered/hybrid triage and its RIP check). They were moved to `results_iclr_rebuttal/` (2026-11-28) before anything was submitted: `run_experiment.py` resumes from existing records and would otherwise skip those instances silently.
 
 - **Phase 1** reruns what the paper reports now, *except* the realistic instances: the random family-realizable sets and the `nr_*` sets, without evidence.
@@ -109,7 +111,6 @@ Every record carries `host` and `cpu_model` (m13), plus `evidence_level`: `ev<K>
   - otherwise **unknown**.
 
   This replaces the timeout-tolerant oracle (m15), and `analyze_results.py` drops inconsistent instances and reports every compiled method that answers on one (M5).
-- **Long budget:** the stage-2 resolve below, at 1800 s per endpoint.
 - **Couenne:** 0.5.8, installed from the AMPL distribution of the COIN-OR binaries in its own env `/proj/guardian/radu/envs/couenne`. Couenne is not on conda-forge; the separate env leaves the main env's ipopt alone. Bounds are parsed from Couenne's log and rounded outward. Gurobi and BARON are not available.
 - **Accept when:**
   - the realistic certification rate is reported over **all** instances of these sets;
@@ -131,14 +132,14 @@ Every record carries `host` and `cpu_model` (m13), plus `evidence_level`: `ev<K>
   The old manifest used K = 10, which observes every atom at n ≤ 10.
 - **Runs:**
   - `exact_scip` (n ≤ 15, a second reference under evidence);
-  - `cjt_scip` and **`cjt_scip_cut`**;
+  - `cjt_scip`, **`cjt_scip_cut`** and `cjt_ipopt`;
   - `ariel`, `cve`, `cve_eps_0.1`, `ivbp`, `cdve`, `l2u`, `cnmc`.
 - **Aligned (strong) evidence** for the M2 fix: K child atoms, all = 1.
   - `eva10` and `eva30` on `tree_large_fr_ar` and `polytree_large_fr_ar`;
   - `eva40` and `eva80` on `strong_evidence` (`cn_strong_evidence_star`, `ivbp_tiny_mass`);
-  - runs: `cjt_scip_cut`, `cve`, `ivbp`, `cdve`, `ariel`.
+  - runs: `cjt_scip_cut`, `cjt_ipopt`, `cve`, `ivbp`, `cdve`, `ariel`.
 - **The CVE objective cut** (`cjt_<S>_cut`, decided 2026-11-28):
-  - **What it does:** under evidence, CVE runs first, with at most 10% of the run limit and at most 600 s. Its interval becomes a valid objective cut for every CJT endpoint, P(a|e) ≥ lo − 10⁻⁶ for the min and ≤ hi + 10⁻⁶ for the max. The endpoint budget is split over the remaining time.
+  - **What it does:** under evidence, CVE runs first, with at most 10% of the run limit and at most 600 s. Its interval becomes a valid objective cut for every CJT endpoint, P(a|e) ≥ lo − 10⁻⁶ for the min and ≤ hi + 10⁻⁶ for the max. CVE's time counts against the instance's hour.
   - **When it applies:** only when `cn_factorizing` is True, which always holds for DAG-structured LCNs. Then D_LCN ⊆ the strong extension (prop:inclusion), so CVE's interval is outer for D_LCN.
   - **Effect:** the optimum is unchanged, but the dual bound starts at the cut, so an endpoint certifies as soon as SCIP reaches the cut with a primal point. Where CVE is exact (realizable instances), this is immediate.
   - **Records:** each solve carries `cut` and `cut_binding` (the dual met the cut, so the certificate rests on the cut's validity). The run carries `cjt_cut` (used, reason, CVE time, factorizing).
@@ -166,9 +167,9 @@ Every record carries `host` and `cpu_model` (m13), plus `evidence_level`: `ev<K>
 
 ### 2F. Independent validation of the reference (M5, Q3, Q4)
 - **Analysis only:** `analyze_results.py --check-duals [--duals-csv D.csv]` on every `*_fr` and `*_fr_ar` set. CVE serves as the second reference: certified CJT endpoints must match it, and uncertified duals must lie on the outer side. Uses Phase 1 and 2A.
-- **2^n cross-check:** stage-2 resolve of `exact_scip` at 1800 s per endpoint on the n ≤ 15 sets, including every `nr_*` instance at n = 10.
-- **Forensics** (stage 2): `resolve_uncertified.py plan-violations --violations V.csv --as cjt_scip_ft1e-09`, for every guarantee violation over 10⁻⁴, every non-outer CVE atom and every `--check-duals` problem.
-  - **What a task does:** it re-solves the endpoint with SCIP `numerics/feastol` = 10⁻⁹ (run `cjt_scip_ft1e-09_ps1800`) and checks the primal point in **exact rational arithmetic**. That check (`global_solvers.exact_violation`, recorded as `exact_check` per solve) converts every float value and coefficient to a Fraction and evaluates every row exactly.
+- **2^n cross-check:** the `exact_scip` runs of the grids (n ≤ 15, 1 h per instance), on the instances where both are certified.
+- **Forensics** (after the grids): for every instance with a guarantee violation over 10⁻⁴, a non-outer CVE atom or a `--check-duals` problem, one ordinary per-instance run `cjt_scip_ft1e-09` (1 h).
+  - **What a run does:** it solves the instance with SCIP `numerics/feastol` = 10⁻⁹ and checks each primal point in **exact rational arithmetic**. That check (`global_solvers.exact_violation`, recorded as `exact_check` per solve) converts every float value and coefficient to a Fraction and evaluates every row exactly.
   - **Attribution:** each case is attributed to SCIP tolerance, LP tolerance or a bug.
 - **Inconsistent LCNs:** see `consistency_scip` in 2C.
 - **Accept when:** there are zero unexplained violations, and the body gives the agreement rate of the reference with CVE and with the 2^n program.
@@ -182,12 +183,12 @@ Every record carries `host` and `cpu_model` (m13), plus `evidence_level`: `ev<K>
 - **Multilinear/MILP credal baseline** (de Campos & Cozman): **not implemented** (decision 2026-11-28). The paper states why: it covers only the DAG-structured, realizable subclass, where CVE is already exact, and the ordered-rows ablation is the closer comparison for the 2^n program.
 - **Accept when:** every baseline appears in `tab:summary` or the appendix, with its time and accuracy.
 
-### 2H. Budgets, sweeps, statistics (M7, m12, m13, m14): `phase2h_sweeps.txt`, 2,160 tasks, plus stage 2
+### 2H. Sweeps and statistics (m12, m13, m14): `phase2h_sweeps.txt`, 2,160 tasks
 - **Sweeps (m14):**
   - `cve_eps_0.1` on the Phase 1 `*_fr` sets (`cve_eps_0.01` is in Phase 1; 2A runs 0.1 on the dense sets);
   - `cve_eps_1` and `cdve_r0` on the `*_fr` and dense small sets;
   - `cve_eps_0.01` on the dense small sets.
-- **Certification vs per-endpoint budget** (stage 2): per-endpoint resolve of every uncertified `cjt_scip` endpoint of Phase 1, 2A, 2B and 2C at S = 300 and S = 1800. Together with the default 0.9·T/(2n) split, this gives three points per curve.
+- **Budget (M7):** one budget, 1 h per instance. The certification-vs-budget curve is read off the per-instance times of the certified runs (cactus plot), not from per-endpoint re-solves.
 - **Hardware:** `host` and `cpu_model` in every record; every set, the realistic ones included, runs on the cluster.
 - **Analysis only:**
   - instance-level bootstrap CIs;
@@ -200,17 +201,9 @@ Every record carries `host` and `cpu_model` (m13), plus `evidence_level`: `ev<K>
 
 ---
 
-## Stage 2: re-solves (after the grids), one task per endpoint
+## Stage 2: dropped (2026-11-28)
 
-| Plan | Purpose |
-|---|---|
-| `plan --reference cjt_scip --per-solve-limit 1800` | M7, C2c, all ev0 sets |
-| `plan --reference cjt_scip --per-solve-limit 300` | M7 budget curve |
-| `plan --reference cjt_scip_cut --per-solve-limit 1800 --levels ev1 ev3 evp10 evq eva10 eva30 eva40 eva80` | 2D |
-| `plan --reference exact_scip --per-solve-limit 1800` | M5 2^n cross-check, n ≤ 15 |
-| `plan-violations --as cjt_scip_ft1e-09` (from the `--violations` / `--duals-csv` CSVs) | M5 forensics |
-
-Each plan goes through `taskpool.py make-resolve PLAN.jsonl -o tasks/resolve_*.tasks` and is appended to the queue. The analysis applies them in order: `analyze_results.py --resolved cjt_scip_ps300 cjt_scip_ps1800`.
+The per-endpoint re-solves at 300 s / 1800 s (`resolve_uncertified.py`) do not fit the one-hour-per-instance rule and are not run. The M5 forensics are per-instance `cjt_scip_ft1e-09` runs (2F).
 
 ## Size and schedule
 
@@ -225,16 +218,15 @@ Each plan goes through `taskpool.py make-resolve PLAN.jsonl -o tasks/resolve_*.t
 | 2G baselines | 81 | 5,063 |
 | 2H sweeps | 36 | 2,160 |
 | **Total grids** | 830 | **49,476** |
-| Stage 2 | | 2–5k endpoints × ≤ 1 h |
 
 - **Worst case:** under 50k CPU-h at 1 h per task.
 - **Expected:** most tasks take seconds; the heavy part is uncertified CJT/exact endpoints and CVE memory-outs.
-- **Wall time:** at about 4,800 CPUs, roughly **half a day for Phase 1 + 2** and about 1 day for stage 2.
+- **Wall time:** at about 4,800 CPUs, roughly **half a day for Phase 1 + 2**.
 
 **Order:**
 1. Move `results/` aside; smoke-test (done 2026-11-28, see below).
 2. Queue Phase 1, then 2A, 2C, 2E, 2B, 2G, 2H, 2D, and start the feeder.
-3. When Phase 1 and 2A–2C are in, plan and queue stage 2.
+3. After the grids: the forensics runs (2F).
 4. Analysis: regenerate `outputs/` and `figs/` with `make_exp_artifacts.py`, copied to `icml2027/`.
 
 ## Smoke test (2026-11-28)

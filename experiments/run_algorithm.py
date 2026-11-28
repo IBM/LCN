@@ -50,6 +50,8 @@ from lcn.inference.marginal.cn.ivbp import IntervalBP
 from lcn.inference.marginal.cn.cdve import CDVE
 from lcn.inference.marginal.cn.cve import CredalVE
 from lcn.inference.marginal.cn.cjt import CredalJT
+from lcn.inference.utils.global_solvers import (GLOBAL_SOLVERS, deadline_passed,  # noqa: E402
+                                                set_deadline)
 
 
 def set_num_threads(n):
@@ -277,20 +279,34 @@ def _run_single_worker(queue, lcn_file, algorithm, evidence, verbosity, kwargs,
     queue.put(result)
 
 
-def per_solve_limit(lcn_file, time_limit, margin=0.9):
-    """Per-solve time limit that keeps all 2 * n_atoms endpoint solves of an
-    exact engine within ``margin * time_limit`` seconds of wall clock."""
-    import contextlib
-    import io
-    n_atoms = 1
-    try:
-        lcn = LCN()
-        with contextlib.redirect_stdout(io.StringIO()):
-            lcn.from_lcn(file_name=lcn_file)
-        n_atoms = max(1, len(lcn.atoms))
-    except Exception:  # noqa: BLE001 -- fall back to one atom
-        pass
-    return max(1.0, margin * float(time_limit) / (2 * n_atoms))
+# Share of the per-instance time limit the exact engines may use before they
+# stop (the rest covers writing the record before the watchdog fires).
+DEADLINE_SHARE = 0.95
+
+
+def _apply_timeout_rule(result, algorithm, kwargs):
+    """A run of a GLOBAL solver (exact / cjt with scip or couenne) counts as a
+    timeout unless every marginal it solved is certified within the time
+    limit. The partial bounds stay in the record; ``timeout_reason`` is
+    "deadline" (the run deadline was reached) or "uncertified" (a solve ended
+    uncertified before it, e.g. a numerical stop or a non-exact route)."""
+    if algorithm not in ("exact", "cjt") or result.get("status") != "ok":
+        return result
+    if kwargs.get("solver") not in GLOBAL_SOLVERS:
+        return result
+    if algorithm == "cjt":
+        ok = bool(result.get("cjt_certified"))
+    else:
+        st = result.get("exact_status") or {}
+        ok = bool(st) and all(v == "confirmed" for e in st.values()
+                              for v in e.values())
+    if not ok:
+        result["status"] = "timeout"
+        result["timeout_reason"] = ("deadline" if deadline_passed()
+                                    else "uncertified")
+        result["error"] = ("not every marginal certified within the time "
+                           f"limit ({result['timeout_reason']})")
+    return result
 
 
 def _cve_cut(lcn_file, evidence, budget, memory_limit_gb=None):
@@ -375,21 +391,23 @@ def run_single(lcn_file, algorithm, evidence=None, verbosity=0,
     if algorithm not in STAGES:
         run_name(algorithm, kwargs)          # validates the solver
 
-    # The exact engines take a PER-SOLVE limit and solve two endpoints per atom.
-    # Split the wall-clock budget across those solves (keeping a 10% margin
-    # for building the model) so the engine always stops cleanly -- returning
-    # sound partial bounds, marked uncertified -- before the watchdog kills the
-    # run and discards everything. (No-op for other algorithms.)
+    # The time limit is PER INSTANCE (one run on one instance). The exact
+    # engines (exact, cjt) solve two endpoints per atom one after another;
+    # every solve may use the time left before a run deadline at
+    # DEADLINE_SHARE * time_limit (set in the worker, global_solvers.set_deadline),
+    # so the engine stops cleanly -- with sound partial bounds -- before the
+    # watchdog kills the run. A run of a global solver whose endpoints are not
+    # all certified by then is a TIMEOUT (_apply_timeout_rule). An explicit
+    # --per-solve-limit (runs *_ps<S>) additionally caps each solve.
     if algorithm == "cjt" and kwargs.get("cut") and evidence:
         kwargs["cut_cve_budget"] = (
             min(_CUT_CVE_MAX, _CUT_CVE_SHARE * time_limit)
             if time_limit is not None else _CUT_CVE_MAX)
     if algorithm in ("exact", "cjt") and kwargs.get("per_solve") is not None:
         kwargs["engine_time_limit"] = float(kwargs["per_solve"])
-    if (time_limit is not None and algorithm in ("exact", "cjt")
-            and "engine_time_limit" not in kwargs):
-        budget = time_limit - kwargs.get("cut_cve_budget", 0.0)
-        kwargs["engine_time_limit"] = per_solve_limit(lcn_file, budget)
+    if time_limit is not None and algorithm in ("exact", "cjt"):
+        kwargs.setdefault("engine_time_limit", float(time_limit))
+        kwargs["_deadline"] = time.time() + DEADLINE_SHARE * float(time_limit)
     if algorithm == "consistency" and "engine_time_limit" not in kwargs:
         kwargs["engine_time_limit"] = (0.9 * time_limit if time_limit
                                        is not None else 3600.0)
@@ -469,6 +487,8 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
     """Run one algorithm on one LCN instance (no timeout enforcement)."""
     if evidence is None:
         evidence = {}
+    deadline = kwargs.pop("_deadline", None)
+    set_deadline(deadline)
 
     # Load LCN
     lcn_model = LCN()
@@ -484,11 +504,12 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
         "marginals": {},
         "error": None,
     }
-    # Per-endpoint budget of the exact engines (exact, cjt), recorded so the
-    # analysis can report it: --per-solve-limit, or the default split
-    # 0.9 * time_limit / (2 n) of run_single.
-    if kwargs.get("engine_time_limit") is not None:
-        result["per_solve_limit"] = float(kwargs["engine_time_limit"])
+    # Budget of the exact engines (exact, cjt): the per-instance deadline, and
+    # an explicit per-endpoint cap (--per-solve-limit) when given.
+    if deadline is not None:
+        result["engine_budget"] = round(deadline - time.time(), 1)
+    if kwargs.get("per_solve") is not None:
+        result["per_solve_limit"] = float(kwargs["per_solve"])
 
     try:
         t_start = time.time()
@@ -835,6 +856,7 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
         result["total_time"] = round(
             result["build_time"] + result["run_time"], 4)
         result["marginals"] = _marginals_to_dict(marginals)
+        _apply_timeout_rule(result, algorithm, kwargs)
 
     except Exception as e:
         result["status"] = "error"
@@ -865,10 +887,10 @@ def add_algorithm_arguments(parser):
         help="exact / cjt with SCIP: numerics/feastol (run suffix _ft<F>)")
     g.add_argument(
         "--per-solve-limit", type=float, default=None,
-        help="exact / cjt: seconds per endpoint solve. Default: the wall-clock "
-             "limit split as 0.9 * time_limit / (2 * n_atoms), so every "
-             "endpoint fits in one run (16 s at n=100 with a 3600 s run). With "
-             "a fixed value, unfinished endpoints are lost at the run limit")
+        help="exact / cjt: cap on each endpoint solve (run suffix _ps<S>). "
+             "Default: none -- the time limit is per instance, and every "
+             "solve may use the time left before the run deadline (0.95 of "
+             "the limit)")
     g.add_argument(
         "--atoms", type=str, default=None,
         help="cjt: comma-separated query atoms to solve (default: all); used "

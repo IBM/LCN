@@ -38,6 +38,12 @@ import runs as R  # noqa: E402
 
 _ALARM = os.path.join(_ROOT, "examples", "alarm.lcn")
 
+from pyomo.environ import SolverFactory  # noqa: E402
+
+_needs_scip = pytest.mark.skipif(
+    not SolverFactory("scip").available(exception_flag=False),
+    reason="SCIP solver not available")
+
 
 def _parse(argv):
     p = argparse.ArgumentParser()
@@ -153,10 +159,48 @@ def test_timeout_record_carries_identity():
     assert r["run"] == "cve_eps_0.1" and r["params"] == {"epsilon": 0.1}
 
 
-def test_exact_engines_split_the_wall_budget_per_solve():
-    per = ra.per_solve_limit(_ALARM, 1200)
-    assert per == pytest.approx(0.9 * 1200 / 10)
-    assert 2 * 5 * per < 1200
+def test_deadline_clamps_every_solve():
+    # The time limit is per instance: each solve gets the time left.
+    import time as _t
+    from lcn.inference.utils import global_solvers as gs
+    gs.set_deadline(_t.time() + 10)
+    try:
+        assert gs.clamp_time(3600) <= 10 and not gs.deadline_passed()
+        gs.set_deadline(_t.time() - 1)
+        assert gs.clamp_time(3600) == 0.0 and gs.deadline_passed()
+    finally:
+        gs.set_deadline(None)
+    assert gs.clamp_time(3600) == 3600
+
+
+def test_timeout_rule_requires_every_marginal_certified():
+    kw = {"solver": "scip"}
+    cert = {"status": "ok", "cjt_certified": True}
+    part = {"status": "ok", "cjt_certified": False}
+    assert ra._apply_timeout_rule(dict(cert), "cjt", kw)["status"] == "ok"
+    r = ra._apply_timeout_rule(dict(part), "cjt", kw)
+    assert r["status"] == "timeout" and r["timeout_reason"] == "uncertified"
+    # local solver: no certificate is expected
+    assert ra._apply_timeout_rule(dict(part), "cjt",
+                                  {"solver": "ipopt"})["status"] == "ok"
+    ex = {"status": "ok", "exact_status": {
+        "a": {"min": "confirmed", "max": "unconfirmed"}}}
+    assert ra._apply_timeout_rule(dict(ex), "exact", kw)["status"] == "timeout"
+    ex["exact_status"]["a"]["max"] = "confirmed"
+    assert ra._apply_timeout_rule(dict(ex), "exact", kw)["status"] == "ok"
+    # other engines are untouched
+    assert ra._apply_timeout_rule(dict(part), "cve", kw)["status"] == "ok"
+
+
+@_needs_scip
+def test_cjt_run_respects_the_instance_deadline():
+    r = ra.run_single(_ALARM, "cjt", solver="scip", verbosity=0,
+                      time_limit=30)
+    assert r["status"] in ("ok", "timeout"), r.get("error")
+    assert r["total_time"] < 30 and r["engine_budget"] <= 0.95 * 30
+    if r["status"] == "timeout":
+        assert r["marginals"] and r["timeout_reason"] in ("deadline",
+                                                          "uncertified")
 
 
 def test_per_instance_evidence_is_deterministic():

@@ -64,7 +64,7 @@ from pyomo.environ import (
 from lcn.inference.marginal.cn.coupling import CouplingConstraints
 from lcn.inference.marginal.cn.potentials import min_fill_order
 from lcn.inference.marginal.exact import _read_gap, _is_vacuous
-from lcn.inference.utils.global_solvers import (GLOBAL_SOLVERS, GlobalSolver,
+from lcn.inference.utils.global_solvers import (GLOBAL_SOLVERS, GlobalSolver, clamp_time,
                                                 exact_violation)
 from lcn.core.model import LCN, SentenceType
 from lcn.inference.marginal.cn.vertices import CredalNetworkVertices
@@ -1240,8 +1240,8 @@ def _solve_sense(model, jt, obj_expr, csize, sense, solver, time_limit,
     # ipopt multi-restart
     opt = make_ipopt(debug=(verbosity > 2), mode="exact")
     if time_limit is not None:
-        opt.options['max_cpu_time'] = float(time_limit)
-        opt.options['max_wall_time'] = float(time_limit)
+        opt.options['max_cpu_time'] = max(1.0, float(clamp_time(time_limit)))
+        opt.options['max_wall_time'] = max(1.0, float(clamp_time(time_limit)))
 
     def _once():
         try:
@@ -1387,9 +1387,29 @@ def _triage_ordered(cnv, jt):
     rejected the ordered tree outright, and the min-fill fallback could widen
     a treewidth-3 LCN to one n-atom cluster or relax its assertions.
 
+    SKIPPED rows. An ordered row that no single LMC assertion entails (e.g.
+    a compound query node {C1, C2} whose clique gained a non-parent evidence
+    node E through the H4 augmentation: the LMC is atom-wise,
+    (C1 _||_ E | P, C2) and (C2 _||_ E | P, C1), and the block row
+    ({C1, C2} _||_ E | P) would need the intersection property) is not
+    imposed. Node x then keeps its whole clique N_x as parents: every
+    reconstructed joint factorizes along the DAG G' = G + (N_x - pa(x) -> x)
+    (acyclic: N_x are topological predecessors of x), so the assertions are
+    checked against G' instead of G. Without skipped rows G' = G.
+
+    Residuals are discharged in this order: (i) implied by a node
+    d-separation of G'; (ii) CONTRACTION SPLIT: for a cluster H containing
+    X u Z, with Y1 = Y & atoms(H) and Y2 = Y - Y1, if (X _||_ Y2 | Z u Y1)
+    is implied by G', impose (X _||_ Y1 | Z) on H (a decomposition of the
+    assertion, so sound); contraction gives X _||_ Y | Z, no positivity;
+    (iii) reduced against G* and entailed or hosted. Before (ii), the
+    augmented query tree of alarm_cascade (16 atoms, one evidence atom) was
+    rejected, and the min-fill fallback widened it to one 16-atom cluster
+    on which SCIP ran out of memory.
+
     Returns (lmc_by_host, ok, counts), counts = {"implied", "entailed",
-    "hosted"}. ok=False (=> caller uses the min-fill triage) if some ordered
-    row is not entailed or some residual has no host.
+    "hosted", "split", "skipped_rows"}. ok=False (=> caller uses the
+    min-fill triage) if some residual cannot be discharged.
     """
     import networkx as nx
     from lcn.core.independencies import IndependenceAssertion
@@ -1397,6 +1417,9 @@ def _triage_ordered(cnv, jt):
     na = cnv.cn.node_atoms
     parents = _node_parents(cnv)
     lmc_by_host: Dict[str, List] = {}
+    # Parents of the DAG G' the reconstructed joint factorizes along.
+    eff_parents = {v: set(ps) for v, ps in parents.items()}
+    skipped = 0
     for x in jt.elim_order:
         clique = jt.node_clique.get(x, {x}) - {x}
         pa = parents.get(x, set())
@@ -1409,7 +1432,10 @@ def _triage_ordered(cnv, jt):
         ra = sorted({a for v in rest for a in na[v]})
         za = sorted({a for v in pa for a in na[v]})
         if not _lmc_entails(lcn, xa, ra, za):
-            return {}, False, {}
+            # Not entailed: do not impose; x keeps N_x as parents in G'.
+            eff_parents[x] = set(clique)
+            skipped += 1
+            continue
         host = jt.host(sorted(set(xa) | set(ra) | set(za)))
         if host is None:
             return {}, False, {}
@@ -1424,13 +1450,24 @@ def _triage_ordered(cnv, jt):
     # (a d-separation between unions of WHOLE nodes) or a residual, discharged
     # individually on this tree.
     G = nx.DiGraph()
-    for v, ps in parents.items():
+    for v in na:
+        G.add_node(v)
+    for v, ps in eff_parents.items():
         G.add_node(v)
         for p in ps:
             G.add_edge(p, v)
     node_of = {a: v for v, ats in na.items() for a in ats}
-    counts = {"implied": 0, "entailed": 0, "hosted": 0}
+    counts = {"implied": 0, "entailed": 0, "hosted": 0, "split": 0,
+              "skipped_rows": skipped}
     imposed = set()
+
+    def _impose(host, X, Y, Z):
+        key = (frozenset(X), frozenset(Y), frozenset(Z))
+        if key not in imposed:
+            imposed.add(key)
+            lmc_by_host.setdefault(host, []).append(
+                IndependenceAssertion(list(X), list(Y), list(Z)))
+
     for a in lcn.independencies.get_assertions():
         if _implied_by_node_dsep(G, na, node_of, a):
             counts["implied"] += 1
@@ -1439,6 +1476,12 @@ def _triage_ordered(cnv, jt):
         if not Xa or not Ya:
             counts["entailed"] += 1
             continue
+        split = _contraction_split(jt, G, na, node_of, Xa, Ya, Za)
+        if split is not None:
+            host, Y1 = split
+            _impose(host, Xa, Y1, Za)
+            counts["split"] += 1
+            continue
         Y_in = jt.reduce_assertion(Xa, Ya, Za)
         if not Y_in:
             counts["entailed"] += 1
@@ -1446,13 +1489,34 @@ def _triage_ordered(cnv, jt):
         host = jt.host(sorted(set(Xa) | set(Y_in) | set(Za)))
         if host is None:
             return {}, False, counts
-        key = (frozenset(Xa), frozenset(Y_in), frozenset(Za))
-        if key not in imposed:
-            imposed.add(key)
-            lmc_by_host.setdefault(host, []).append(
-                IndependenceAssertion(list(Xa), list(Y_in), list(Za)))
+        _impose(host, Xa, Y_in, Za)
         counts["hosted"] += 1
     return lmc_by_host, True, counts
+
+
+def _contraction_split(jt, G, na, node_of, X, Y, Z):
+    """Discharge (X _||_ Y | Z) on a cluster H containing X u Z: with
+    Y1 = Y & atoms(H), Y2 = Y - Y1, return (H, Y1) if Y1 is non-empty and
+    (X _||_ Y2 | Z u Y1) is implied by a node d-separation of the DAG G the
+    reconstructed joints factorize along (``_implied_by_node_dsep``; trivially
+    when Y2 is empty). Imposing (X _||_ Y1 | Z) on H then gives the assertion
+    by contraction, without positivity. None if no cluster qualifies."""
+    from lcn.core.independencies import IndependenceAssertion
+    need = set(X) | set(Z)
+    for c in jt.cluster_ids:
+        atoms_c = set(jt.atoms[c])
+        if not need <= atoms_c:
+            continue
+        Y1 = sorted(set(Y) & atoms_c)
+        if not Y1:
+            continue
+        Y2 = sorted(set(Y) - atoms_c)
+        if Y2 and not _implied_by_node_dsep(
+                G, na, node_of,
+                IndependenceAssertion(list(X), Y2, sorted(set(Z) | set(Y1)))):
+            continue
+        return c, Y1
+    return None
 
 
 def ordered_markov_assertions(cnv):
@@ -1661,9 +1725,11 @@ def _build_jt_and_hosts(cnv, query, evidence, max_cluster_atoms):
             # are "entailed" by G*-separation after reduction or "hosted".
             jt_o.h3 = _h3_report(
                 n=n_lmc, entailed=cnt["entailed"], implied=cnt["implied"],
-                hosted=cnt["hosted"], relaxed=0, dropped=0, widened=0,
-                holds=True, mode="ordered",
+                hosted=cnt["hosted"] + cnt["split"], relaxed=0, dropped=0,
+                widened=0, holds=True, mode="ordered",
                 ordered_rows=sum(len(v) for v in lmc_o.values()))
+            jt_o.h3["split"] = cnt["split"]
+            jt_o.h3["skipped_rows"] = cnt["skipped_rows"]
             chosen = (jt_o, lmc_o)
 
     # Candidate 2: min-fill tree + exact G*-reduction + budget-limited widening.
