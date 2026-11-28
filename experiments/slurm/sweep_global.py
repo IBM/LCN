@@ -1,10 +1,13 @@
-"""Consistency sweep for the global-solver runs (cjt/exact with SCIP or
-Couenne) of the task pool: every task marked done must have a result file
-with a record of the current scheduler (``scheduler == "deepening"``).
-Otherwise its result file (if any) is moved to the quarantine directory and
-its done marker is cleared, so the feeder's orphan sweep requeues it.
+"""Consistency sweep of the task pool: every task marked done must have
+exited 0 and written exactly one parseable record; a global-solver run
+(cjt/exact with SCIP or Couenne) must also carry the current scheduler
+(``scheduler == "deepening"``). Otherwise its result file (if any) is moved
+to the quarantine directory and its done marker is cleared, so the feeder's
+orphan sweep requeues it. ``--all-runs`` checks every run (e.g. after a disk
+quota hit: tasks then end with an empty file or exit 1), not only the global
+ones.
 
-    python experiments/slurm/sweep_global.py [--dry-run]
+    python experiments/slurm/sweep_global.py [--all-runs] [--dry-run]
 """
 import argparse
 import glob
@@ -17,6 +20,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
     __file__))))
 QUAR = os.path.join(REPO, "results_quarantine_2026-11-28", "sweep_global")
 RUNS = re.compile(r"--runs ((?:cjt|exact)_(?:scip|couenne)\S*)")
+ANY_RUN = re.compile(r"--runs (\S+)")
 
 
 def level(line):
@@ -32,6 +36,7 @@ def level(line):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--all-runs", action="store_true")
     args = p.parse_args()
     n_ok = n_bad = 0
     for tf in sorted(glob.glob(os.path.join(REPO, "experiments", "slurm",
@@ -40,18 +45,28 @@ def main():
         if not os.path.isdir(state):
             continue
         for i, line in enumerate(open(tf)):
-            m = RUNS.search(line)
-            if not m or not os.path.exists(os.path.join(state, "done",
-                                                        str(i))):
+            m = (ANY_RUN if args.all_runs else RUNS).search(line)
+            done = os.path.join(state, "done", str(i))
+            if not m or not os.path.exists(done):
                 continue
+            is_global = bool(RUNS.search(line))
+            try:
+                with open(done) as fh:
+                    rc = fh.read().strip()
+            except OSError:
+                rc = "?"
             b = re.search(r"--benchmark (\S+)", line).group(1)
             s, n = re.search(r"--shard (\d+)/(\d+)", line).groups()
             f = os.path.join(REPO, "results", b, level(line),
                              f"{m.group(1)}.shard{s}of{n}.jsonl")
             recs = []
             if os.path.exists(f):
-                recs = [json.loads(x) for x in open(f) if x.strip()]
-            if len(recs) == 1 and recs[0].get("scheduler") == "deepening":
+                try:
+                    recs = [json.loads(x) for x in open(f) if x.strip()]
+                except ValueError:
+                    recs = []
+            if rc == "0" and len(recs) == 1 and (
+                    not is_global or recs[0].get("scheduler") == "deepening"):
                 n_ok += 1
                 continue
             n_bad += 1
