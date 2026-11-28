@@ -54,7 +54,7 @@ def test_the_grid_runs():
                       "cjt_ipopt", "cve", "cve_eps_0.1", "ivbp", "cdve",
                       "l2u", "cnmc"]
     assert R.ALGORITHMS == ["exact", "ariel", "cjt", "cve", "ivbp", "cdve",
-                            "l2u", "cnmc"]
+                            "l2u", "cnmc", "consistency"]
     assert ra.ALGORITHMS == R.ALGORITHMS
 
 
@@ -109,9 +109,12 @@ def test_per_solve_budget_names():
     assert R.run_name("cjt", {"solver": "scip", "per_solve": 1800}) == \
         "cjt_scip_ps1800"
     assert R.parse_run("exact_ipopt_ps60.5") == \
-        ("exact", {"solver": "ipopt", "per_solve": 60.5})
+        ("exact", {"solver": "ipopt", "per_solve": 60.5, "feastol": None,
+                   "lmc": "full"})
     assert R.parse_run("cjt_scip") == ("cjt", {"solver": "scip",
-                                               "per_solve": None})
+                                               "per_solve": None,
+                                               "feastol": None,
+                                               "cut": False})
     assert R.guarantee("cjt_scip_ps1800") == "certified"
     assert "1800 s/solve" in R.label("cjt_scip_ps1800")
     assert R.parse_run("vacuous") == ("vacuous", {})
@@ -262,7 +265,7 @@ def test_evidence_atoms_are_not_scored_and_solved_counts():
     tout = dict(_rec("cdve", {}, evidence_atoms=1), status="timeout")
     rows, _ = ar.analyze([ref, cve, tout], verbose=False)
     r = _row(rows, "cve")
-    assert r["n_atoms"] == 1 and r["evidence"] == 1 and r["viol"] == 0
+    assert r["n_atoms"] == 1 and r["evidence"] == "ev1" and r["viol"] == 0
     rows_all = ar.analyze([ref, cve, tout, dict(
         _rec("cdve", {"x": (0.2, 0.6)}, evidence_atoms=1,
              evidence={"e": 1}))], verbose=False)[0]
@@ -320,7 +323,7 @@ def test_smoke_grid_end_to_end(tmp_path):
     records, _ = ar.load_records(str(out))
     rows, viol = ar.analyze(records, verbose=False)
     assert {(r["evidence"], r["run"]) for r in rows} == {
-        (k, r) for k in (0, 1) for r in runs if r != "cjt_scip"}
+        (k, r) for k in ("ev0", "ev1") for r in runs if r != "cjt_scip"}
     # a family-realizable tree: every declared guarantee holds
     assert not [v for v in viol if R.guarantee(v[3]) != "none"]
     csv_path = tmp_path / "a.csv"
@@ -407,3 +410,95 @@ def test_sidecar_evidence_and_query_parsing(tmp_path):
     ev, q = cg.query_evidence(meta)
     assert ev == {"R": 1, "S": 0} and q["target"] == "D"
     assert cg.query_evidence({"queries": []}) == (None, None)
+
+
+# ----------------------------------------------------------------------
+# Revision additions: Couenne, variants, consistency, evidence levels
+# ----------------------------------------------------------------------
+
+@pytest.mark.parametrize("name", [
+    "exact_couenne", "cjt_couenne", "cjt_scip_cut", "cjt_couenne_cut",
+    "cjt_scip_cut_ps1800", "exact_scip_ord", "exact_scip_ord_ps1800",
+    "cjt_scip_ft1e-09", "cjt_scip_ft1e-09_ps1800", "exact_scip_ft1e-09",
+    "consistency_scip", "consistency_couenne", "cve_eps_1", "ariel_it50"])
+def test_variant_names_round_trip(name):
+    algo, params = R.parse_run(name)
+    assert R.run_name(algo, params) == name
+
+
+@pytest.mark.parametrize("bad", [
+    "cjt_ipopt_cut", "exact_scip_cut", "cjt_scip_ord", "exact_couenne_ft1e-09",
+    "consistency_ipopt", "cjt_scip_ft1e-9", "cjt_scip_ps1800_cut"])
+def test_invalid_variants_are_rejected(bad):
+    with pytest.raises(ValueError):
+        R.parse_run(bad)
+
+
+def test_variant_guarantees_labels_and_flags():
+    assert R.guarantee("cjt_couenne") == "certified"
+    assert R.guarantee("exact_couenne") == "certified"
+    assert R.guarantee("consistency_scip") == "none"
+    assert R.label("cjt_scip_cut_ps1800") == \
+        "CJT (SCIP, CVE cut, 1800 s/solve)"
+    assert R.label("exact_scip_ord") == "Exact (SCIP, ordered rows)"
+    assert R.style("cjt_scip_cut")["marker"] == R.style("cjt_scip")["marker"]
+    kw = ra.kwargs_from_args(_parse(["--solver", "scip", "--cve-cut",
+                                     "--feastol", "1e-9"]))
+    assert R.run_name("cjt", kw) == "cjt_scip_cut_ft1e-09"
+    kw = ra.kwargs_from_args(_parse(["--solver", "couenne", "--lmc",
+                                     "ordered"]))
+    assert R.run_name("exact", kw) == "exact_couenne_ord"
+
+
+def test_evidence_count_and_aligned_evidence():
+    assert rx.evidence_count(100, 0, 0.1) == 10
+    assert rx.evidence_count(5, 0, 0.1) == 1
+    assert rx.evidence_count(30, 3) == 3
+    star = os.path.join(_ROOT, "examples", "cn_strong_evidence_star.lcn")
+    e = rx.aligned_evidence(star, 10)
+    assert len(e) == 10 and set(e.values()) == {1}
+    assert e == rx.aligned_evidence(star, 10)
+    assert "A" not in e                       # the root is never a child
+
+
+def test_evidence_levels_key_the_instances():
+    a = _rec("cve", {"x": (0.1, 0.2)}, evidence_atoms=10,
+             evidence_level="eva10")
+    b = _rec("cve", {"x": (0.1, 0.2)}, evidence_atoms=10,
+             evidence_level="ev10")
+    c = _rec("cve", {"x": (0.1, 0.2)}, evidence_atoms=3)
+    assert ar._instance_key(a) != ar._instance_key(b)
+    assert ar.evidence_level(c) == "ev3"
+    assert ar.evidence_level(_rec("cve", {}, evidence_atoms=-1)) == "evq"
+
+
+def test_merge_resolved_overlays_per_atom_exact_records():
+    ref = _rec("exact_scip", {"x": (0.0, 1.0), "y": (0.2, 0.3)},
+               exact_status={"x": {"min": "unconfirmed", "max": "confirmed"},
+                             "y": {"min": "confirmed", "max": "confirmed"}})
+    new = _rec("exact_scip_ps1800", {"x": (0.15, 0.9)},
+               exact_status={"x": {"min": "confirmed", "max": "confirmed"}})
+    n = ar.merge_resolved([ref, new], "exact_scip", "exact_scip_ps1800")
+    assert n == 1
+    assert ref["exact_status"]["x"]["min"] == "confirmed"
+    assert ref["marginals"]["x"]["lower"][1] == pytest.approx(0.15)
+    assert ref["marginals"]["x"]["upper"][1] == pytest.approx(1.0)
+
+
+def test_cut_binding_certificates_can_be_distrusted():
+    rec = _rec("cjt_scip_cut", {"x": (0.2, 0.4)}, cjt_structurally_exact=True,
+               cjt_solves=[{"atom": "x", "sense": "min", "certified": True,
+                            "cut_binding": True},
+                           {"atom": "x", "sense": "max", "certified": True}])
+    assert ar.certified_endpoints(rec)["x"] == (True, True)
+    ar.TRUST_CUTS = False
+    try:
+        assert ar.certified_endpoints(rec)["x"] == (False, True)
+    finally:
+        ar.TRUST_CUTS = True
+
+
+def test_inconsistent_answers_are_flagged():
+    cons = {("b", "i.lcn"): "inconsistent"}
+    recs = [_rec("cve", {"x": (0.2, 0.4)}), _rec("cjt_scip", {"x": (0.0, 1.0)})]
+    assert ar.inconsistent_answers(recs, cons) == {"cve": 1}

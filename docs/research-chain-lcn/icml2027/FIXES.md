@@ -468,6 +468,8 @@ Clean (0 errors, 0 undefined references, 0 overfull boxes); `end-of-main` is sti
 
 ## Phase 2 status (2026-11-28): everything ready for the cluster; no grid run yet
 
+> **Superseded for running:** the grids, manifests and submission scripts below are replaced by `EXPERIMENTS.md` (Phase 1 / Phase 2 plan, task pool, `junkyu` dropped, CVE objective cut, Couenne).
+
 ### Code
 - **Generator** (`lcn/benchmarks/generator.py`, `gen_benchmarks.py --all-rows`):
   - `all_rows` puts one R2 sentence on every full parent configuration;

@@ -1,0 +1,13 @@
+compound_examples exact_scip
+compound_examples exact_ipopt
+compound_examples ariel
+compound_examples cjt_scip
+compound_examples cjt_ipopt
+compound_examples cve
+compound_examples cve_eps_0.1
+compound_examples ivbp
+compound_examples cdve
+compound_examples l2u
+compound_examples cnmc
+compound_examples exact_couenne
+compound_examples cjt_couenne

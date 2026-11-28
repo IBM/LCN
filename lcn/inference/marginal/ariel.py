@@ -559,6 +559,11 @@ class ArielInference:
         # Iterative message passing
         if verbosity > 0:
             print("[ArielInference] Running marginal inference...")
+        # Convergence diagnostics (review m14): iterations run, whether the
+        # average message change fell below the threshold, and its last value.
+        self.iterations = 0
+        self.converged = False
+        self.final_delta = None
         for iter in range(n_iters):
             if verbosity > 0:
                 print(f"Iteration {iter} ...")
@@ -602,10 +607,13 @@ class ArielInference:
 
             # Early stopping condition
             delta /= float(2. * len(self.fg.edges))
+            self.iterations = iter + 1
+            self.final_delta = float(delta)
             if verbosity > 0:
                 print(f"After iteration {iter} average change in messages is {delta:.6f}")
                 print(f"Elapsed time per iteration: {time.time() - t_iter_start:.4f} sec")
             if self.threshold is not None and delta <= self.threshold:
+                self.converged = True
                 if verbosity > 0:
                     print(f"Converged after {iter} iterations with delta={delta:.6f}")
                 break

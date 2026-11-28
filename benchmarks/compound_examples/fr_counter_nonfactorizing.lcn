@@ -1,0 +1,12 @@
+# Counterexample (review C3): Z -> Y -> {C, D} (C - D undirected). Every sentence is R1/R2 and
+# realizability_report reports product-Markov, locally feasible and exact local sets, yet D_LCN
+# is not factorizing: the member Z ~ Bern(1/2), Y indep. of Z, C = D = !Z satisfies every sentence
+# and LMC assertion and has P(C | Z=1) = 0, while CVE gives [0.3, 0.7] (not outer).
+# factorizing_certified returns None (unknown).
+s1: 0.4 <= P(Z) <= 0.6
+s2: 0.4 <= P(Y | Z) <= 0.6
+s3: 0.4 <= P(Y | !Z) <= 0.6
+s4: 0.3 <= P(C | Y) <= 0.7
+s5: 0.3 <= P(C | !Y) <= 0.7
+s6: 0.2 <= P(C and D | Y) <= 0.8 ; True
+s7: 0.2 <= P(C and D | !Y) <= 0.8 ; True

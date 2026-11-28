@@ -1,0 +1,10 @@
+# Task files in priority order (taskpool.py feed / status). Stage-2 resolve
+# task files are appended here once planned.
+experiments/slurm/tasks/phase1.tasks
+experiments/slurm/tasks/phase2a_dense.tasks
+experiments/slurm/tasks/phase2c_realistic.tasks
+experiments/slurm/tasks/phase2e_compound.tasks
+experiments/slurm/tasks/phase2b_scale.tasks
+experiments/slurm/tasks/phase2g_baselines.tasks
+experiments/slurm/tasks/phase2h_sweeps.tasks
+experiments/slurm/tasks/phase2d_evidence.tasks

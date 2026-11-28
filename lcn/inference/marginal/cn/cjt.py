@@ -55,7 +55,7 @@ from pyomo.environ import (
     ConcreteModel,
     Set, NonNegativeReals,
     Var, ConstraintList,
-    Objective, minimize, maximize,
+    Objective, Constraint, minimize, maximize,
     SolverStatus, TerminationCondition,
     value,
 )
@@ -63,7 +63,9 @@ from pyomo.environ import (
 # Local
 from lcn.inference.marginal.cn.coupling import CouplingConstraints
 from lcn.inference.marginal.cn.potentials import min_fill_order
-from lcn.inference.marginal.exact import make_scip, _read_gap, _is_vacuous
+from lcn.inference.marginal.exact import _read_gap, _is_vacuous
+from lcn.inference.utils.global_solvers import (GLOBAL_SOLVERS, GlobalSolver,
+                                                exact_violation)
 from lcn.core.model import LCN, SentenceType
 from lcn.inference.marginal.cn.vertices import CredalNetworkVertices
 from lcn.inference.utils.common import (
@@ -256,7 +258,7 @@ class _JTClusters:
 
         scopes = node_scopes + aug
         self.order = order
-        if order == "topological" and query is None:
+        if order == "topological":
             # Ordered-Markov tree: eliminate the chain-graph node DAG in REVERSE
             # topological order. Then node x's cluster is {x} u N_x with N_x a set
             # of topological PREDECESSORS of x containing pa(x); imposing
@@ -576,6 +578,30 @@ def _state_label(atoms: List[str], idx: int) -> str:
     return ",".join(f"{a}={b}" for a, b in zip(atoms, bits))
 
 
+def _projection(atoms_c: List[str], atoms_s: List[str]) -> np.ndarray:
+    """proj[j] = separator row (MSB-first over atoms_s) of cluster state j
+    (MSB-first over atoms_c), for all 2^|C| states, in O(2^|C| |S|) time and
+    memory. The sparse form of ``_marginal_matrix``: row r of M has its ones
+    exactly at the j with proj[j] == r."""
+    nc = len(atoms_c)
+    col_c = {a: i for i, a in enumerate(atoms_c)}
+    j = np.arange(2 ** nc, dtype=np.int64)
+    proj = np.zeros(2 ** nc, dtype=np.int64)
+    for a in atoms_s:
+        bit = (j >> (nc - 1 - col_c[a])) & 1
+        proj = (proj << 1) | bit
+    return proj
+
+
+def _projection_groups(atoms_c: List[str], atoms_s: List[str]):
+    """[indices of the cluster states projecting to separator row r] for
+    r = 0 .. 2^|S| - 1 (each list sorted)."""
+    proj = _projection(atoms_c, atoms_s)
+    order = np.argsort(proj, kind="stable")
+    bounds = np.searchsorted(proj[order], np.arange(2 ** len(atoms_s) + 1))
+    return [order[bounds[r]:bounds[r + 1]] for r in range(2 ** len(atoms_s))]
+
+
 def _marginal_matrix(atoms_c: List[str], atoms_s: List[str]) -> np.ndarray:
     """
     0/1 matrix M of shape (2^|S|, 2^|C|): M[r, j] = 1 iff cluster interpretation
@@ -603,8 +629,14 @@ def _marginal_matrix(atoms_c: List[str], atoms_s: List[str]) -> np.ndarray:
 # ----------------------------------------------------------------------
 
 def _dotq(vec, q, cid, n):
-    """Pyomo linear expression vec @ q[cid, .] over the 2^n cluster states."""
-    return sum(float(vec[i]) * q[(cid, i)] for i in range(n))
+    """Pyomo linear expression vec @ q[cid, .] over the 2^n cluster states
+    (zero coefficients skipped)."""
+    nz = np.nonzero(np.asarray(vec[:n]))[0]
+    if len(nz) == 0:
+        # Keep a (zero) expression, not the constant 0: a row with a
+        # constant on both sides is a trivial constraint for Pyomo.
+        return 0.0 * q[(cid, 0)]
+    return sum(float(vec[i]) * q[(cid, int(i))] for i in nz)
 
 
 def _implied_bounds(lcn, literals, max_atoms=16):
@@ -778,12 +810,16 @@ def _build_constraint_model(jt, cnv, sentences_by_host, lmc_by_host,
         S = jt.sep[(c, d)]
         if not S:
             continue  # disconnected component share nothing -> no tie needed
-        Mc = _marginal_matrix(jt.atoms[c], S)
-        Md = _marginal_matrix(jt.atoms[d], S)
-        for r in range(Mc.shape[0]):
+        # Sparse: one row per separator state, summing the cluster states
+        # that project to it (a dense 0/1 matrix was 2^|S| x 2^|C|: 16 GiB
+        # for a 16-atom cluster with a 15-atom separator in an augmented
+        # evidence tree).
+        gc = _projection_groups(jt.atoms[c], S)
+        gd = _projection_groups(jt.atoms[d], S)
+        for r in range(len(gc)):
             model.constr.add(
-                _dotq(Mc[r], model.q, c, csize[c])
-                == _dotq(Md[r], model.q, d, csize[d]))
+                sum(model.q[(c, int(j))] for j in gc[r])
+                == sum(model.q[(d, int(k))] for k in gd[r]))
 
     # Sentence rows on their host cluster.
     for cid, sids in sentences_by_host.items():
@@ -1019,13 +1055,13 @@ def _print_realized_messages(model, jt, csize, prefix=""):
         S = jt.sep[(c, p)]
         if not S:
             continue
-        Mc = _marginal_matrix(jt.atoms[c], S)
+        proj = _projection(jt.atoms[c], S)
         try:
             qc = np.array([float(value(model.q[(c, j)]))
                            for j in range(csize[c])])
         except Exception:
             return  # no solution loaded
-        msg = Mc @ qc
+        msg = np.bincount(proj, weights=qc, minlength=2 ** len(S))
         cells = ", ".join(f"P({_state_label(S, r)})={msg[r]:.4f}"
                           for r in range(len(msg)))
         print(f"{prefix}  message {c} -> {p} over {{{', '.join(S)}}}: {cells}")
@@ -1073,8 +1109,15 @@ def _is_prob(v, tol=1e-6):
     return v is not None and -tol <= v <= 1.0 + tol
 
 
+# Slack of the objective cut: the cut lies this far (absolute, probability
+# units) on the outer side of the CVE bound, so CVE's own floating-point error
+# never cuts off the optimum.
+_CUT_SLACK = 1e-6
+
+
 def _solve_sense(model, jt, obj_expr, csize, sense, solver, time_limit,
-                 gap_tol, verbosity, status_out=None, cert_tol=_CERT_ABS_TOL):
+                 gap_tol, verbosity, status_out=None, cert_tol=_CERT_ABS_TOL,
+                 feastol=None, cut=None, verify=False):
     """
     Solve one sense (min/max) with the chosen backend; return the endpoint value
     or None (=> the caller reports the vacuous endpoint).
@@ -1090,29 +1133,68 @@ def _solve_sense(model, jt, obj_expr, csize, sense, solver, time_limit,
     ``status_out`` (optional list) receives one dict per call:
     {sense, value, primal, dual, gap, termination, certified}. ipopt solves are
     always recorded with certified=False (local solver).
+
+    ``solver`` is "scip", "couenne" (global, see ``global_solvers``) or
+    "ipopt". ``feastol`` tightens SCIP's feasibility tolerance.
+
+    ``cut`` (optional (lo, hi)): a VALID outer bound on the objective over the
+    feasible set, e.g. CVE's interval on an instance whose D_LCN provably
+    factorizes (so D_LCN is contained in the strong extension). The min solve
+    gets the row objective >= lo - _CUT_SLACK, the max solve objective <= hi +
+    _CUT_SLACK. The optimum is unchanged, but the dual bound starts at the cut,
+    so the solve certifies as soon as a primal point reaches it. The record
+    carries ``cut`` and ``cut_binding`` (dual within 1e-6 of the cut: the
+    certificate then rests on the cut's validity).
+
+    ``verify``: after a global solve with an incumbent, check that point in
+    exact rational arithmetic (``global_solvers.exact_violation``) and record
+    the result as ``exact_check`` (review M5 forensics).
     """
     if hasattr(model, 'objective'):
         model.del_component('objective')
     model.objective = Objective(
         expr=obj_expr, sense=(minimize if sense == 'min' else maximize))
+    if hasattr(model, 'obj_cut'):
+        model.del_component('obj_cut')
+    cut_val = None
+    if cut is not None and solver in GLOBAL_SOLVERS:
+        lo_c, hi_c = cut
+        if sense == 'min' and lo_c is not None and lo_c > _CUT_SLACK:
+            cut_val = float(lo_c) - _CUT_SLACK
+            model.obj_cut = Constraint(expr=obj_expr >= cut_val)
+        elif sense == 'max' and hi_c is not None and hi_c < 1.0 - _CUT_SLACK:
+            cut_val = float(hi_c) + _CUT_SLACK
+            model.obj_cut = Constraint(expr=obj_expr <= cut_val)
 
     def _record(**kw):
         if status_out is not None:
-            status_out.append(dict(sense=sense, **kw))
+            d = dict(sense=sense, **kw)
+            if cut_val is not None:
+                d["cut"] = cut_val
+                dv = kw.get("dual")
+                d["cut_binding"] = bool(dv is not None
+                                        and abs(dv - cut_val) <= 1e-6)
+            status_out.append(d)
 
-    if solver == "scip":
-        opt = make_scip(time_limit=(time_limit or 3600.0), gap_tol=gap_tol)
+    if solver in GLOBAL_SOLVERS:
         try:
-            results = opt.solve(model, load_solutions=False,
-                                tee=(verbosity > 2))
-        except Exception as ex:
+            opt = GlobalSolver(solver, time_limit=(time_limit or 3600.0),
+                               gap_tol=gap_tol, feastol=feastol)
+        except Exception as ex:  # noqa: BLE001 -- e.g. solver not installed
             if verbosity > 1:
-                print(f"[CJT] scip exception: {ex}")
+                print(f"[CJT] {solver} unavailable: {ex}")
             _record(value=None, primal=None, dual=None, gap=None,
                     termination="exception", certified=False)
             return None
-        tc = results.solver.termination_condition
-        if tc in _SCIP_NO_SOLUTION:
+        res = opt.solve(model, tee=(verbosity > 2))
+        if res.exception is not None:
+            if verbosity > 1:
+                print(f"[CJT] {solver} exception: {res.exception}")
+            _record(value=None, primal=None, dual=None, gap=None,
+                    termination="exception", certified=False)
+            return None
+        tc = res.termination
+        if res.no_solution:
             # Infeasible / unbounded: SCIP reports +-1e20 sentinels as its
             # bounds. Never treat them as an optimum; the caller reports the
             # vacuous endpoint. (For a conditional query, an infeasible scaled
@@ -1120,16 +1202,16 @@ def _solve_sense(model, jt, obj_expr, csize, sense, solver, time_limit,
             _record(value=None, primal=None, dual=None, gap=None,
                     cert_tol=cert_tol, termination=str(tc), certified=False)
             return None
-        primal, dual, gap = _scip_bounds(results)
+        exact_check = None
+        if verify and res.incumbent is not None:
+            try:
+                exact_check = exact_violation(model)
+            except Exception as ex:  # noqa: BLE001 -- diagnostic only
+                exact_check = {"error": str(ex)}
+        primal, dual, gap = res.primal, res.dual, res.gap
         primal = primal if _is_prob(primal) else None
         dual = dual if _is_prob(dual) else None
-        incumbent = None
-        try:
-            model.solutions.load_from(results)
-            v = value(model.objective, exception=False)
-            incumbent = float(v) if v is not None else None
-        except Exception:
-            incumbent = None
+        incumbent = res.incumbent
         if not _is_prob(incumbent):
             incumbent = primal
         # Certificate: SCIP proved optimality, OR the primal and dual bounds
@@ -1140,7 +1222,7 @@ def _solve_sense(model, jt, obj_expr, csize, sense, solver, time_limit,
                       and abs(primal - dual) <= cert_tol)
         # With gap_tol > 0 SCIP reports "optimal" once the RELATIVE gap is
         # below gap_tol, so "optimal" proves optimality only when gap_tol == 0.
-        proven = tc in _SCIP_CERTIFIED and not (gap_tol and gap_tol > 0)
+        proven = res.proven
         certified = (incumbent is not None) and (proven or bounds_met)
         if proven:
             val = incumbent
@@ -1149,9 +1231,10 @@ def _solve_sense(model, jt, obj_expr, csize, sense, solver, time_limit,
             # report the sound dual bound (None if absent, which the caller
             # turns into the vacuous endpoint), never the incumbent.
             val = dual
+        extra = {"exact_check": exact_check} if exact_check is not None else {}
         _record(value=val, primal=primal, dual=dual, gap=gap,
                 cert_tol=cert_tol,
-                termination=str(tc), certified=bool(certified))
+                termination=str(tc), certified=bool(certified), **extra)
         return val
 
     # ipopt multi-restart
@@ -1372,6 +1455,67 @@ def _triage_ordered(cnv, jt):
     return lmc_by_host, True, counts
 
 
+def ordered_markov_assertions(cnv):
+    """
+    The ordered-Markov row set of the chain-graph node DAG, for the 2^n joint
+    program (``ExactInference.run(lmc="ordered")``, the review M6 ablation that
+    separates "2^n variables" from "redundant LMC system").
+
+    In a topological order of the node DAG, one statement per node x,
+        (atoms(x) _||_ atoms(pred(x) - pa(x)) | atoms(pa(x))),
+    imposed block-wise by the chain x_i _||_ R | Z, x_<i (contraction and weak
+    union; no positivity). Together they are the ordered Markov property, which
+    is equivalent to the node-DAG factorization and so implies every node-level
+    d-separation. Every LCN assertion not implied that way (one splitting a
+    compound node; ``_implied_by_node_dsep``) is added as it is. Each ordered
+    statement must be ENTAILED by a single LMC assertion (``_lmc_entails``), so
+    the row set defines exactly D_LCN's joint set.
+
+    Returns (assertions, info); assertions is None (caller keeps the full LMC)
+    when some ordered statement is not entailed. info = {"ok", "ordered",
+    "residual", "full"} (counts of statements).
+    """
+    import networkx as nx
+    from lcn.core.independencies import IndependenceAssertion
+    lcn = cnv.lcn
+    na = cnv.cn.node_atoms
+    parents = _node_parents(cnv)
+    G = nx.DiGraph()
+    for v in na:
+        G.add_node(v)
+    for v, ps in parents.items():
+        G.add_node(v)
+        for p in ps:
+            G.add_edge(p, v)
+    full = len(list(lcn.independencies.get_assertions()))
+    order = list(nx.lexicographical_topological_sort(G))
+    rows = []
+    n_ordered = 0
+    for i, x in enumerate(order):
+        pa = parents.get(x, set())
+        rest = set(order[:i]) - pa
+        if not rest:
+            continue
+        xa = sorted(na[x])
+        ra = sorted({a for v in rest for a in na[v]})
+        za = sorted({a for v in pa for a in na[v]})
+        if not _lmc_entails(lcn, xa, ra, za):
+            return None, {"ok": False, "ordered": 0, "residual": 0,
+                          "full": full}
+        for j, xj in enumerate(xa):
+            rows.append(IndependenceAssertion([xj], ra, za + xa[:j]))
+        n_ordered += 1
+    node_of = {a: v for v, ats in na.items() for a in ats}
+    n_res = 0
+    for a in lcn.independencies.get_assertions():
+        if _implied_by_node_dsep(G, na, node_of, a):
+            continue
+        rows.append(a)
+        n_res += 1
+    return rows, {"ok": True, "ordered": n_ordered, "residual": n_res,
+                  "full": full}
+
+
 def _triage_lmc(cnv, query, evidence, extra_node_sets, jt, max_cluster_atoms):
     """
     Discharge every LMC assertion X perp Y | Z of the LCN against the junction
@@ -1496,25 +1640,31 @@ def _build_jt_and_hosts(cnv, query, evidence, max_cluster_atoms):
     extra_node_sets = cc.constraint_node_sets(cnv.cn.node_atoms,
                                               kinds=("type1", "type2"))
 
-    # Candidate 1 (query-independent build only): the ordered-Markov tree,
-    # exact by construction (H3 holds) with no widening -- see _triage_ordered.
+    # Candidate 1: the ordered-Markov tree, exact by construction (H3 holds)
+    # with no widening -- see _triage_ordered. Also for the query-augmented
+    # build (H4 route): the augmenting {query} u evidence clique only adds
+    # fill, and in a reverse topological elimination the remaining
+    # neighbours N_x of x are still non-descendants of x, so every ordered
+    # row x _||_ N_x - pa(x) | pa(x) is checked as entailed and the
+    # reconstruction still gives the DAG factorization. Before, augmented
+    # builds used only the min-fill tree, whose LMC widening grew a 20-atom
+    # tree with two evidence atoms to a 16-atom cluster (2^16 states).
     chosen = None
-    if query is None:
-        jt_o = _JTClusters(cnv, None, evidence, extra_node_sets,
-                           order="topological")
-        if jt_o.max_cluster_size() <= max_cluster_atoms:
-            lmc_o, ok, cnt = _triage_ordered(cnv, jt_o)
-            if ok:
-                n_lmc = len(list(lcn.independencies.get_assertions()))
-                # Ordered mode: assertions certified by the DAG factorization
-                # are "implied"; residuals (e.g. splitting a compound node)
-                # are "entailed" by G*-separation after reduction or "hosted".
-                jt_o.h3 = _h3_report(
-                    n=n_lmc, entailed=cnt["entailed"], implied=cnt["implied"],
-                    hosted=cnt["hosted"], relaxed=0, dropped=0, widened=0,
-                    holds=True, mode="ordered",
-                    ordered_rows=sum(len(v) for v in lmc_o.values()))
-                chosen = (jt_o, lmc_o)
+    jt_o = _JTClusters(cnv, query, evidence, extra_node_sets,
+                       order="topological")
+    if jt_o.max_cluster_size() <= max_cluster_atoms:
+        lmc_o, ok, cnt = _triage_ordered(cnv, jt_o)
+        if ok:
+            n_lmc = len(list(lcn.independencies.get_assertions()))
+            # Ordered mode: assertions certified by the DAG factorization
+            # are "implied"; residuals (e.g. splitting a compound node)
+            # are "entailed" by G*-separation after reduction or "hosted".
+            jt_o.h3 = _h3_report(
+                n=n_lmc, entailed=cnt["entailed"], implied=cnt["implied"],
+                hosted=cnt["hosted"], relaxed=0, dropped=0, widened=0,
+                holds=True, mode="ordered",
+                ordered_rows=sum(len(v) for v in lmc_o.values()))
+            chosen = (jt_o, lmc_o)
 
     # Candidate 2: min-fill tree + exact G*-reduction + budget-limited widening.
     jt = _JTClusters(cnv, query, evidence, extra_node_sets)
@@ -1715,7 +1865,9 @@ class CredalJT:
     def run(self, evidence: dict = {}, solver: str = "scip",
             max_cluster_atoms: int = 16, time_limit: float = None,
             gap_tol: float = 0.0, verbosity: int = 1,
-            cert_tol: float = _CERT_ABS_TOL, atoms: list = None):
+            cert_tol: float = _CERT_ABS_TOL, atoms: list = None,
+            feastol: float = None, objective_bounds: dict = None,
+            verify: bool = False):
         """
         Compute exact lower/upper bounds on the posterior marginal of every
         non-evidence singleton atom.
@@ -1741,6 +1893,12 @@ class CredalJT:
             verbosity: 0 silent, 1 summary, 2 also prints the junction tree
                 with the detailed separator-consistency messages, and the
                 solver's own progress.
+            feastol: SCIP ``numerics/feastol`` (default: SCIP's 1e-6).
+            objective_bounds: optional {atom: (lo, hi)} of VALID outer bounds
+                on P(atom=1 | evidence) over D_LCN (e.g. CVE's interval when
+                D_LCN provably factorizes). Each becomes an objective cut of
+                the global solves (see ``_solve_sense``); the optimum is
+                unchanged. Per-solve records carry ``cut`` / ``cut_binding``.
         """
         evidence = evidence or {}
         evidence_set = set(evidence.keys())
@@ -1813,7 +1971,8 @@ class CredalJT:
                     # only if that tree is over budget or a sentence is unhosted.
                     lo, hi, st, ex = self._augmented_atom(
                         atom, evidence, solver, max_cluster_atoms, time_limit,
-                        gap_tol, cert_tol, verbosity)
+                        gap_tol, cert_tol, verbosity, feastol=feastol,
+                        cut=(objective_bounds or {}).get(atom), verify=verify)
                     if st is None:
                         lo, hi = self._exact_atom(atom, evidence)
                         self.atom_status[atom] = {"exact": False,
@@ -1835,9 +1994,12 @@ class CredalJT:
                     if verbosity > 1:
                         print(f"  [CJT] atom {atom} (host cluster {host}):")
                     st = []
+                    cut = (objective_bounds or {}).get(atom)
                     lo = _solve_sense(model, jt, obj, csize, 'min', solver,
                                       time_limit, gap_tol, verbosity,
-                                      status_out=st, cert_tol=cert_tol)
+                                      status_out=st, cert_tol=cert_tol,
+                                      feastol=feastol, cut=cut,
+                                      verify=verify)
                     if verbosity > 1:
                         print(f"    min P({atom}=1) = "
                               f"{0.0 if lo is None else lo:.6f}; realized "
@@ -1845,7 +2007,9 @@ class CredalJT:
                         _print_realized_messages(model, jt, csize, prefix="  ")
                     hi = _solve_sense(model, jt, obj, csize, 'max', solver,
                                       time_limit, gap_tol, verbosity,
-                                      status_out=st, cert_tol=cert_tol)
+                                      status_out=st, cert_tol=cert_tol,
+                                      feastol=feastol, cut=cut,
+                                      verify=verify)
                     if verbosity > 1:
                         print(f"    max P({atom}=1) = "
                               f"{1.0 if hi is None else hi:.6f}; realized "
@@ -1909,8 +2073,57 @@ class CredalJT:
                       "the LCN/evidence is likely inconsistent).")
         return results
 
+    def check_consistency(self, solver: str = "scip", time_limit: float = 3600.0,
+                          max_cluster_atoms: int = 16, feastol: float = None,
+                          verbosity: int = 0):
+        """
+        Is D_LCN empty? One global solve of the (unconditional) cluster program
+        with a trivial objective (review M5 / m15: a certified replacement for
+        the timeout-tolerant consistency oracle, and the check the compiled
+        engines lack).
+
+        * The program is an OUTER relaxation of D_LCN's cluster marginals
+          whenever every sentence is hosted (H2), so an infeasibility proof
+          certifies ``inconsistent`` even if H3 was relaxed.
+        * A feasible point certifies ``consistent`` only when the program is
+          structurally exact (H1-H3, ``d5_exact``): its feasible set is then
+          the projection of D_LCN (up to the solver's feasibility tolerance).
+        * Otherwise (time limit without a point or a proof, a relaxed program
+          with a point, over budget, an unhosted sentence) ``unknown``.
+
+        Returns a dict {status, structural, termination, seconds, h3}.
+        """
+        t0 = time.perf_counter()
+        jt, sbh, lbh, _qc, over, fb = _build_jt_and_hosts(
+            self.cnv, None, {}, max_cluster_atoms)
+        h3 = dict(getattr(jt, "h3", {}) or {})
+        structural = (not (over or fb) and bool(h3.get("holds", False))
+                      and bool(getattr(jt, "rip", False)))
+        out = {"status": "unknown", "structural": structural,
+               "termination": None, "seconds": None, "h3": h3,
+               "width": jt.max_cluster_size()}
+        if over or fb:
+            out["termination"] = "over-budget" if over else "unhosted"
+            out["seconds"] = time.perf_counter() - t0
+            return out
+        logging.getLogger('pyomo.core').setLevel(logging.ERROR)
+        model, _csize = _build_constraint_model(jt, self.cnv, sbh, lbh,
+                                                evidence=None)
+        first = next(iter(model.q.keys()))
+        model.objective = Objective(expr=model.q[first], sense=minimize)
+        res = GlobalSolver(solver, time_limit=time_limit,
+                           feastol=feastol).solve(model, tee=(verbosity > 2))
+        out["termination"] = res.termination
+        if res.no_solution and "infeasible" in res.termination.lower():
+            out["status"] = "inconsistent"
+        elif res.incumbent is not None and structural:
+            out["status"] = "consistent"
+        out["seconds"] = time.perf_counter() - t0
+        return out
+
     def _augmented_atom(self, atom, evidence, solver, max_cluster_atoms,
-                        time_limit, gap_tol, cert_tol, verbosity):
+                        time_limit, gap_tol, cert_tol, verbosity,
+                        feastol=None, cut=None, verify=False):
         """Bounds on P(atom | evidence) from a junction tree augmented by the
         atom+evidence node set (so H4 holds). Returns (lo, hi, solve_status,
         structurally_exact); solve_status is None if the augmented tree is over
@@ -1926,16 +2139,27 @@ class CredalJT:
                               fixed_pe=fixed_pe)
         st = []
         lo = _solve_sense(model, jt, obj, csize, 'min', solver, time_limit,
-                          gap_tol, verbosity, status_out=st, cert_tol=cert_tol)
+                          gap_tol, verbosity, status_out=st, cert_tol=cert_tol,
+                          feastol=feastol, cut=cut, verify=verify)
         hi = _solve_sense(model, jt, obj, csize, 'max', solver, time_limit,
-                          gap_tol, verbosity, status_out=st, cert_tol=cert_tol)
+                          gap_tol, verbosity, status_out=st, cert_tol=cert_tol,
+                          feastol=feastol, cut=cut, verify=verify)
         lo = 0.0 if lo is None else max(0.0, lo)
         hi = 1.0 if hi is None else min(1.0, hi)
         return lo, hi, st, (bool(getattr(jt, "h3", {}).get("holds", False))
                             and bool(getattr(jt, "rip", False)))
 
+    # Largest LCN on which the uncertified direct 2^n fallback is attempted;
+    # above it the atom is reported vacuous (sound, uncertified) instead of
+    # exhausting memory.
+    _DIRECT_MAX_ATOMS = 15
+
     def _exact_atom(self, atom, evidence):
-        """Exact P(atom=1 | evidence) bound via the full-joint ExactInference."""
+        """Exact P(atom=1 | evidence) bound via the full-joint ExactInference
+        (local solver, uncertified); the vacuous [0, 1] above
+        ``_DIRECT_MAX_ATOMS`` atoms."""
+        if len(self.cnv.lcn.atoms) > self._DIRECT_MAX_ATOMS:
+            return 0.0, 1.0
         from lcn.inference.marginal.exact import ExactInference
         ei = ExactInference(self.cnv.lcn)
         return ei.run_query(atom, evidence=evidence, solver="ipopt",

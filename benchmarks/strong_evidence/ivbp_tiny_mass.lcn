@@ -1,0 +1,8 @@
+# Regression (review M2): masses of order 1e-14. Absolute 12-decimal rounding in IVBP zeroed
+# them, giving a wrong exact answer or an empty belief although P(e) > 0. The tests also
+# substitute hand-built extreme points (see tests/test_review_regressions.py).
+s1: 1e-14 <= P(R) <= 2e-14
+s2: 1 <= P(E | R) <= 1
+s3: 1e-14 <= P(E | !R) <= 1e-14
+s4: 0.5 <= P(Z | R) <= 1
+s5: 0 <= P(Z | !R) <= 0

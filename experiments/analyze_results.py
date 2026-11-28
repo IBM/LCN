@@ -123,6 +123,10 @@ def load_records(results_dir):
                 if "run" not in rec:
                     skipped += 1
                     continue
+                if rec.get("algorithm") == "consistency":
+                    # A feasibility check, not a marginal run; read by
+                    # load_consistency.
+                    continue
                 _normalize_status(rec)
                 records.append(rec)
     return records, skipped
@@ -143,16 +147,46 @@ def _normalize_status(rec):
         rec["status"] = "memory"
 
 
+def evidence_level(rec):
+    """The evidence level of a record: its ``evidence_level`` (the results
+    directory: ev3, evp10, eva10, evq), or ev<K> for older records."""
+    lvl = rec.get("evidence_level")
+    if lvl:
+        return lvl
+    k = rec.get("evidence_atoms", 0)
+    return "evq" if k == -1 else f"ev{k}"
+
+
+def load_consistency(results_dir):
+    """{(benchmark, instance): status} from the consistency_* records
+    (consistent / inconsistent / unknown); certified statuses win over
+    unknown when several solvers ran."""
+    out = {}
+    for path in sorted(glob.glob(os.path.join(results_dir, "**",
+                                              "consistency_*.jsonl"),
+                                 recursive=True)):
+        with open(path) as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                rec = json.loads(line)
+                key = (rec.get("benchmark", "?"), rec.get("instance"))
+                st = rec.get("consistency") or "unknown"
+                if out.get(key) in (None, "unknown"):
+                    out[key] = st
+    return out
+
+
 def _instance_key(rec):
-    return (rec.get("benchmark", "?"), rec.get("evidence_atoms", 0),
-            rec["instance"])
+    return (rec.get("benchmark", "?"), evidence_level(rec), rec["instance"])
 
 
 def _group_key(rec, fields):
     base = os.path.basename(rec.get("instance", "?"))
     nr = _nr_info(base)
     vals = {"benchmark": rec.get("benchmark", "?"),
-            "evidence": rec.get("evidence_atoms", 0),
+            "evidence": evidence_level(rec),
             "type": nr[0] if nr else rec.get("graph_type", "?"),
             "size": rec.get("num_vars", 0),
             "instance": base,
@@ -165,6 +199,13 @@ def _group_key(rec, fields):
 # ----------------------------------------------------------------------
 # Certification and intervals
 # ----------------------------------------------------------------------
+
+# Whether an endpoint certified only because the solver's dual bound met a
+# CVE objective cut (cjt_*_cut, ``cut_binding``) counts as certified. Such a
+# certificate rests on the cut's validity, i.e. on D_LCN factorizing (checked
+# when the cut is built) and on CVE's numerics. --distrust-cuts clears it.
+TRUST_CUTS = True
+
 
 def certified_endpoints(rec):
     """{atom: (lower certified, upper certified)} for a certified engine's
@@ -183,10 +224,12 @@ def certified_endpoints(rec):
             ok_struct = (structural.get(s["atom"], False)
                          if structural is not None else default)
             lo, hi = cert.get(s["atom"], (True, True))
+            ok = bool(s.get("certified")) and ok_struct and (
+                TRUST_CUTS or not s.get("cut_binding"))
             if s["sense"] == "min":
-                lo = lo and bool(s.get("certified")) and ok_struct
+                lo = lo and ok
             else:
-                hi = hi and bool(s.get("certified")) and ok_struct
+                hi = hi and ok
             cert[s["atom"]] = (lo, hi)
         return cert
     if rec.get("exact_status"):
@@ -433,36 +476,72 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
 
 def merge_resolved(records, reference, resolved):
     """Overlay the endpoints certified by a re-solve run (``resolved``, e.g.
-    ``cjt_scip_ps1800`` from resolve_uncertified.py, which solves only the
-    uncertified atoms of ``reference``) onto the matching ``reference``
-    records: each such endpoint takes the re-solved value and becomes
-    certified. Returns the number of endpoints upgraded."""
+    ``cjt_scip_ps1800`` from resolve_uncertified.py, which re-solves the
+    uncertified endpoints of ``reference``, possibly one atom per record)
+    onto the matching ``reference`` records: each such endpoint takes the
+    re-solved value and becomes certified. Works for CJT (``cjt_solves``)
+    and exact (``exact_status``) references. Returns the number of endpoints
+    upgraded."""
     res = {}
     for r in records:
         if r.get("run") == resolved and r.get("status") == "ok":
-            res[_instance_key(r)] = r
+            res.setdefault(_instance_key(r), []).append(r)
     n = 0
     for rec in records:
         if rec.get("run") != reference or rec.get("status") != "ok":
             continue
-        new = res.get(_instance_key(rec))
-        if new is None or not rec.get("cjt_solves"):
-            continue
-        idx = {(s["atom"], s["sense"]): s for s in rec["cjt_solves"]}
-        for s in new.get("cjt_solves", []):
-            old = idx.get((s["atom"], s["sense"]))
-            if old is None or old.get("certified") or not s.get("certified"):
-                continue
-            old.update({k: s[k] for k in ("value", "dual", "gap",
-                                          "termination", "certified")
-                        if k in s})
-            m = rec["marginals"].get(s["atom"])
-            nm = new["marginals"].get(s["atom"])
-            if m is not None and nm is not None:
-                key = "lower" if s["sense"] == "min" else "upper"
-                m[key] = list(nm[key])
-            n += 1
+        for new in res.get(_instance_key(rec), []):
+            if rec.get("cjt_solves"):
+                idx = {(s["atom"], s["sense"]): s for s in rec["cjt_solves"]}
+                for s in new.get("cjt_solves", []):
+                    old = idx.get((s["atom"], s["sense"]))
+                    if old is None or old.get("certified") \
+                            or not s.get("certified"):
+                        continue
+                    old.update({k: s[k] for k in
+                                ("value", "dual", "gap", "termination",
+                                 "certified", "cut", "cut_binding")
+                                if k in s})
+                    n += _copy_endpoint(rec, new, s["atom"], s["sense"])
+            elif rec.get("exact_status") and new.get("exact_status"):
+                for atom, st in new["exact_status"].items():
+                    old = rec["exact_status"].get(atom)
+                    if old is None:
+                        continue
+                    for sense in ("min", "max"):
+                        if old.get(sense) == "confirmed" \
+                                or st.get(sense) != "confirmed":
+                            continue
+                        old[sense] = "confirmed"
+                        n += _copy_endpoint(rec, new, atom, sense)
     return n
+
+
+def inconsistent_answers(records, cons):
+    """{run: number of certified-inconsistent instances (D_LCN empty) on which
+    the run returned an informative (non-vacuous) answer} (review M5)."""
+    out = {}
+    for r in records:
+        key = (r.get("benchmark", "?"), r.get("instance"))
+        if cons.get(key) != "inconsistent" or r.get("status") != "ok":
+            continue
+        informative = any(
+            float(m["lower"][1]) > 1e-6 or float(m["upper"][1]) < 1 - 1e-6
+            for a, m in (r.get("marginals") or {}).items()
+            if a not in (r.get("evidence") or {}))
+        if informative:
+            out[r["run"]] = out.get(r["run"], 0) + 1
+    return out
+
+
+def _copy_endpoint(rec, new, atom, sense):
+    m = rec["marginals"].get(atom)
+    nm = new["marginals"].get(atom)
+    if m is None or nm is None:
+        return 0
+    key = "lower" if sense == "min" else "upper"
+    m[key] = list(nm[key])
+    return 1
 
 
 def check_duals(records, reference="cjt_scip", exact="cve", tol=DEFAULT_TOL,
@@ -572,7 +651,7 @@ def write_csv(rows, path):
 def write_violations(violations, path):
     with open(path, "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["benchmark", "evidence_atoms", "instance", "run", "atom",
+        w.writerow(["benchmark", "evidence_level", "instance", "run", "atom",
                     "endpoint", "value", "bound"])
         w.writerows(violations)
 
@@ -637,9 +716,16 @@ def main():
                    help="add the vacuous answer [0, 1] for every atom as a "
                         "baseline row (how much accuracy the reference width "
                         "alone explains)")
-    p.add_argument("--resolved", default=None, metavar="RUN",
-                   help="re-solve run (e.g. cjt_scip_ps1800) whose certified "
-                        "endpoints replace the reference's uncertified ones")
+    p.add_argument("--resolved", default=None, nargs="+", metavar="RUN",
+                   help="re-solve run(s) (e.g. cjt_scip_ps1800) whose "
+                        "certified endpoints replace the reference's "
+                        "uncertified ones, applied in the order given")
+    p.add_argument("--duals-csv", default=None,
+                   help="with --check-duals: write the problem endpoints as a "
+                        "CSV for resolve_uncertified.py plan-violations")
+    p.add_argument("--distrust-cuts", action="store_true",
+                   help="do not count endpoints certified only through a CVE "
+                        "objective cut (cut_binding) as certified")
     p.add_argument("--check-duals", action="store_true",
                    help="on the fully realizable *_fr sets, check every CJT "
                         "endpoint against exact CVE: certified ones must "
@@ -652,12 +738,30 @@ def main():
     except ValueError as e:
         p.error(str(e))
 
+    global TRUST_CUTS
+    TRUST_CUTS = not args.distrust_cuts
     records, skipped = load_records(args.results_dir)
-    if args.resolved:
-        n_up = merge_resolved(records, args.reference, args.resolved)
+    for resolved in args.resolved or []:
+        n_up = merge_resolved(records, args.reference, resolved)
         print(f"[resolved] {n_up} endpoint(s) of {args.reference} certified "
-              f"by {args.resolved}\n")
-        records = [r for r in records if r.get("run") != args.resolved]
+              f"by {resolved}\n")
+        records = [r for r in records if r.get("run") != resolved]
+    cons = load_consistency(args.results_dir)
+    if cons:
+        bad = inconsistent_answers(records, cons)
+        n_inc = sum(1 for v in cons.values() if v == "inconsistent")
+        print(f"[consistency] {len(cons)} instance(s) checked: {n_inc} "
+              f"inconsistent, "
+              f"{sum(1 for v in cons.values() if v == 'consistent')} "
+              f"consistent, "
+              f"{sum(1 for v in cons.values() if v == 'unknown')} unknown")
+        for (run, n_ans) in sorted(bad.items()):
+            print(f"    {run}: informative answer on {n_ans} inconsistent "
+                  f"instance(s)")
+        print()
+        # Inconsistent instances have no reference: drop them from scoring.
+        records = [r for r in records if cons.get(
+            (r.get("benchmark", "?"), r.get("instance"))) != "inconsistent"]
     if args.check_duals:
         d = check_duals(records, reference=args.reference, tol=args.tol)
         print(f"[duals] certified {d['certified']}, uncertified "
@@ -667,6 +771,14 @@ def main():
         for b in d["bad"][:20]:
             print("   ", b)
         print()
+        if args.duals_csv:
+            with open(args.duals_csv, "w", newline="") as f:
+                w = csv.writer(f)
+                w.writerow(["benchmark", "evidence_level", "instance", "run",
+                            "atom", "detail"])
+                for b in d["bad"]:
+                    w.writerow([b[0], b[1], b[2], args.reference, b[3],
+                                " ".join(map(str, b[4:]))])
     if skipped:
         print(f"[note] skipped {skipped} record(s) without a 'run' field "
               f"(pre-revision logs)\n")

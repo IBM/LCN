@@ -100,6 +100,58 @@ def sample_evidence(lcn_file, k, seed=0):
     return {a: rng.randint(0, 1) for a in sorted(chosen)}
 
 
+def aligned_evidence(lcn_file, k, seed=0):
+    """Aligned ("strong") evidence for the review's M2 stress test: ``k``
+    CHILD atoms (atoms on the left of a conditional sentence; topped up with
+    other atoms if there are fewer) all observed = 1, drawn deterministically
+    from (instance file name, seed, k, "aligned"). Many children observed in
+    the same direction make P(e) tiny and the potentials span many orders of
+    magnitude."""
+    if k <= 0:
+        return {}
+    from lcn.core.model import SentenceType
+    lcn = LCN()
+    with contextlib.redirect_stdout(io.StringIO()):
+        lcn.from_lcn(file_name=lcn_file)
+    children = sorted({a for s in lcn.sentences.values()
+                       if s.type == SentenceType.Type2
+                       for a in s.phi_formula.atoms.values()})
+    others = sorted(set(lcn.atoms) - set(children))
+    key = f"{os.path.basename(lcn_file)}|{seed}|{k}|aligned".encode()
+    rng = random.Random(int(hashlib.sha256(key).hexdigest()[:16], 16))
+    chosen = rng.sample(children, min(k, len(children)))
+    if len(chosen) < k:
+        chosen += rng.sample(others, min(k - len(chosen), len(others)))
+    return {a: 1 for a in sorted(chosen)}
+
+
+def evidence_count(num_vars, k=0, frac=None):
+    """Observed atoms of an instance: ``k``, or ceil(frac * n) when ``frac``
+    is given (review C3a: K = ceil(0.1 n))."""
+    import math
+    if frac is not None:
+        return max(1, math.ceil(frac * num_vars))
+    return max(0, k)
+
+
+def _host_info():
+    """(host name, CPU model) of the machine running the job (review m13)."""
+    import socket
+    model = None
+    try:
+        with open("/proc/cpuinfo") as f:
+            for line in f:
+                if line.startswith("model name"):
+                    model = line.split(":", 1)[1].strip()
+                    break
+    except OSError:
+        pass
+    if model is None:
+        import platform
+        model = platform.processor() or platform.machine()
+    return socket.gethostname(), model
+
+
 def _parse_instance_info(filepath):
     """Extract graph_type and num_vars from filename like chain_n10_1.lcn."""
     basename = os.path.basename(filepath)
@@ -187,6 +239,16 @@ Parallel usage -- each (benchmark, evidence level, run) gets its own file:
              "instead of --evidence-atoms; results go to evq/ and records carry "
              "evidence_atoms = -1")
     parser.add_argument(
+        "--evidence-frac", type=float, default=None, metavar="F",
+        help="observe ceil(F * n) atoms per instance instead of a fixed K; "
+             "results go to evp{100F}/ (e.g. evp10 for F = 0.1)")
+    parser.add_argument(
+        "--evidence-mode", type=str, default="random",
+        choices=["random", "aligned"],
+        help="random (default): K atoms with uniform 0/1 values; aligned: K "
+             "child atoms all = 1 (strong evidence, review M2); results go to "
+             "eva{K}/")
+    parser.add_argument(
         "--evidence-seed", type=int, default=0,
         help="seed of the per-instance evidence draw (default: 0)")
     parser.add_argument(
@@ -237,6 +299,14 @@ Parallel usage -- each (benchmark, evidence level, run) gets its own file:
         sys.exit(1)
     info = {p: _instance_info(p) for p in instances}
     instances.sort(key=lambda p: (info[p][1], os.path.basename(p)))
+    # The 2^n exact formulation only runs on small instances. When every
+    # requested run is exact, drop the large instances BEFORE sharding, so
+    # that one shard per remaining instance covers them all
+    # (experiments/slurm/make_tasks.py counts shards the same way).
+    if args.runs and args.runs != ["all"] and all(
+            parse_run(r)[0] == "exact" for r in args.runs):
+        instances = [p for p in instances
+                     if info[p][1] <= args.exact_threshold]
     if shard is not None:
         i, n = shard
         instances = instances[i::n]
@@ -258,8 +328,13 @@ Parallel usage -- each (benchmark, evidence level, run) gets its own file:
             todo.append((name, algo, params))
     k_ev = max(0, args.evidence_atoms)
     ev_dir = f"ev{k_ev}"
+    if args.evidence_frac is not None:
+        ev_dir = f"evp{round(100 * args.evidence_frac):d}"
+    if args.evidence_mode == "aligned":
+        ev_dir = f"eva{k_ev}"
     if args.evidence_sidecar:
         k_ev, ev_dir = -1, "evq"
+    host, cpu_model = _host_info()
     for out_name, algo, params in todo:
         kw = dict(base_kwargs)
         kw.update({k: v for k, v in params.items() if v is not None})
@@ -300,8 +375,14 @@ Parallel usage -- each (benchmark, evidence level, run) gets its own file:
                     evidence = {}
                 elif args.evidence_sidecar:
                     evidence = sidecar_evidence(instance)
+                elif args.evidence_mode == "aligned":
+                    evidence = aligned_evidence(instance, k_ev,
+                                                args.evidence_seed)
                 else:
-                    evidence = sample_evidence(instance, k_ev, args.evidence_seed)
+                    evidence = sample_evidence(
+                        instance, evidence_count(num_vars, k_ev,
+                                                 args.evidence_frac),
+                        args.evidence_seed)
 
                 result = run_single(
                     instance, algo, evidence=evidence,
@@ -315,9 +396,17 @@ Parallel usage -- each (benchmark, evidence level, run) gets its own file:
                 result["graph_type"] = graph_type
                 result["num_vars"] = num_vars
                 result["evidence"] = evidence
-                result["evidence_atoms"] = k_ev
+                result["evidence_atoms"] = (len(evidence)
+                                            if args.evidence_frac is not None
+                                            else k_ev)
+                result["evidence_level"] = ev_dir
+                result["evidence_frac"] = args.evidence_frac
+                result["evidence_mode"] = ("sidecar" if args.evidence_sidecar
+                                           else args.evidence_mode)
                 result["evidence_seed"] = args.evidence_seed
                 result["memory_limit_gb"] = args.memory_limit
+                result["host"] = host
+                result["cpu_model"] = cpu_model
 
                 # Write to JSONL
                 outf.write(json.dumps(result) + "\n")

@@ -21,7 +21,6 @@ import math
 import time
 import numpy as np
 from tqdm import tqdm
-from pyomo.common.errors import ApplicationError
 from pyomo.environ import (
     ConcreteModel,
     ConstraintList,
@@ -40,6 +39,7 @@ from typing import Dict, Tuple
 # Local
 from lcn.core.model import LCN, SentenceType, Formula
 from lcn.core.independencies import Independencies
+from lcn.inference.utils.global_solvers import GlobalSolver
 from lcn.inference.utils.common import (
     make_conjunction, check_consistency, make_ipopt,
     lmc_constraint_groups_vec, build_truth_table,
@@ -460,13 +460,14 @@ def _robust_solve(model, obj_expr, sense, solver, N, atom, debug=False,
 # -----------------------------------------------------------------------
 
 def _backend(solver: str) -> str:
-    """Internal backend name for the user-facing solver: ``"scip"`` (global,
-    certified) -> ``"global"``, ``"ipopt"`` (local + SLSQP fallback) ->
-    ``"local"``."""
+    """Internal backend name for the user-facing solver: ``"scip"`` or
+    ``"couenne"`` (global, certified) -> ``"global"``, ``"ipopt"`` (local +
+    SLSQP fallback) -> ``"local"``."""
     name = str(solver).lower()
-    if name not in ("scip", "ipopt"):
-        raise ValueError(f"unknown solver: {solver!r} (use 'scip' or 'ipopt')")
-    return "global" if name == "scip" else "local"
+    if name not in ("scip", "couenne", "ipopt"):
+        raise ValueError(f"unknown solver: {solver!r} "
+                         f"(use 'scip', 'couenne' or 'ipopt')")
+    return "local" if name == "ipopt" else "global"
 
 
 class ExactInference:
@@ -524,6 +525,9 @@ class ExactInference:
             progress_bar: bool = True,
             gap_tol: float = 0.0,
             den_floor: float = 1e-6,
+            lmc: str = "full",
+            atoms: list = None,
+            feastol: float = None,
     ) -> Dict[str, Tuple[np.ndarray, np.ndarray]]:
         """
         Run exact inference to compute marginals for ALL singleton variables.
@@ -573,6 +577,19 @@ class ExactInference:
             den_floor: float
                 Global solver only. Floor on P(evidence) for the fractional
                 objective, keeping the ratio well-defined. 0/None disables it.
+            lmc: str
+                Global solver only. ``"full"`` (default) imposes every LMC
+                assertion of the LCN; ``"ordered"`` imposes CredalJT's
+                ordered-Markov row set instead (``cjt.ordered_markov_
+                assertions``: one statement per chain-graph node plus the
+                residual assertions), which defines the same joint set with
+                fewer, smaller rows. Falls back to ``"full"`` (recorded in
+                ``self.lmc_info``) when an ordered statement is not entailed.
+            atoms: list
+                Global solver only. Solve only these atoms (default: all);
+                the others are left out of the result.
+            feastol: float
+                SCIP only: ``numerics/feastol`` (default SCIP 1e-6).
 
         Returns:
             Dict mapping variable name to (lower_bounds, upper_bounds) numpy
@@ -586,9 +603,15 @@ class ExactInference:
         assert self.lcn is not None, "Make sure the LCN model exists."
         assert self.lcn.independencies is not None, "Make sure the LMC is applied."
 
+        self._global_name = str(solver).lower()
         solver = _backend(solver)
         if mode not in ("slow", "fast"):
             raise ValueError(f"unknown mode: {mode!r} (use 'slow' or 'fast')")
+        if lmc not in ("full", "ordered"):
+            raise ValueError(f"unknown lmc mode {lmc!r} (use 'full' or 'ordered')")
+        self._assertions = self._lmc_rows(lmc)
+        self._feastol = feastol
+        self._atoms_subset = None if atoms is None else set(atoms)
 
         # Lightning preset: clamp the time budget and (local) drop to fast ipopt.
         if lightning:
@@ -603,7 +626,7 @@ class ExactInference:
         # Verbosity 2 streams the solver log; the bar would interleave with it.
         effective_pbar = progress_bar and verbosity != 2
 
-        self.solver_used = "scip" if solver == "global" else "ipopt"
+        self.solver_used = self._global_name if solver == "global" else "ipopt"
         independencies = self.lcn.independencies
         if verbosity > 0:
             print(f"[ExactInference] Computing all marginals (solver={solver})")
@@ -719,9 +742,12 @@ class ExactInference:
         assert self.lcn is not None, "Make sure the LCN model exists."
         assert self.lcn.independencies is not None, "Make sure the LMC is applied."
 
+        self._global_name = str(solver).lower()
         solver = _backend(solver)
         if mode not in ("slow", "fast"):
             raise ValueError(f"unknown mode: {mode!r} (use 'slow' or 'fast')")
+        self._assertions = list(self.lcn.independencies.get_assertions())
+        self._feastol = None
 
         q_formula = self._parse_query(query)
 
@@ -735,7 +761,7 @@ class ExactInference:
             elif gap_tol == 0.0:
                 gap_tol = 0.1
 
-        self.solver_used = "scip" if solver == "global" else "ipopt"
+        self.solver_used = self._global_name if solver == "global" else "ipopt"
         self.status = None
         independencies = self.lcn.independencies
         if verbosity > 0:
@@ -840,7 +866,8 @@ class ExactInference:
                       gap_tol, den_floor) -> Tuple[float, float]:
         """Global (SCIP) bounds on the query. See run_query."""
         t_start = time.time()
-        solver = make_scip(time_limit=time_limit, gap_tol=gap_tol)
+        solver = GlobalSolver(self._global_name, time_limit=time_limit,
+                              gap_tol=gap_tol, feastol=self._feastol)
 
         if verbosity > 0:
             for indep in self.lcn.independencies.get_assertions():
@@ -1060,6 +1087,29 @@ class ExactInference:
     # ------------------------------------------------------------------
     # Global backend: SCIP (fresh model per solve, certified bounds)
     # ------------------------------------------------------------------
+    def _lmc_rows(self, lmc):
+        """The independence statements the global program imposes (see
+        ``run(lmc=...)``); sets ``self.lmc_info``."""
+        full = list(self.lcn.independencies.get_assertions())
+        self.lmc_info = {"mode": "full", "rows": len(full), "full": len(full)}
+        if lmc == "full":
+            return full
+        from lcn.inference.marginal.cn.vertices import CredalNetworkVertices
+        from lcn.inference.marginal.cn.cjt import ordered_markov_assertions
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()):
+            cnv = CredalNetworkVertices.from_lcn(
+                self.lcn, method="linear", merge_budget=1, solver="ipopt",
+                solve_families=False, verbosity=0)
+        rows, info = ordered_markov_assertions(cnv)
+        if rows is None:
+            self.lmc_info = {"mode": "full", "rows": len(full),
+                             "full": len(full), "ordered_failed": True}
+            return full
+        self.lmc_info = {"mode": "ordered", "rows": len(rows), **info}
+        return rows
+
     def _build_scip_model(self, interpretations):
         """
         Build a fresh Pyomo model with the simplex, sentence-bound and bilinear
@@ -1097,7 +1147,10 @@ class ExactInference:
         # LMC independence constraints (bilinear equalities) -- the nonconvex part.
         table = build_truth_table(len(vars_list))
         col_of = {v: i for i, v in enumerate(vars_list)}
-        for indep in self.lcn.independencies.get_assertions():
+        assertions = getattr(self, "_assertions", None)
+        if assertions is None:
+            assertions = list(self.lcn.independencies.get_assertions())
+        for indep in assertions:
             for group in lmc_constraint_groups_vec(indep, table, col_of):
                 if group[0] == 'conditional':
                     _, Aa, Ab, Ac, Ad = group
@@ -1142,35 +1195,26 @@ class ExactInference:
         model.objective = Objective(
             expr=obj_expr, sense=(minimize if sense == 'min' else maximize))
 
-        t0 = time.time()
-        try:
-            results = solver.solve(model, load_solutions=False, tee=tee)
-        except ApplicationError:
-            # SCIP aborted (e.g. "error in LP solver"): no bound, not a crash of
-            # the whole run.
-            return None, None, "unsolved", time.time() - t0
-        elapsed = time.time() - t0
-
-        tc = results.solver.termination_condition
-        gap = _read_gap(results)
-
-        # Robust incumbent read: the SCIPAMPL/NL interface always reports one
-        # "solution" slot even on a pure timeout (no variable values), so
-        # len(results.solution) is not a reliable signal. Attempt the load and
-        # read with exception=False (returns None on uninitialized vars instead
-        # of logging an error and raising); None means "no incumbent".
-        obj_val = None
-        try:
-            model.solutions.load_from(results)
-            v = value(model.objective, exception=False)
-            obj_val = float(v) if v is not None else None
-        except Exception:
-            obj_val = None
-
-        if obj_val is None:
+        # Solver aborts / infeasibility give no bound ("unsolved"), not a crash
+        # of the whole run. The incumbent is read with exception=False: the NL
+        # interface always reports one "solution" slot even on a pure timeout.
+        res = solver.solve(model, tee=tee)
+        elapsed = res.seconds
+        gap = res.gap
+        self._last_solve = {"termination": res.termination,
+                            "primal": res.primal, "dual": res.dual,
+                            "proven": res.proven}
+        obj_val = res.incumbent
+        if res.exception is not None or res.no_solution or obj_val is None:
             return None, gap, "unsolved", elapsed
 
-        confirmed = (tc in _OPTIMAL) or (gap is not None and gap <= gap_tol + 1e-12)
+        if solver.name == "couenne":
+            confirmed = res.proven or (
+                res.primal is not None and res.dual is not None
+                and abs(res.primal - res.dual) <= 1e-4)
+        else:
+            confirmed = res.proven or (gap is not None
+                                       and gap <= gap_tol + 1e-12)
         # Every objective is a probability: a value outside [0, 1] (beyond solver
         # tolerance) can only come from numerical degeneracy -- e.g. the
         # conditional ratio with a near-zero denominator -- and is never a
@@ -1184,7 +1228,8 @@ class ExactInference:
                     den_floor, effective_pbar):
         t_start = time.time()
         evidence_set = set(evidence.keys())
-        solver = make_scip(time_limit=time_limit, gap_tol=gap_tol)
+        solver = GlobalSolver(self._global_name, time_limit=time_limit,
+                              gap_tol=gap_tol, feastol=self._feastol)
 
         if verbosity > 0:
             for indep in self.lcn.independencies.get_assertions():
@@ -1209,7 +1254,10 @@ class ExactInference:
         self.marginals = {}
         self.status = {}
         self.feasible = True
-        solve_atoms = [a for a in vars_list if a not in evidence_set]
+        subset = getattr(self, "_atoms_subset", None)
+        solve_atoms = [a for a in vars_list if a not in evidence_set
+                       and (subset is None or a in subset)]
+        self.solve_details = {}
 
         # Suppress Pyomo's routine warning-status spam (expected on time-outs --
         # we report gap/status ourselves). Restore afterwards.
@@ -1231,6 +1279,8 @@ class ExactInference:
                 if atom_name in evidence_set:
                     self.marginals[atom_name] = _point_mass(evidence[atom_name])
                     continue
+                if atom_name not in solve_atoms:
+                    continue
 
                 A = atom_indicators[atom_name]
                 if tee:
@@ -1241,9 +1291,12 @@ class ExactInference:
                 if tee:
                     print(f"\n[ExactInference] === SCIP search: "
                           f"maximize P({atom_name}=1) ===")
+                det_lo = dict(getattr(self, "_last_solve", {}) or {})
                 hi = self._scip_solve(interpretations, A, evidence_indicator,
                                       'max', solver, gap_tol, den_floor, tee=tee)
+                det_hi = dict(getattr(self, "_last_solve", {}) or {})
                 self.status[atom_name] = {'min': lo, 'max': hi}
+                self.solve_details[atom_name] = {'min': det_lo, 'max': det_hi}
 
                 lo_val, _, lo_status, _ = lo
                 hi_val, _, hi_status, _ = hi

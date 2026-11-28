@@ -135,17 +135,39 @@ def plot_runtime(df, runs, path, show_std, x="size"):
     print(f"Saved {path}")
 
 
+def _ev_level(v):
+    """Evidence level label (ev3, evp10, eva10, evq); older CSVs hold K."""
+    v = str(v)
+    return v if v.startswith("ev") else f"ev{v}"
+
+
+def _ev_order(level):
+    """Sort key: random K first (by K), then the fractional, aligned and
+    query levels."""
+    import re
+    m = re.fullmatch(r"ev(p|a|q)?(\d*)", level)
+    if not m:
+        return (9, 0, level)
+    kind = {None: 0, "p": 1, "a": 2, "q": 3}[m.group(1)]
+    return (kind, int(m.group(2) or 0), level)
+
+
 def plot_evidence(df, runs, path):
-    agg = df.groupby(["run", "evidence"], as_index=False)[["mae_lb",
-                                                           "mae_ub"]].mean()
+    df = df.assign(evidence=df["evidence"].map(_ev_level))
+    levels = sorted(df["evidence"].unique(), key=_ev_order)
+    pos = {lv: i for i, lv in enumerate(levels)}
+    df = df.assign(evidence_pos=df["evidence"].map(pos))
+    agg = df.groupby(["run", "evidence_pos"], as_index=False)[["mae_lb",
+                                                               "mae_ub"]].mean()
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 4), sharey=True)
     for r in runs:
         sub = agg[agg["run"] == r]
-        _series(a1, sub, "evidence", "mae_lb", None, style(r), False)
-        _series(a2, sub, "evidence", "mae_ub", None, style(r), False)
+        _series(a1, sub, "evidence_pos", "mae_lb", None, style(r), False)
+        _series(a2, sub, "evidence_pos", "mae_ub", None, style(r), False)
     for ax, t in ((a1, "Lower bound error"), (a2, "Upper bound error")):
-        ax.set_xlabel("Observed atoms per instance")
-        ax.set_xticks(sorted(agg["evidence"].unique()))
+        ax.set_xlabel("Evidence level")
+        ax.set_xticks(range(len(levels)))
+        ax.set_xticklabels(levels)
         ax.set_title(t, fontsize=11)
         ax.grid(True, alpha=0.25, linewidth=0.5)
     a1.set_ylabel("MAE (mean over sizes)")
@@ -165,9 +187,10 @@ def main():
                    help=f"comma list of runs (default: {','.join(DEFAULT_RUNS)})")
     p.add_argument("--benchmark", default=None,
                    help="keep only this benchmark's rows")
-    p.add_argument("--evidence", type=int, default=None,
-                   help="keep only rows with this many observed atoms "
-                        "(MAE / runtime figures)")
+    p.add_argument("--evidence", type=str, default=None,
+                   help="keep only rows of this evidence level (ev0, ev3, "
+                        "evp10, eva10, evq; a bare K means evK) for the MAE / "
+                        "runtime figures (default: the first level)")
     p.add_argument("--by-evidence", action="store_true",
                    help="also plot MAE vs the number of observed atoms")
     p.add_argument("--std", action="store_true",
@@ -197,9 +220,10 @@ def main():
         plot_evidence(df, runs, f"{args.output}_evidence.pdf")
     sel = df
     if "evidence" in df.columns:
-        k = args.evidence if args.evidence is not None else \
-            int(sorted(df["evidence"].unique())[0])
-        sel = df[df["evidence"] == k]
+        lv = df["evidence"].map(_ev_level)
+        k = _ev_level(args.evidence) if args.evidence is not None else \
+            sorted(lv.unique(), key=_ev_order)[0]
+        sel = df[lv == k]
     print(f"{len(sel)} rows; runs {runs}")
     plot_mae(sel, runs, f"{args.output}_mae.pdf", args.std, x=args.x)
     plot_runtime(sel, runs, f"{args.output}_runtime.pdf", args.std, x=args.x)

@@ -465,10 +465,16 @@ class TestLMCTriage:
                 })()
 
         class _Opt:
+            options = {}
+
+            def available(self, exception_flag=False):
+                return True
+
             def solve(self, model, **kw):
                 return _Res()
 
-        monkeypatch.setattr(jn, "make_scip", lambda **kw: _Opt())
+        from lcn.inference.utils import global_solvers as gs
+        monkeypatch.setattr(gs, "SolverFactory", lambda *a, **kw: _Opt())
         m = ConcreteModel()
         m.x = Var(bounds=(0, 1))
         m.c = ConstraintList()
@@ -592,10 +598,16 @@ def test_infeasible_solve_is_never_certified(monkeypatch):
                                              "Dual bound": 1e20}})()
 
     class _Opt:
+        options = {}
+
+        def available(self, exception_flag=False):
+            return True
+
         def solve(self, model, **kw):
             return _Res()
 
-    monkeypatch.setattr(jn, "make_scip", lambda **kw: _Opt())
+    from lcn.inference.utils import global_solvers as gs
+    monkeypatch.setattr(gs, "SolverFactory", lambda *a, **kw: _Opt())
     m = ConcreteModel()
     m.x = Var(bounds=(0, 1))
     st = []

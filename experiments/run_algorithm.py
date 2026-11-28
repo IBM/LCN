@@ -5,8 +5,12 @@ or called from run_experiment.py.
 
 Runs (see experiments/runs.py for the registry and the naming rules):
     exact_scip / exact_ipopt   2^n joint NLP            --algorithm exact --solver scip|ipopt
+    exact_couenne              2^n joint NLP, Couenne   --algorithm exact --solver couenne
+    exact_<S>_ord              ... with CJT's ordered rows    --lmc ordered
     ariel                      ARIEL (ipopt)            --algorithm ariel
     cjt_scip / cjt_ipopt       Credal Junction Tree     --algorithm cjt --solver scip|ipopt
+    cjt_<S>_cut                ... + CVE objective cuts under evidence  --cve-cut
+    consistency_<S>            is D_LCN empty? (one CJT solve)  --algorithm consistency
     cve                        credal VE (exact)        --algorithm cve
     cve_eps_<E>                credal VE, FPTAS         --algorithm cve --epsilon E
     ivbp                       interval (credal) BP     --algorithm ivbp
@@ -70,7 +74,12 @@ STAGES = ["compile", "enumerate"]
 
 # Algorithms that run on a (compiled) credal network built from the chain-graph
 # factorization. CJT uses only its structure (no interval solves, no vertices).
-_CN_ALGORITHMS = {"cjt", "ivbp", "cve", "cdve", "l2u", "cnmc"}
+_CN_ALGORITHMS = {"cjt", "ivbp", "cve", "cdve", "l2u", "cnmc", "consistency"}
+
+# CVE objective cut of cjt_*_cut: CVE gets this share of the run limit (at
+# most _CUT_CVE_MAX seconds); the endpoint budget is split over the rest.
+_CUT_CVE_SHARE = 0.1
+_CUT_CVE_MAX = 600.0
 
 # Engine backends for the algorithms that solve a nonlinear program (no
 # default: the solver is part of the run name, see runs.py).
@@ -284,6 +293,48 @@ def per_solve_limit(lcn_file, time_limit, margin=0.9):
     return max(1.0, margin * float(time_limit) / (2 * n_atoms))
 
 
+def _cve_cut(lcn_file, evidence, budget, memory_limit_gb=None):
+    """Valid objective cuts for cjt_*_cut: CVE's interval on every atom, when
+    D_LCN provably factorizes (``cn_factorizing`` True, always for DAG-
+    structured LCNs). Then every member of D_LCN is in the strong extension
+    (prop:inclusion), so CVE's exact strong-extension interval contains the
+    D_LCN interval of P(a | e) and bounds each CJT endpoint from outside.
+    Only under evidence (without it CJT certifies readily). CVE runs in its
+    own process with ``budget`` seconds; any failure means no cut.
+
+    Returns {"used", "reason", "time", "factorizing", "bounds"}, bounds =
+    {atom: (lo, hi)} of P(atom=1 | e) or None."""
+    info = {"used": False, "reason": None, "time": None,
+            "factorizing": None, "bounds": None}
+    if not evidence:
+        info["reason"] = "no evidence"
+        return info
+    t0 = time.time()
+    rec = run_single(lcn_file, "cve", evidence=evidence, verbosity=0,
+                     time_limit=budget, memory_limit_gb=memory_limit_gb,
+                     cache=False)
+    info["time"] = round(time.time() - t0, 4)
+    info["factorizing"] = rec.get("cn_factorizing")
+    if rec.get("status") != "ok":
+        info["reason"] = f"cve {rec.get('status')}"
+        return info
+    if rec.get("cn_factorizing") is not True:
+        info["reason"] = "not certified factorizing"
+        return info
+    bounds = {}
+    for a, m in (rec.get("marginals") or {}).items():
+        if a in evidence:
+            continue
+        try:
+            bounds[a] = (float(m["lower"][1]), float(m["upper"][1]))
+        except (KeyError, IndexError, TypeError, ValueError):
+            continue
+    info["bounds"] = bounds or None
+    info["used"] = bool(bounds)
+    info["reason"] = "ok" if bounds else "no marginals"
+    return info
+
+
 def run_single(lcn_file, algorithm, evidence=None, verbosity=0,
                time_limit=None, memory_limit_gb=None, **kwargs):
     """
@@ -329,11 +380,19 @@ def run_single(lcn_file, algorithm, evidence=None, verbosity=0,
     # for building the model) so the engine always stops cleanly -- returning
     # sound partial bounds, marked uncertified -- before the watchdog kills the
     # run and discards everything. (No-op for other algorithms.)
+    if algorithm == "cjt" and kwargs.get("cut") and evidence:
+        kwargs["cut_cve_budget"] = (
+            min(_CUT_CVE_MAX, _CUT_CVE_SHARE * time_limit)
+            if time_limit is not None else _CUT_CVE_MAX)
     if algorithm in ("exact", "cjt") and kwargs.get("per_solve") is not None:
         kwargs["engine_time_limit"] = float(kwargs["per_solve"])
     if (time_limit is not None and algorithm in ("exact", "cjt")
             and "engine_time_limit" not in kwargs):
-        kwargs["engine_time_limit"] = per_solve_limit(lcn_file, time_limit)
+        budget = time_limit - kwargs.get("cut_cve_budget", 0.0)
+        kwargs["engine_time_limit"] = per_solve_limit(lcn_file, budget)
+    if algorithm == "consistency" and "engine_time_limit" not in kwargs:
+        kwargs["engine_time_limit"] = (0.9 * time_limit if time_limit
+                                       is not None else 3600.0)
 
     # Fast path: no isolation needed when neither limit is set.
     if time_limit is None and memory_limit_gb is None:
@@ -559,19 +618,29 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
             # Direct optimization over the 2^n joint: --solver scip (spatial
             # branch-and-bound, certified per endpoint) or ipopt (local, with
             # the SLSQP fallback; uncertified).
-            solver = params_of("exact", kwargs)["solver"]
+            pe = params_of("exact", kwargs)
+            solver = pe["solver"]
             algo = ExactInference(lcn=lcn_model)
+            ex_kw = {}
+            if solver != "ipopt":
+                ex_kw = {"lmc": pe["lmc"], "feastol": pe["feastol"],
+                         "atoms": kwargs.get("atoms")}
+            if kwargs.get("atoms") is not None:
+                result["atoms_subset"] = sorted(kwargs["atoms"])
             raw = algo.run(
                 evidence=evidence, solver=solver, verbosity=verbosity,
                 debug=(solver == "ipopt"),
-                time_limit=kwargs.get("engine_time_limit", 3600.0))
+                time_limit=kwargs.get("engine_time_limit", 3600.0), **ex_kw)
             marginals = _filter_singletons(raw)
-            if solver == "scip" and getattr(algo, "status", None):
+            if solver != "ipopt":
+                result["exact_lmc"] = getattr(algo, "lmc_info", None)
+            if solver != "ipopt" and getattr(algo, "status", None):
                 # Per-endpoint certification, used by the analysis to restrict
                 # a reference to certified bounds.
                 result["exact_status"] = {
                     a: {s: algo.status[a][s][2] for s in ("min", "max")}
                     for a in algo.status}
+                result["exact_details"] = getattr(algo, "solve_details", None)
             t_end = time.time()
             result["run_time"] = round(t_end - t_start, 4)
 
@@ -583,6 +652,9 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
                 n_iters=n_iters, threshold=threshold,
                 evidence=evidence, verbosity=verbosity)
             marginals = _filter_singletons(raw)
+            result["ariel_iterations"] = getattr(algo, "iterations", None)
+            result["ariel_converged"] = getattr(algo, "converged", None)
+            result["ariel_delta"] = getattr(algo, "final_delta", None)
             t_end = time.time()
             result["run_time"] = round(t_end - t_start, 4)
 
@@ -604,7 +676,7 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
             # interval solves (solve_families=False) and the LRS vertex
             # enumeration (which solve_families=False forces off anyway). This
             # keeps the reported build_time to just the symbolic factorization.
-            is_cjt = algorithm == "cjt"
+            is_cjt = algorithm in ("cjt", "consistency")
             enumerate_vertices = not is_cjt
             solve_families = not is_cjt
             # Transparent .cn cache: reuse a compiled network next to the .lcn
@@ -688,9 +760,33 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
                 result["cve_quotient_ops"] = algo.n_quotient_ops
                 result["cve_guarantee"] = algo.guarantee
                 result["max_potential_size"] = algo.max_potential_size
+            elif algorithm == "consistency":
+                algo = CredalJT(cnv=cnv)
+                rep_c = algo.check_consistency(
+                    solver=params_of("consistency", kwargs)["solver"],
+                    time_limit=kwargs.get("engine_time_limit", 3600.0),
+                    verbosity=verbosity)
+                result["consistency"] = rep_c["status"]
+                result["consistency_report"] = rep_c
+                result["induced_width"] = rep_c.get("width")
+                raw = {}
             elif algorithm == "cjt":
                 algo = CredalJT(cnv=cnv)
+                pc = params_of("cjt", kwargs)
                 cjt_kw = {}
+                if pc.get("feastol") is not None:
+                    # Forensics runs (review M5): tighter tolerance AND an
+                    # exact-arithmetic check of every primal point.
+                    cjt_kw["feastol"] = pc["feastol"]
+                    cjt_kw["verify"] = True
+                if pc.get("cut"):
+                    cut_info = _cve_cut(lcn_file, evidence,
+                                        kwargs.get("cut_cve_budget"),
+                                        kwargs.get("memory_limit_gb"))
+                    result["cjt_cut"] = {k: v for k, v in cut_info.items()
+                                         if k != "bounds"}
+                    if cut_info.get("bounds"):
+                        cjt_kw["objective_bounds"] = cut_info["bounds"]
                 if kwargs.get("engine_time_limit") is not None:
                     cjt_kw["time_limit"] = kwargs["engine_time_limit"]
                 if kwargs.get("cert_tol") is not None:
@@ -722,7 +818,10 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
                     for a, st in algo.atom_status.items()}
                 result["cjt_solves"] = [
                     {k: s.get(k) for k in ("atom", "sense", "value", "dual",
-                                           "gap", "termination", "certified")}
+                                           "gap", "termination", "certified",
+                                           "cut", "cut_binding",
+                                           "exact_check")
+                     if k in s}
                     for s in algo.solve_status]
             t_run_end = time.time()
             result["run_time"] = round(t_run_end - t_run_start, 4)
@@ -750,8 +849,20 @@ def add_algorithm_arguments(parser):
     g = parser.add_argument_group("engine and variant parameters")
     g.add_argument(
         "--solver", type=str, default=None, choices=ENGINE_SOLVERS,
-        help="NLP backend for exact and cjt, REQUIRED for them: scip (global, "
-             "certified per endpoint) or ipopt (local, uncertified)")
+        help="NLP backend for exact, cjt and consistency, REQUIRED for them: "
+             "scip or couenne (global, certified per endpoint) or ipopt "
+             "(local, uncertified)")
+    g.add_argument(
+        "--lmc", type=str, default=None, choices=["full", "ordered"],
+        help="exact (global solvers): impose the full LMC (default) or CJT's "
+             "ordered-Markov rows (run exact_<S>_ord)")
+    g.add_argument(
+        "--cve-cut", action="store_true",
+        help="cjt (global solvers), with evidence: objective cuts from CVE's "
+             "interval when D_LCN provably factorizes (run cjt_<S>_cut)")
+    g.add_argument(
+        "--feastol", type=float, default=None,
+        help="exact / cjt with SCIP: numerics/feastol (run suffix _ft<F>)")
     g.add_argument(
         "--per-solve-limit", type=float, default=None,
         help="exact / cjt: seconds per endpoint solve. Default: the wall-clock "
@@ -807,9 +918,12 @@ def add_algorithm_arguments(parser):
 def kwargs_from_args(args):
     """Translate the shared CLI flags into run_single keyword arguments."""
     kwargs = {}
-    for name in ("solver", "cert_tol", "epsilon", "n_iters", "n_restarts"):
-        if getattr(args, name) is not None:
+    for name in ("solver", "cert_tol", "epsilon", "n_iters", "n_restarts",
+                 "lmc", "feastol"):
+        if getattr(args, name, None) is not None:
             kwargs[name] = getattr(args, name)
+    if getattr(args, "cve_cut", False):
+        kwargs["cut"] = True
     if getattr(args, "per_solve_limit", None) is not None:
         kwargs["per_solve"] = args.per_solve_limit
     if getattr(args, "atoms", None):
@@ -873,7 +987,8 @@ def main():
             parser.error(str(e))
         kwargs.update({k: v for k, v in params.items() if v is not None})
     if algorithm in SOLVER_ALGORITHMS and kwargs.get("solver") is None:
-        parser.error(f"--solver {{scip,ipopt}} is required for {algorithm}")
+        parser.error(f"--solver {{scip,couenne,ipopt}} is required for "
+                     f"{algorithm}")
 
     set_num_threads(args.num_threads)
     # stdout carries exactly one JSON document. The library prints progress

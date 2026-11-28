@@ -1,0 +1,11 @@
+# Regression (Phase 2b): a compound component {C1, C2} with parent P, a child D
+# that also has an independent exogenous parent F. The LCN assertion
+# (C1 _||_ F | P, C2) is not a whole-node d-separation, but it follows from the
+# node-level one ({C1,C2} _||_ F | P) by weak union, so the ordered CJT tree
+# keeps H3 (it used to be rejected and the min-fill route relaxed assertions).
+p1: 0.3 <= P(P) <= 0.6
+p2: 0.2 <= P(F) <= 0.5
+c1: 0.2 <= P(C1 and C2 | P) <= 0.5 ; True
+c2: 0.1 <= P(C1 and C2 | !P) <= 0.4 ; True
+d1: 0.6 <= P(D | C1 and C2 and F) <= 0.9
+d2: 0.2 <= P(D | !C1 and !C2 and !F) <= 0.4

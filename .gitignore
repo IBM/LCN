@@ -147,6 +147,8 @@ benchmarks/**/*.vtx
 
 # Experiment grid output and generated SLURM/LSF manifests
 /results/
+/results_iclr_rebuttal/
 /experiments/slurm/manifest.txt
+/experiments/slurm/tasks/
 /experiments/lsf/manifest.txt
 results_discarded_local/
