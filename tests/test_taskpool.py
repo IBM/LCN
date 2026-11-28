@@ -78,11 +78,17 @@ def _claim_all(args):
     pool = tp.Pool(path)
     got = []
     while True:
-        i = pool.claim(tag)
+        i = pool.claim(tag, spread=64)
         if i is None:
             return got
         got.append(i)
         pool.mark_done(i, 0)
+
+
+def test_spread_claims_cover_every_task(tmp_path):
+    pool = _pool(tmp_path, "a.tasks", 50)
+    got = [pool.claim("1 0", spread=16) for _ in range(51)]
+    assert got[-1] is None and sorted(got[:-1]) == list(range(50))
 
 
 def test_concurrent_claims_never_duplicate(tmp_path):

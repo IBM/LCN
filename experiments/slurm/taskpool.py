@@ -48,6 +48,7 @@ passed to run_experiment.py verbatim (e.g. ``--time-limit 7200``).
 import argparse
 import glob
 import os
+import random
 import shlex
 import signal
 import socket
@@ -156,7 +157,7 @@ class Pool:
     def __init__(self, task_file):
         self.path = os.path.abspath(task_file)
         self.state = self.path + ".state"
-        for sub in ("claim", "done", "logs", "requeued"):
+        for sub in ("claim", "done", "logs", "requeued", "tmp"):
             os.makedirs(os.path.join(self.state, sub), exist_ok=True)
         self._n = None
 
@@ -179,7 +180,10 @@ class Pool:
         return os.path.join(self.state, *parts)
 
     def _tmp(self, p):
-        return f"{p}.{_UNIQ}.{time.monotonic_ns()}.tmp"
+        # Outside the hot claim/ and done/ directories: on GPFS every create
+        # in a directory needs that directory's token.
+        return os.path.join(self.state, "tmp", f"{os.path.basename(p)}."
+                            f"{_UNIQ}.{time.monotonic_ns()}.tmp")
 
     def _write(self, rel, text):
         """Atomic replace with a writer-unique temporary file."""
@@ -237,8 +241,14 @@ class Pool:
             return False
         return True
 
-    def claim(self, tag):
-        """Claim a task; returns its index or None. ``tag`` = "job restart"."""
+    def claim(self, tag, spread=0):
+        """Claim a task; returns its index or None. ``tag`` = "job restart".
+
+        The scan covers every index in [next, n). With ``spread`` > 0 it
+        starts at a random offset below ``spread`` and wraps around: with
+        thousands of workers starting from the same hint, a sequential scan
+        is a thundering herd (all race for one index per filesystem round
+        trip; 4,800 workers sustained ~7 claims/s)."""
         for i in sorted(self._indices("requeued")):
             ok = self._take(i, tag)
             # Either way the marker is spent: taken now, done, or held by a
@@ -246,13 +256,33 @@ class Pool:
             self._rm(f"requeued/{i}")
             if ok:
                 return i
-        i = self._read_int("next")
-        while i < self.n:
+        h = self._read_int("next")
+        n = self.n
+        if h >= n:
+            return None
+        off = random.randrange(min(spread, n - h)) if spread > 0 else 0
+        for i in list(range(h + off, n)) + list(range(h, h + off)):
+            if (os.path.exists(self._p("claim", str(i)))
+                    or self.is_done(i)):
+                continue
             if self._take(i, tag):
-                self._write("next", str(i + 1))
+                if off == 0 and i == h:
+                    self._write("next", str(i + 1))
+                elif random.random() < 1 / 16:
+                    self._advance_hint(h)
                 return i
-            i += 1
+        self._advance_hint(h)
         return None
+
+    def _advance_hint(self, h):
+        """Move ``next`` to the first index >= h that is neither done nor
+        claimed (from directory listings; a stale value is only slower)."""
+        held = self._indices("done") | self._indices("claim")
+        i = h
+        while i < self.n and i in held:
+            i += 1
+        if i > self._read_int("next"):
+            self._write("next", str(i))
 
     def is_done(self, i):
         return os.path.exists(self._p("done", str(i)))
@@ -331,7 +361,7 @@ def worker(queue, deadline, margin, slot):
         got = None
         try:
             for pool in read_queue(queue):
-                i = pool.claim(tag)
+                i = pool.claim(tag, spread=1024)
                 if i is not None:
                     got = (pool, i)
                     break
