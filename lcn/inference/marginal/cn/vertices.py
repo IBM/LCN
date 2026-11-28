@@ -49,16 +49,56 @@ def _cache_matches(meta: Dict, method: str, merge_budget: int,
             and meta.get("solver") == solver)
 
 
-def _parse_credal_net_vertices(cn: gum.CredalNet) -> Dict:
+# pyAgrum's LRS (vendored lrslib.c, file-scope globals) can hang on the SECOND
+# intervalToCredal of a process. The first enumeration of a process runs in
+# process (the experiment runner does one per process and keeps the
+# gum.CredalNet for the pyAgrum baselines); every later one runs in a fresh
+# subprocess (_lrs_worker). LCN_LRS_SUBPROCESS=always|never overrides.
+_LRS_IN_PROCESS_USED = [False]
+
+
+def _enumerate_vertices(bn_min, bn_max):
+    """(credal_net or None, str(CredalNet)) after LRS vertex enumeration,
+    in process or in a fresh subprocess (see _LRS_IN_PROCESS_USED)."""
+    import os
+    mode = os.environ.get("LCN_LRS_SUBPROCESS", "auto")
+    if mode == "never" or (mode == "auto" and not _LRS_IN_PROCESS_USED[0]):
+        _LRS_IN_PROCESS_USED[0] = True
+        cn = gum.CredalNet(bn_min, bn_max)
+        cn.intervalToCredal()
+        return cn, str(cn)
+    import json
+    import subprocess
+    import sys
+    import tempfile
+    from lcn.inference.marginal.cn._lrs_worker import bn_to_json
+    with tempfile.TemporaryDirectory(prefix="lcn_lrs_") as d:
+        src, dst = os.path.join(d, "in.json"), os.path.join(d, "out.txt")
+        with open(src, "w") as f:
+            json.dump({"min": bn_to_json(bn_min), "max": bn_to_json(bn_max)},
+                      f)
+        proc = subprocess.run(
+            [sys.executable, "-m", "lcn.inference.marginal.cn._lrs_worker",
+             src, dst], capture_output=True, text=True,
+            stdin=subprocess.DEVNULL)
+        if proc.returncode != 0:
+            raise RuntimeError("LRS subprocess failed: " +
+                               (proc.stderr.strip().splitlines() or ["?"])[-1])
+        with open(dst) as f:
+            return None, f.read()
+
+
+def _parse_credal_net_vertices(cn) -> Dict:
     """
-    Parse the string representation of a CredalNet to extract the extreme
-    points (vertices) of each credal set for every node and parent config.
+    Parse the string representation of a CredalNet (or the string itself) to
+    extract the extreme points (vertices) of each credal set for every node
+    and parent config.
 
     Returns:
         A dict: {node_name: {parent_config_str: [[v0, v1, ...], ...]}}
     """
     result = {}
-    cn_str = str(cn)
+    cn_str = cn if isinstance(cn, str) else str(cn)
     # Split into per-node blocks separated by blank lines
     blocks = cn_str.strip().split("\n\n")
     for block in blocks:
@@ -540,9 +580,10 @@ class CredalNetworkVertices:
         # a hang source). n_jobs is retained on the signature only because it
         # drives the compile-time per-family solves in CredalNetwork.from_lcn.
         t_enum = time.perf_counter()
-        self.credal_net = gum.CredalNet(self.bn_min, self.bn_max)
-        self.credal_net.intervalToCredal()
-        self.extreme_points = _parse_credal_net_vertices(self.credal_net)
+        # credal_net is None when the enumeration ran in a subprocess (every
+        # enumeration after the first of a process; see _enumerate_vertices).
+        self.credal_net, cn_str = _enumerate_vertices(self.bn_min, self.bn_max)
+        self.extreme_points = _parse_credal_net_vertices(cn_str)
         self._apply_row_vertices()
         self.enumeration_time = time.perf_counter() - t_enum
 

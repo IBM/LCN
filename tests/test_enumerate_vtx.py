@@ -87,8 +87,12 @@ def test_njobs_does_not_affect_enumeration(compiled):
                    n_jobs=4, lcn_file=compiled["src"], cache=True,
                    verbosity=0)
     assert other.extreme_points == serial.extreme_points
-    # The serial monolithic credal_net is always built now (no process pool).
-    assert other.credal_net is not None
+    # Only the first LRS enumeration of a process runs in process (and keeps
+    # the gum.CredalNet); later ones run in a fresh subprocess, because
+    # pyAgrum's vendored lrslib can hang on a second in-process call, so
+    # credal_net is then None. The vertices are identical either way.
+    import lcn.inference.marginal.cn.vertices as vtx
+    assert other.credal_net is not None or vtx._LRS_IN_PROCESS_USED[0]
     assert other.bn_min is not None
     assert other.enumeration_time is not None
 

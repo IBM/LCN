@@ -459,7 +459,7 @@ Applied to `main.tex`. The build is clean: no errors, no undefined references, 0
 - Existing files touched by the changes, each test in its own process:
   - `test_cve.py` (22), `test_ivbp`, `test_cdve`, `test_cve_fptas`, `test_cjt`, `test_realizability` and `test_generator_cjt_exact` (127): all pass;
   - `test_generator_cross_family`, `test_generator_nonrealizable`, `test_harness` and `test_row_polytopes`: 113 of 114 pass. The exception, `test_generator_nonrealizable.py::test_structure_lmc_unchanged_and_nonrealizable`, builds several credal networks in one process and hangs identically on the unmodified code (the LRS issue below).
-- **Known pre-existing issue found:** pyAgrum's `intervalToCredal` (LRS) hangs on the *second* vertex enumeration in a process. It reproduces on the unmodified code (HEAD worktree), so a single `pytest` process over several CN tests hangs. The experiment runner (one process per run) is unaffected. A fix (a subprocess per enumeration, or our own vertex enumeration for interval rows) belongs in a separate task.
+- **Known pre-existing issue found, and since FIXED (2026-11-28):** pyAgrum's `intervalToCredal` (LRS) hangs on the *second* vertex enumeration in a process. The fix: every enumeration after the first of a process runs in a fresh subprocess (`cn/_lrs_worker.py`). The full suite now runs in one `pytest` process: 473 tests, about 8 minutes, all passing. The original note follows. It reproduces on the unmodified code (HEAD worktree), so a single `pytest` process over several CN tests hangs. The experiment runner (one process per run) is unaffected. A fix (a subprocess per enumeration, or our own vertex enumeration for interval rows) belongs in a separate task.
 
 ### Paper build
 Clean (0 errors, 0 undefined references, 0 overfull boxes); `end-of-main` is still on page 8; 34 bibliography entries.
@@ -536,3 +536,59 @@ The upper bound is about 26k instance-runs at a 1 h cap each. Most finish in sec
 - The runs themselves (cluster).
 - M6 exact baselines: the factorized multilinear/MILP credal formulation, other global solvers (Gurobi/BARON licences?), and the joint program with CJT's ordered rows (an ablation, which needs a new `exact.py` option).
 - The ε sweep for CVE_ε, `cdve_r0` and `ariel_it20` (m14): add lines to a manifest once the main grids are in.
+
+---
+
+## Phase 2b plan: more realistic CJT-solvable benchmarks from `lcn_chain_graph`
+
+### What the generator does now
+- **Pipeline:** family structure graph → `chain_graph_to_lcn`. Each atom gets a prior P(x), *including non-roots*; each multi-atom component gets a conjunction sentence; each parent→child component link gets P(child conjunction | parent conjunction). Intervals come from fixed role ranges (`IntervalParameterizer`).
+- **Realizability:** the instances are non-realizable by construction (non-root marginals, the most damaging kind).
+- **Consistency:** only encouraged by clamping, never certified. Three of the 16 application LCNs are inconsistent.
+- **τ semantics:** the generator treats every multi-atom φ as undirected (τ = True) but writes no flag, so this repo reads the components as singletons.
+- **Calibration** (CJT/SCIP, 900 s, 22 τ = True instances, 5 to 64 atoms, components up to 5):
+
+  | Measurement | Result |
+  |---|---|
+  | Endpoints certified | all, in ≤ 7 s |
+  | Nonlinear rows | 0 (the program is a pure LP) |
+  | Mean exact width | 0.12–0.14 (informative) |
+
+  The families are chains of components with a single parent component, so every LMC assertion is implied by the ordered tree. They are realistic and good for showing the compiled route's unsoundness (C3), but they never exercise CJT's nonconvex core. The Supreme Court models are the opposite: 9 justices conditioned on full neighbour configurations make one large compound component, and CJT certifies nothing.
+
+### Goal
+Realistic (narrative families or real data), non-realizable, consistent and **certifiable by CJT**, with **controllable size and nonconvexity**, spanning the LP-easy end to the hard end.
+
+### Plan
+1. **Interop: τ and provenance** (small; in `lcn_chain_graph`, or an import script here).
+   - `LCNSentence.to_lcn_line` writes `; True` for multi-atom φ and `; False` otherwise, so both repos read the same structure.
+   - Add `tools/import_lcn_chain_graph.py` in this repo. It generates the instances through the CLI, copies `model.lcn` and `metadata.json`, and records the commit, family, parameters and seed in a manifest. This replaces the ad hoc `benchmarks/chain_graph_tau` conversion.
+2. **Nonconvexity knobs for the scalable families** (`benchmark_family.py`):
+   - `merge_every=k`: every k-th stage takes two upstream stages as parents (a collider), giving parent-independence assertions, i.e. bilinear CJT rows;
+   - `cross_links=p`: random extra parent edges from earlier stages, bounded so that the moral width stays ≤ a cap (`max_width`);
+   - `shared_cause=true`: one global root (e.g. a "Season" or "Budget" atom) that is a parent of several stages, giving long-range LMC.
+
+   Sweep the number of nonlinear rows (0 → hundreds) at a fixed n, and n at a fixed knob.
+3. **Random realistic chain graphs** (`ChainGraphGenerator` plus `IntervalParameterizer`; `generate-suite paper_scaling_directions` already exists):
+   - extend the sizes to n ∈ {20, 50, 100};
+   - vary `component_edge_prob` (fan-in) and `max_component_size` ∈ {1, 2, 3, 4};
+   - keep a treewidth cap (rejection on CJT's ordered-tree width).
+4. **Supreme Court at intermediate scope** (`supreme_court.py`): add `scope_profile=top_k` / `num_justices=k` for k = 3…9 (the induced subgraph of the learned graph, as the 3-justice smoke slice is built). Together with `variant` ∈ {point, bootstrap, credal} and `uncertainty_scale`, this is a real-data difficulty ladder from the solvable smoke slice to the uncertified full court.
+5. **Gates applied in this repo** (a new `tools/gate_benchmarks.py`, reusing `cjt_exactness_report`, `factorizing_certified`, `realizability_report`), applied to every candidate:
+   - (a) a chain graph, with this repo's parser equal to the generator's structure;
+   - (b) CJT structural exactness (H1–H4) with width ≤ 12;
+   - (c) consistency certified, either by a CJT solve with at least one certified endpoint (feasible) or by a witness (the midpoint-BN argument where the families allow it);
+   - (d) a certification probe: every endpoint certified within 60 s per solve. Keep the probe-failing instances in a separate `_hard` set rather than dropping them, since they are the honest hard end (avoids the selection bias of review M2).
+   - Record in each manifest the nonlinear-row count, the width, `factorizing` and the realizability counts.
+6. **Realistic evidence:** the families ship query templates with evidence, e.g. P(Decision_k | Referral_1). Emit one `<instance>.evidence.json` per instance from `metadata.json` (single-atom targets only) and add `run_experiment.py --evidence-from-sidecar`, so the evidence runs use semantic queries next to the random-K ones.
+7. **Sets to produce** (after the gates):
+   - `cg_lp_{small,large}`: the current families at n = 10–100, the LP-easy end;
+   - `cg_nonconvex_{merge,cross,shared}`: knob sweeps at n = 20, 50;
+   - `cg_random_{n20,n50,n100}`;
+   - `scotus_k{3..9}_{point,bootstrap,credal}`;
+   - each with a `_hard` companion where the probe fails.
+
+   Rough budget: 300–500 instances, about the size of the current Phase 2 grid; one more manifest (`phase2_cg_v2.txt`).
+
+### Order
+Items 1 and 5 first: they need no change in the generator's logic. Then 3, which only needs CLI parameters, then 2 and 4, which change `lcn_chain_graph`. Then 6. Then generate, gate and commit (7). Steps 2 and 4 touch another repository: confirm before changing it.
