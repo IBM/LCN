@@ -72,7 +72,11 @@ def main():
             watchdog = (len(recs) == 1 and recs[0].get("status") == "timeout"
                         and str(recs[0].get("error", "")).startswith(
                             "Time limit exceeded"))
-            if rc == "0" and len(recs) == 1 and (
+            # an engine error caused by a full disk (caught and recorded by
+            # the runner, so the task exited 0) is damage, not a result
+            quota = any("disk quota exceeded" in str(r_.get("error", "")).lower()
+                        for r_ in recs)
+            if rc == "0" and len(recs) == 1 and not quota and (
                     not is_global or watchdog
                     or recs[0].get("scheduler") == "deepening"):
                 n_ok += 1
