@@ -414,6 +414,69 @@ def table_violations(viol, out, csvdir):
               ["method", "evidence", "count", "max dev."], body)
 
 
+def table_forensics(viol, out, forensics_dir):
+    """M5: every violation on the realizable sets, re-checked against the
+    per-instance re-solve cjt_scip_ft1e-09 (SCIP feastol 1e-9, every primal
+    point checked in exact rational arithmetic). Classes: the method agrees
+    with the tight re-solve (the reference was off by solver tolerance);
+    the tight endpoint is uncertified but the method lies in its bracket;
+    outside the bracket (with the largest deviation)."""
+    import glob
+    import json
+    fr_like = set(FR + DENSE + DENSE_E3)
+    F = {}
+    for path in glob.glob(os.path.join(forensics_dir, "*", "*", "*.jsonl")):
+        b, lvl = path.split(os.sep)[-3:-1]
+        with open(path) as fh:
+            for line in fh:
+                r = json.loads(line)
+                F[(b, lvl, os.path.basename(r["instance"]))] = r
+    if not F:
+        return
+    checks = [s["exact_check"]["max_violation"] if isinstance(
+        s.get("exact_check"), dict) else s.get("exact_check")
+        for r in F.values() for s in r.get("cjt_solves", [])
+        if s.get("exact_check") is not None]
+    checks = [c for c in checks if isinstance(c, (int, float))]
+    cls = collections.Counter()
+    worst = 0.0
+    for v in viol:
+        if v[0] not in fr_like:
+            continue
+        fr = F.get((v[0], v[1], v[2]))
+        sense = "min" if v[5].startswith("lower") else "max"
+        k = 0 if sense == "min" else 1
+        val = float(v[6])
+        if fr is None:
+            cls["not re-solved"] += 1
+            continue
+        if ar._cert(fr, v[4])[k]:
+            tv = ar._interval(fr, v[4])[k]
+            if abs(tv - val) <= ar.DEFAULT_TOL:
+                cls["agrees with tight re-solve"] += 1
+            else:
+                cls["differs from tight re-solve"] += 1
+                worst = max(worst, abs(tv - val))
+            continue
+        b = ar.reference_bracket(fr, v[4], sense)
+        if b and b[0] - 1e-6 <= val <= b[1] + 1e-6:
+            cls["inside tight bracket"] += 1
+        else:
+            cls["outside tight bracket"] += 1
+            if b:
+                worst = max(worst, b[0] - val, val - b[1])
+    body = [[k, str(n)] for k, n in sorted(cls.items())]
+    body += ["MID", ["largest deviation from the tight re-solve",
+                     f"{worst:.1e}"],
+             ["max exact-arithmetic row violation", f"{max(checks):.1e}"
+              if checks else "--"],
+             ["instances re-solved", str(len(F))]]
+    note("forensicsworst", f"{worst:.1e}")
+    note("forensicsexactcheck", f"{max(checks):.1e}" if checks else "--")
+    tex_table(os.path.join(out, "results-forensics.tex"), "lr",
+              ["violation (realizable sets)", "count"], body)
+
+
 PAIRS = [("cve", "cdve"), ("cve", "ivbp"), ("cve", "ariel"),
          ("cdve", "ariel"), ("ivbp", "ariel"), ("cjt_ipopt", "ariel")]
 
@@ -628,6 +691,7 @@ def main():
     table_sweeps(keep, out)
     table_violations(allviol, out, csvdir)
     table_stats(keep, out, csvdir)
+    table_forensics(allviol, out, os.path.join(REPO, "results_forensics"))
     fig_cactus(keep, figdir)
     fig_treewidth(keep, figdir)
     fig_nr(keep, figdir)
