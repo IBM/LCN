@@ -414,6 +414,44 @@ def table_violations(viol, out, csvdir):
               ["method", "evidence", "count", "max dev."], body)
 
 
+PAIRS = [("cve", "cdve"), ("cve", "ivbp"), ("cve", "ariel"),
+         ("cdve", "ariel"), ("ivbp", "ariel"), ("cjt_ipopt", "ariel")]
+
+
+def table_stats(keep, out, csvdir):
+    """Paired Wilcoxon signed-rank tests (review M7) of per-instance MAE
+    (certified reference endpoints) on the instances both methods solved,
+    per block without evidence: median difference (A - B) and p-value."""
+    from scipy.stats import wilcoxon
+    body, csvrows = [], []
+    for blk in ("fr", "dense", "nr", "realistic"):
+        rows, _ = ar.analyze(subset(keep, blk, "ev0"), reference=REF,
+                             group_by=["benchmark", "instance"], verbose=False)
+        err = collections.defaultdict(dict)
+        for r in rows:
+            if r["mae_lb"] == r["mae_lb"] and r["mae_ub"] == r["mae_ub"]:
+                err[r["run"]][(r["benchmark"], r["instance"])] = \
+                    0.5 * (r["mae_lb"] + r["mae_ub"])
+        for a, b in PAIRS:
+            common = sorted(set(err[a]) & set(err[b]))
+            if len(common) < 10:
+                continue
+            d = [err[a][k] - err[b][k] for k in common]
+            nz = [x for x in d if abs(x) > 1e-12]
+            p = wilcoxon(nz).pvalue if len(nz) >= 10 else float("nan")
+            med = st.median(d)
+            body.append([BLOCK_LABEL[blk], f"{lab(a)} vs {lab(b)}",
+                         str(len(common)), f"{med:+.4f}",
+                         "--" if p != p else (f"{p:.1e}" if p < 1e-3
+                                              else f"{p:.3f}")])
+            csvrows.append({"block": blk, "a": a, "b": b, "n": len(common),
+                            "median_diff": med, "p": p})
+    ar.write_csv(csvrows, os.path.join(csvdir, "wilcoxon.csv"))
+    tex_table(os.path.join(out, "results-stats.tex"), "llrrr",
+              ["block", "pair (A vs B)", "inst.", "median $\\Delta$MAE",
+               "$p$ (Wilcoxon)"], body)
+
+
 # ----------------------------------------------------------------------
 # figures
 # ----------------------------------------------------------------------
@@ -436,11 +474,16 @@ def _style_axes(ax):
     ax.tick_params(colors=INK2, labelsize=7)
 
 
-def _line(ax, xs, ys, run, label=None):
+def _line(ax, xs, ys, run, label=None, markevery=None):
     c, m, ls = STYLE.get(run, (INK2, "o", "-"))
     ax.plot(xs, ys, color=c, marker=m, linestyle=ls, linewidth=1.5,
             markersize=4.5, markeredgecolor="white", markeredgewidth=0.6,
-            label=label or lab(run))
+            markevery=markevery, label=label or lab(run))
+
+
+def _legend_below(ax, ncol=3):
+    ax.legend(fontsize=7, frameon=False, loc="upper center",
+              bbox_to_anchor=(0.5, -0.22), ncol=ncol, handlelength=2.6)
 
 
 def fig_cactus(recs, figdir):
@@ -454,12 +497,13 @@ def fig_cactus(recs, figdir):
         ts = sorted(r.get("total_time") or 0.0 for r in sub
                     if r["run"] == run and r["status"] == "ok")
         if ts:
-            _line(ax, ts, list(range(1, len(ts) + 1)), run)
+            _line(ax, ts, list(range(1, len(ts) + 1)), run,
+                  markevery=max(1, len(ts) // 10))
     ax.set_xscale("log")
     ax.set_xlabel("time per instance [s]", fontsize=8, color=INK)
     ax.set_ylabel("instances fully certified", fontsize=8, color=INK)
     _style_axes(ax)
-    ax.legend(fontsize=7, frameon=False, loc="upper left")
+    _legend_below(ax)
     _save(fig, figdir, "cactus")
     plt.close(fig)
 
@@ -517,7 +561,7 @@ def fig_nr(keep, figdir):
         ax.set_xlabel("non-realizable sentences $m$", fontsize=8, color=INK)
         ax.set_ylabel("MAE vs certified reference", fontsize=8, color=INK)
         _style_axes(ax)
-        ax.legend(fontsize=7, frameon=False)
+        _legend_below(ax)
         _save(fig, figdir, f"{bench}_mae_m")
         plt.close(fig)
 
@@ -548,7 +592,7 @@ def fig_evidence(keep, figdir):
     ax.set_xticklabels(levels, fontsize=7)
     ax.set_ylabel("MAE vs certified reference", fontsize=8, color=INK)
     _style_axes(ax)
-    ax.legend(fontsize=7, frameon=False)
+    _legend_below(ax)
     _save(fig, figdir, "evidence_mae")
     plt.close(fig)
 
@@ -583,6 +627,7 @@ def main():
     table_baselines(keep, out)
     table_sweeps(keep, out)
     table_violations(allviol, out, csvdir)
+    table_stats(keep, out, csvdir)
     fig_cactus(keep, figdir)
     fig_treewidth(keep, figdir)
     fig_nr(keep, figdir)

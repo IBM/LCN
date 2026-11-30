@@ -19,3 +19,4 @@ experiments/slurm/tasks/phase2c_realistic_cjt_compound.tasks
 experiments/slurm/tasks/phase2e_compound_cjt_compound.tasks
 experiments/slurm/tasks/phase2b_scale_cjt_compound.tasks
 experiments/slurm/tasks/phase2d_evidence_cjt_compound.tasks
+experiments/slurm/tasks/forensics.tasks

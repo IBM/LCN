@@ -148,6 +148,7 @@ benchmarks/**/*.vtx
 # Experiment grid output and generated SLURM/LSF manifests
 /results/
 /results_iclr_rebuttal/
+/results_forensics/
 /results_quarantine_2026-11-28
 /experiments/slurm/manifest.txt
 /experiments/slurm/tasks/
