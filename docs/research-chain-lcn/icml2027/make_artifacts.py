@@ -283,27 +283,50 @@ def table_summary(keep, out, csvdir):
     return agg
 
 
+BLOCK_RUNS = ["cjt_ipopt", "ariel", "cve", "cve_eps_0.1", "ivbp", "cdve",
+              "l2u", "cnmc", ar.VACUOUS]
+SHORT = {"cjt_ipopt": "CJT$_\\mathrm{ip}$", "ariel": "ARIEL", "cve": "CVE",
+         "cve_eps_0.1": "CVE$_\\varepsilon$", "ivbp": "IVBP", "cdve": "CDVE",
+         "l2u": "L2U", "cnmc": "CN-MC", ar.VACUOUS: "$[0,1]$"}
+
+
 def table_block(keep, blk, ev, out, csvdir, runs=None):
-    """Appendix: one row per method, per benchmark of a block."""
+    """Appendix, two compact matrices per block (rows = benchmark, columns =
+    method): results-<blk>-<ev>.tex with the MAE (superscript: % of the
+    instances solved, when below 100) and results-<blk>-<ev>-outer.tex with
+    the outer rate; first columns: instances and reference coverage."""
     rows, viol = scored(subset(keep, blk, ev))
     ar.write_csv(rows, os.path.join(csvdir, f"rows_{blk}_{ev}.csv"))
     benches = [b for b in BLOCKS[blk] if any(r["benchmark"] == b for r in rows)]
-    runs = runs or [r for r in METHODS + GLOBAL + [ar.VACUOUS]
-                    if any(x["run"] == r for x in rows)]
-    body = []
+    runs = runs or [r for r in BLOCK_RUNS if any(x["run"] == r for x in rows)]
+    sub = subset(keep, blk, ev)
+    mae_body, out_body = [], []
     for b in benches:
-        body.append([f"\\multicolumn{{6}}{{l}}{{\\texttt{{{b.replace('_', chr(92) + '_')}}}}}"])
+        ok, n, ce, ne, _ = cert_stats([r for r in sub if r["benchmark"] == b],
+                                      REF)
+        head = [f"\\texttt{{{b.replace('_', chr(92) + '_')}}}", str(n),
+                f"{pct(ce / ne) if ne else '--'}"]
+        m_line, o_line = list(head), list(head)
         for run in runs:
             rs = [r for r in rows if r["benchmark"] == b and r["run"] == run]
-            if not rs:
+            a = pool(rs, run) if rs else None
+            if a is None or a["atoms"] == 0:
+                m_line.append("--")
+                o_line.append("--")
                 continue
-            a = pool(rs, run)
-            body.append([lab(run) if run != ar.VACUOUS else "vacuous",
-                         f3(a["mae"]), pct(a["outer"]), pct(a["inner"]),
-                         f"{a['solved']}/{a['total']}", ftime(a["t"])])
-    tex_table(os.path.join(out, f"results-{blk}-{ev}.tex"), "lrrrrr",
-              ["method", "MAE", "outer\\%", "inner\\%", "solved",
-               "time [s]"], body)
+            sv = a["solved"] / a["total"] if a["total"] else 1.0
+            sup = "" if sv >= 0.995 or run == ar.VACUOUS \
+                else f"$^{{{pct(sv)}}}$"
+            m_line.append(f3(a["mae"]) + sup)
+            o_line.append(pct(a["outer"]))
+        mae_body.append(m_line)
+        out_body.append(o_line)
+    hdr = ["set", "inst.", "ref.\\%"] + [SHORT.get(r, r) for r in runs]
+    cols = "lrr" + "r" * len(runs)
+    tex_table(os.path.join(out, f"results-{blk}-{ev}.tex"), cols, hdr,
+              mae_body)
+    tex_table(os.path.join(out, f"results-{blk}-{ev}-outer.tex"), cols, hdr,
+              out_body)
     return rows, viol
 
 
