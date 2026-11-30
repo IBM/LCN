@@ -7,7 +7,16 @@ orphan sweep requeues it. ``--all-runs`` checks every run (e.g. after a disk
 quota hit: tasks then end with an empty file or exit 1), not only the global
 ones.
 
+``--window START END`` (local time, "YYYY-MM-DD HH:MM") also requeues every
+done task whose result file was written inside the window, whatever it
+contains. A full disk degrades runs SILENTLY: a solver call fails inside the
+engine (e.g. SCIP cannot write its temporary files), the engine records the
+endpoint as uncertified and the run ends ok or timeout with a well-formed
+record (2026-11-28 21:15-22:50: 45% of the SCIP solves ended in an
+exception, against 1% outside it), so no content check can see it.
+
     python experiments/slurm/sweep_global.py [--all-runs] [--dry-run]
+        [--window "2026-11-28 21:15" "2026-11-28 22:50"]
 """
 import argparse
 import glob
@@ -15,6 +24,7 @@ import json
 import os
 import re
 import shutil
+import time
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
     __file__))))
@@ -37,7 +47,15 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--all-runs", action="store_true")
+    p.add_argument("--window", nargs=2, metavar=("START", "END"),
+                   help="also requeue results written in this local-time "
+                        "window (\"YYYY-MM-DD HH:MM\")")
     args = p.parse_args()
+    win = None
+    if args.window:
+        win = tuple(time.mktime(time.strptime(x, "%Y-%m-%d %H:%M"))
+                    for x in args.window)
+    n_win = 0
     n_ok = n_bad = 0
     for tf in sorted(glob.glob(os.path.join(REPO, "experiments", "slurm",
                                             "tasks", "*.tasks"))):
@@ -57,7 +75,9 @@ def main():
                 rc = "?"
             b = re.search(r"--benchmark (\S+)", line).group(1)
             s, n = re.search(r"--shard (\d+)/(\d+)", line).groups()
-            f = os.path.join(REPO, "results", b, level(line),
+            od = re.search(r"--output-dir (\S+)", line)
+            odir = od.group(1) if od else "results"
+            f = os.path.join(REPO, odir, b, level(line),
                              f"{m.group(1)}.shard{s}of{n}.jsonl")
             recs = []
             if os.path.exists(f):
@@ -76,7 +96,10 @@ def main():
             # the runner, so the task exited 0) is damage, not a result
             quota = any("disk quota exceeded" in str(r_.get("error", "")).lower()
                         for r_ in recs)
-            if rc == "0" and len(recs) == 1 and not quota and (
+            in_window = bool(win and os.path.exists(f)
+                             and win[0] <= os.path.getmtime(f) <= win[1])
+            n_win += int(in_window)
+            if rc == "0" and len(recs) == 1 and not quota and not in_window and (
                     not is_global or watchdog
                     or recs[0].get("scheduler") == "deepening"):
                 n_ok += 1
@@ -86,12 +109,13 @@ def main():
                 continue
             if os.path.exists(f):
                 dst = os.path.join(QUAR, os.path.relpath(f, os.path.join(
-                    REPO, "results")))
+                    REPO, odir)))
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
                 shutil.move(f, dst)
             os.remove(os.path.join(state, "done", str(i)))
     print(f"{n_ok} done task(s) consistent, {n_bad} "
-          f"{'would be ' if args.dry_run else ''}requeued")
+          f"{'would be ' if args.dry_run else ''}requeued"
+          + (f" ({n_win} written in the window)" if win else ""))
 
 
 if __name__ == "__main__":
