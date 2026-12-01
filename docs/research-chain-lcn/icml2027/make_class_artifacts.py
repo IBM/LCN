@@ -40,7 +40,7 @@ NUMBERS = []
 # problem classes
 # ----------------------------------------------------------------------
 
-TOPO = {"tree": "Trees", "polytree": "Polytrees", "ktree": "3-Trees",
+TOPO = {"tree": "Trees", "polytree": "Polytrees", "ktree": "$k$-Trees",
         "dag": "DAGs"}
 DOMAIN = {"alarm_response": "Emergency response",
           "alarm_cascade": "Emergency response",
@@ -63,7 +63,14 @@ BN_NAME = {"toy": "Toy", "cancer": "Cancer", "earthquake": "Earthquake",
 BN_ORDER = list(BN_NAME.values())
 REALISTIC_MAIN = ["BN-based (IJCAI 2023)", "Emergency response", "Healthcare",
                   "Operations", "Supreme Court", "Random chain graphs"]
-SYNTH_MAIN = ["Trees", "Polytrees", "3-Trees", "DAGs", "Almost-realizable"]
+SYNTH_MAIN = ["Trees", "Polytrees", "$k$-Trees", "DAGs", "Almost-realizable"]
+# The main-text tables drop the random chain graphs (appendix only).
+REALISTIC_PAPER = [c for c in REALISTIC_MAIN if c != "Random chain graphs"]
+# Supreme Court models are kept out of the paper for now: the compiled
+# methods fail on 21 of the 24 instances with k <= 5 (vertex enumeration on
+# the compound voter node), to be fixed before they are reported.
+REALISTIC_REPORTED = [c for c in REALISTIC_MAIN if c != "Supreme Court"]
+LIMIT = 3600.0      # per-run wall-clock limit [s]
 
 _header_cache = {}
 _fp_cache = {}
@@ -190,9 +197,12 @@ def collect(recs):
     time); meta[key] = classify() of the instance; solved[(key, run)] =
     status."""
     by = collections.defaultdict(dict)
+    TIMES.clear()
     for r in recs:
         k = ar._instance_key(r)
+        TIMES[(k, r["run"])] = _eff_time(r)
         if r["run"] == REF:
+            by[k].setdefault("_all", []).append(r)   # solved status only
             if r["status"] in ("ok", "timeout") and r.get("marginals"):
                 by[k][REF] = r
         else:
@@ -214,7 +224,11 @@ def collect(recs):
             for a in ref.get("marginals", {})}}
         for run, rec in cand.items():
             e = {"lb": [], "ub": [], "outer": [], "inner": [],
-                 "time": rec.get("total_time")}
+                 "time": rec.get("total_time"),
+                 # error over ALL endpoints: an uncertified reference endpoint
+                 # enters through its sound bracket as (min, max) error
+                 "lb_all_lo": [], "lb_all_hi": [], "ub_all_lo": [],
+                 "ub_all_hi": []}
             for a in ref.get("marginals", {}):
                 if a in ev:
                     continue
@@ -222,6 +236,19 @@ def collect(recs):
                 if r_ is None or a_ is None:
                     continue
                 lo_ok, hi_ok = ar._cert(ref, a)
+                for side, sense, ok_, av, rv in (("lb", "min", lo_ok, a_[0],
+                                                  r_[0]),
+                                                 ("ub", "max", hi_ok, a_[1],
+                                                  r_[1])):
+                    if ok_:
+                        err = (abs(av - rv),) * 2
+                    else:
+                        b = ar.reference_bracket(ref, a, sense)
+                        if b is None:
+                            continue
+                        err = ar._bracket_err(av, b)
+                    e[f"{side}_all_lo"].append(err[0])
+                    e[f"{side}_all_hi"].append(err[1])
                 if lo_ok:
                     e["lb"].append(abs(r_[0] - a_[0]))
                 if hi_ok:
@@ -235,6 +262,18 @@ def collect(recs):
             if run == ar.VACUOUS:
                 solved[(k, run)] = "ok"
     return E, meta, solved
+
+
+TIMES = {}
+
+
+def _eff_time(r):
+    """Wall-clock of a run, counting every run that did not finish (timeout,
+    memory, error) as the limit, so a median reflects unsolved runs."""
+    t = r.get("total_time")
+    if r.get("status") != "ok" or t is None:
+        return LIMIT
+    return min(float(t), LIMIT)
 
 
 def _boot(groups, seed=0):
@@ -266,11 +305,13 @@ def cell_stats(E, solved, keys, run):
     st_ = [s for s in st_ if s is not None]
     ml, cl, sl = _boot(lbs)
     mu, cu, su = _boot(ubs)
+    ma, ca, _sa = _boot([E[(k, run)]["lb"] + E[(k, run)]["ub"]
+                         for k in keys if (k, run) in E])
     allerr = [x for g in lbs + ubs for x in g]
     times = [E[(k, run)]["time"] for k in keys if (k, run) in E
              and E[(k, run)]["time"] is not None]
     return {"mae_lb": ml, "ci_lb": cl, "sd_lb": sl, "mae_ub": mu,
-            "ci_ub": cu, "sd_ub": su,
+            "ci_ub": cu, "sd_ub": su, "mae_all": ma, "ci_all": ca,
             "max": max(allerr) if allerr else float("nan"),
             "outer": (sum(outs) / len(outs)) if outs else float("nan"),
             "inner": (sum(ins) / len(ins)) if ins else float("nan"),
@@ -297,10 +338,11 @@ def coverage(recs_ref, keys):
 # formatting
 # ----------------------------------------------------------------------
 
-SHORT = {"cjt_ipopt": "CJT$_\\mathrm{ip}$", "exact_ipopt": "Joint$_\\mathrm{ip}$",
+SHORT = {"cjt_ipopt": "CJT$_\\mathrm{ip}$", "exact_ipopt": "Exact$_\\mathrm{ip}$",
          "ariel": "ARIEL", "cve": "CVE", "cve_eps_0.1": "CVE$_\\varepsilon$",
          "ivbp": "IVBP", "cdve": "CDVE", "l2u": "L2U", "cnmc": "CN-MC",
-         ar.VACUOUS: "vacuous $[0,1]$", "cjt_couenne": "CJT$_\\mathrm{Cou}$"}
+         ar.VACUOUS: "vacuous $[0,1]$", "cjt_couenne": "CJT$_\\mathrm{Cou}$",
+         "cjt_scip": "CJT$_\\mathrm{SCIP}$"}
 MAIN_RUNS = ["cve", "cdve", "ivbp", "ariel", "cjt_ipopt"]
 ALL_RUNS = ["cjt_ipopt", "exact_ipopt", "ariel", "cve", "cve_eps_0.1", "ivbp",
             "cdve", "l2u", "cnmc", ar.VACUOUS]
@@ -345,11 +387,12 @@ def write_numbers():
 # tables
 # ----------------------------------------------------------------------
 
-def main_class_keys(meta, cls):
-    """Instance keys of a main-text class (no evidence)."""
+def main_class_keys(meta, cls, ev="ev0"):
+    """Instance keys of a main-text class: without evidence (ev="ev0") or
+    pooled over every evidence level (ev="evid")."""
     out = []
     for k, m in meta.items():
-        if k[1] != "ev0" or m.get("cls") != cls:
+        if ((k[1] == "ev0") != (ev == "ev0")) or m.get("cls") != cls:
             continue
         if cls in TOPO.values() and m["sub"] != "dense":
             continue
@@ -360,35 +403,216 @@ def main_class_keys(meta, cls):
     return dedupe(out, meta)
 
 
-def table_main(E, meta, solved, ref_by_key):
-    """Main Table 1: MAE lower / upper (+-95% CI) per class and method."""
-    hdr = ["class", "inst.", "ref.\\%"]
-    groups = [("", 0)]
-    for run in MAIN_RUNS + [ar.VACUOUS]:
-        hdr += ["lower", "upper"]
+def _solved(keys, run, solved):
+    st_ = [solved.get((k, run)) for k in keys]
+    st_ = [s for s in st_ if s is not None]
+    return sum(s == "ok" for s in st_), len(st_)
+
+
+def variant_columns(meta, variant, ev):
+    """Classes of one appendix variant table, as [(label, keys)]:
+    R (one sentence per family), D (dense), NR (almost-realizable) per
+    synthetic topology, or the realistic classes of Table 2. ``ev`` is
+    "ev0" or "evid" (every evidence level pooled); empty classes dropped."""
+    def pick(pred):
+        return dedupe([k for k, m in meta.items() if m.get("cls")
+                       and ((k[1] == "ev0") == (ev == "ev0")) and pred(m)],
+                      meta)
+    topos = ["Trees", "Polytrees", "$k$-Trees", "DAGs"]
+    if variant == "R":
+        cols = [(t, pick(lambda m, t=t: m["cls"] == t and m["sub"] == "sparse"))
+                for t in topos]
+    elif variant == "D":
+        cols = [(t, pick(lambda m, t=t: m["cls"] == t and m["sub"] == "dense"))
+                for t in topos]
+    elif variant == "NR":
+        cols = [(t, pick(lambda m, t=t: m["cls"] == "Almost-realizable"
+                         and m["sub"] == t)) for t in ("Trees", "DAGs")]
+    else:
+        cols = [(c.split(" (")[0], main_class_keys(meta, c, ev))
+                for c in F_REALISTIC]
+    return [(lab, k) for lab, k in cols if k]
+
+
+def table_variant(E, meta, solved, ref_by_key, variant, ev, path):
+    """Appendix support of Table 2: methods on rows, per class the MAE of the
+    lower and of the upper bound with 95% instance-bootstrap CIs; instances
+    and the share of certified reference bounds at the bottom."""
+    cols = variant_columns(meta, variant, ev)
+    hdr = [""] + ["lower", "upper"] * len(cols)
     body, csvrows = [], []
-    sections = [("Synthetic, dense", SYNTH_MAIN), ("Realistic", REALISTIC_MAIN)]
-    for title, classes in sections:
-        body.append([f"\\multicolumn{{{len(hdr)}}}{{l}}{{\\emph{{{title}}}}}"])
-        for cls in classes:
-            keys = main_class_keys(meta, cls)
-            if not keys:
-                continue
-            line = [cls, str(len(keys)), pct(coverage(ref_by_key, keys))]
-            for run in MAIN_RUNS + [ar.VACUOUS]:
-                c = cell_stats(E, solved, keys, run)
-                line += [fmt(c["mae_lb"], c["ci_lb"], c["solved"], c["runs"]),
-                         fmt(c["mae_ub"], c["ci_ub"])]
-                csvrows.append(dict(cls=cls, run=run, **c))
-                tag = re.sub(r"[^a-z]", "", cls.lower())[:12]
-                note(f"main{tag}{run.replace('_', '')}lb", f"{c['mae_lb']:.3f}"
-                     if not math.isnan(c["mae_lb"]) else "--")
-                note(f"main{tag}{run.replace('_', '')}ub", f"{c['mae_ub']:.3f}"
-                     if not math.isnan(c["mae_ub"]) else "--")
-            body.append(line)
-    ar.write_csv(csvrows, os.path.join(CSV, "class_main.csv"))
-    _tabular(os.path.join(OUT, "class-main.tex"), "lrr" + "rr" * 6, hdr, body,
-             [("", 3)] + [(SHORT[r], 2) for r in MAIN_RUNS + [ar.VACUOUS]])
+    for run in F_MAE_RUNS:
+        line = [SHORT[run]]
+        for lab, keys in cols:
+            c = cell_stats(E, solved, keys, run)
+            sv = (c["solved"], c["runs"]) if run != ar.VACUOUS else (None, None)
+            line += [fmt(c["mae_lb"], c["ci_lb"], *sv),
+                     fmt(c["mae_ub"], c["ci_ub"])]
+            csvrows.append(dict(variant=variant, ev=ev, cls=lab, run=run, **c))
+        body.append(line)
+    body.append("MID")
+    count = "instances" if ev == "ev0" else "instances $\\times$ evidence"
+    body.append([count] + [f"\\multicolumn{{2}}{{c}}{{{len(k)}}}"
+                           for _l, k in cols])
+    body.append(["certified bounds (\\%)"]
+                + [f"\\multicolumn{{2}}{{c}}{{{pct(coverage(ref_by_key, k))}}}"
+                   for _l, k in cols])
+    ar.write_csv(csvrows, path.replace(OUT, CSV).replace(".tex", ".csv")
+                 .replace("class-", "class_"))
+    _tabular(path, "l" + "rr" * len(cols), hdr, body,
+             [("", 1)] + [(lab, 2) for lab, _k in cols])
+
+
+def _layout_f_columns(meta, ev="ev0"):
+    """Column groups of layout F: per synthetic topology its realizable
+    (sparse), dense and almost-realizable subclasses, then the realistic
+    classes, without evidence (ev="ev0") or pooled over every evidence level
+    (ev="evid"); empty subclasses dropped. Returns [(group, sublabel, keys)]."""
+    def ev0(pred):
+        return dedupe([k for k, m in meta.items()
+                       if ((k[1] == "ev0") == (ev == "ev0")) and m.get("cls")
+                       and pred(m)], meta)
+    cols = []
+    for topo in ("Trees", "Polytrees", "$k$-Trees", "DAGs"):
+        for lab, pred in (
+                ("R", lambda m, t=topo: m["cls"] == t and m["sub"] == "sparse"),
+                ("D", lambda m, t=topo: m["cls"] == t and m["sub"] == "dense"),
+                ("NR", lambda m, t=topo: m["cls"] == "Almost-realizable"
+                 and m["sub"] == t)):
+            keys = ev0(pred)
+            if keys:
+                cols.append((topo, lab, keys))
+    sub = {"BN-based (IJCAI 2023)": "BN", "Emergency response": "Emer.",
+           "Healthcare": "Health.", "Operations": "Oper."}
+    for cls in F_REALISTIC:
+        keys = main_class_keys(meta, cls, ev)
+        if keys:
+            cols.append(("Realistic", sub[cls], keys))
+    return cols
+
+
+# Supreme Court left out for now: the compiled methods solve 3 of its 51
+# instances and the reference certifies no bound beyond 6 voters.
+F_REALISTIC = [c for c in REALISTIC_PAPER if c != "Supreme Court"]
+F_MAE_RUNS = ["cjt_ipopt", "ariel", "cve", "cve_eps_0.1", "ivbp", "cdve",
+              "l2u", "cnmc", ar.VACUOUS]
+F_TIME_RUNS = [REF] + F_MAE_RUNS[:-1]
+
+
+def _f_header(cols):
+    groups = []
+    for g, _s, _k in cols:
+        if groups and groups[-1][0] == g:
+            groups[-1] = (g, groups[-1][1] + 1)
+        else:
+            groups.append((g, 1))
+    return [""] + [c[1] for c in cols], [("", 1)] + groups
+
+
+def mean_sd_time(keys, run, solved):
+    """Mean and standard deviation of the wall-clock time over the runs that
+    finished (status ok; for the reference: every endpoint certified)."""
+    ts = [TIMES[(k, run)] for k in keys
+          if solved.get((k, run)) == "ok" and (k, run) in TIMES]
+    if not ts:
+        return float("nan"), float("nan")
+    return st.mean(ts), (st.stdev(ts) if len(ts) > 1 else 0.0)
+
+
+def _num(x):
+    return f"{x:.1f}" if x < 10 else f"{x:.0f}"
+
+
+def fmt_mean_sd(m, sd=None, solved=None, runs=None):
+    """Mean time (+- standard deviation when ``sd`` is given), superscript =
+    % of runs finished when below 100."""
+    if m != m:
+        return "--"
+    s = _num(m) if sd is None else f"{_num(m)}$\\pm${_num(sd)}"
+    if runs and solved is not None and solved < 0.995 * runs:
+        s += f"$^{{{100 * solved / runs:.0f}}}$"
+    return s
+
+
+def _n_sentences(path):
+    """Number of probabilistic sentences of an .lcn file (one per line)."""
+    p = path if os.path.isabs(path) else os.path.join(REPO, path)
+    with open(p) as f:
+        return sum(1 for ln in f if ln.strip() and not ln.lstrip()
+                   .startswith("#") and "P(" in ln)
+
+
+def table_instances(meta, ref_by_key, path):
+    """Instance statistics per (sub)class of Table 2: atoms, sentences and
+    the width of the tree CJT builds (largest cluster - 1), as mean and
+    [min, max]."""
+    cols = _layout_f_columns(meta)
+    body, prev = [], None
+
+    def cell(xs):
+        if not xs:
+            return ["--", "--"]
+        m = st.mean(xs)
+        return [f"{m:.0f}" if m >= 10 else f"{m:.1f}",
+                f"{min(xs)}--{max(xs)}"]
+    for g, sub, keys in cols:
+        if g != prev:
+            body.append([f"\\multicolumn{{8}}{{l}}{{\\emph{{{g}}}}}"])
+            prev = g
+        recs = [ref_by_key[k] for k in keys if k in ref_by_key]
+        n = [r["num_vars"] for r in recs if r.get("num_vars") is not None]
+        w = [r["nlp_stats"]["max_cluster_atoms"] - 1 for r in recs
+             if (r.get("nlp_stats") or {}).get("max_cluster_atoms")]
+        sent = [_n_sentences(k[2]) for k in keys]
+        name = {"BN": "BN-based", "Emer.": "Emergency", "Health.": "Healthcare",
+                "Oper.": "Operations"}.get(sub, sub)
+        body.append(["\\quad " + name, str(len(keys))] + cell(n) + cell(sent)
+                    + cell(w))
+    _tabular(path, "lrrrrrrr",
+             ["", "inst.", "mean", "range", "mean", "range", "mean", "range"],
+             body, [("", 2), ("atoms $n$", 2), ("sentences", 2),
+                    ("width $w$", 2)])
+
+
+def table_by_method_mae(E, meta, solved, ref_by_key, path):
+    """Layout F, accuracy: methods on rows, problem (sub)classes on columns,
+    no evidence; overall MAE, then instances and the share of reference
+    bounds certified."""
+    cols = _layout_f_columns(meta)
+    hdr, groups = _f_header(cols)
+    body = []
+    for run in F_MAE_RUNS:
+        line = [SHORT[run]]
+        for _g, _s, keys in cols:
+            c = cell_stats(E, solved, keys, run)
+            line.append(fmt(c["mae_all"], None, c["solved"], c["runs"])
+                        if run != ar.VACUOUS else fmt(c["mae_all"], None))
+        body.append(line)
+    body.append("MID")
+    body.append(["instances"] + [str(len(k)) for _g, _s, k in cols])
+    body.append(["certified bounds (\\%)"]
+                + [pct(coverage(ref_by_key, k)) for _g, _s, k in cols])
+    _tabular(path, "l" + "r" * len(cols), hdr, body, groups)
+
+
+def table_by_method_time(meta, solved, path, sd=False, groups=None):
+    """Layout F, time: mean (+- standard deviation if ``sd``) over the
+    finished runs, superscript = % of runs finished (reference: fully
+    certified); ``groups`` keeps only those column groups (one panel)."""
+    cols = [c for c in _layout_f_columns(meta)
+            if groups is None or c[0] in groups]
+    hdr, groups = _f_header(cols)
+    body = []
+    for run in F_TIME_RUNS:
+        line = [SHORT[run]]
+        for _g, _s, keys in cols:
+            ok, n = _solved(keys, run, solved)
+            timed_out = any(solved.get((k, run)) == "timeout" for k in keys)
+            m, d = mean_sd_time(keys, run, solved)
+            line.append(fmt_mean_sd(m, d if sd else None, ok, n)
+                        if ok else ("t/o" if timed_out else "--"))
+        body.append(line)
+    _tabular(path, "l" + "r" * len(cols), hdr, body, groups)
 
 
 def _tabular(path, cols, header, rows, groups=None):
@@ -410,52 +634,37 @@ def _tabular(path, cols, header, rows, groups=None):
         f.write("\\bottomrule\n\\end{tabular}\n")
 
 
-def table_cert(recs, meta):
-    """Main Table 2: certification per class."""
-    by_key = collections.defaultdict(dict)
-    for r in recs:
-        by_key[ar._instance_key(r)][r["run"]] = r
-
+def table_cert(recs, meta, solved):
+    """Certification per problem (sub)class of Table 3: share of instances
+    with every bound certified within the hour, for CJT (SCIP) without and
+    with evidence, CJT with the CVE objective cut under evidence, and the
+    2^n joint program (n <= 15, over the instances it was run on)."""
     def rate(keys, run):
-        rs = [by_key[k][run] for k in keys if run in by_key[k]]
-        if not rs:
-            return float("nan"), 0
-        return sum(r["status"] == "ok" for r in rs) / len(rs), len(rs)
+        st_ = [solved.get((k, run)) for k in keys]
+        st_ = [x for x in st_ if x is not None]
+        return pct(sum(x == "ok" for x in st_) / len(st_)) if st_ else "--"
+    ev_cols = {(g, sub): k for g, sub, k in _layout_f_columns(meta, "evid")}
+    name = {"BN": "BN-based", "Emer.": "Emergency", "Health.": "Healthcare",
+            "Oper.": "Operations"}
+    body, prev = [], None
+    for g, sub, k0 in _layout_f_columns(meta, "ev0"):
+        if g != prev:
+            body.append([f"\\multicolumn{{7}}{{l}}{{\\emph{{{g}}}}}"])
+            prev = g
+        k1 = ev_cols.get((g, sub), [])
+        body.append(["\\quad " + name.get(sub, sub), rate(k0, REF),
+                     rate(k1, REF), rate(k1, "cjt_scip_cut"),
+                     rate(k0, "exact_scip"), str(len(k0)),
+                     str(len(k1)) if k1 else "--"])
 
-    allmeta = {}
-    for k, d in by_key.items():
-        r = next(iter(d.values()))
-        allmeta[k] = classify(r)
-    body = []
-    for title, classes in (("Synthetic, dense", SYNTH_MAIN),
-                           ("Realistic", REALISTIC_MAIN)):
-        body.append([f"\\multicolumn{{6}}{{l}}{{\\emph{{{title}}}}}"])
-        for cls in classes:
-            def keys_of(ev):
-                return dedupe([k for k, m in allmeta.items()
-                               if m.get("cls") == cls
-                               and ((k[1] == "ev0") == (ev == "ev0"))
-                               and not (cls in TOPO.values()
-                                        and m["sub"] != "dense")
-                               and not (cls in DOMAIN.values()
-                                        and m["sub"] == "DAG reading")],
-                              allmeta)
-            k0, k1 = keys_of("ev0"), keys_of("evid")
-            a, n0 = rate(k0, REF)
-            b, n1 = rate(k1, REF)
-            c, _ = rate(k1, "cjt_scip_cut")
-            j, nj = rate(k0, "exact_scip")
-            body.append([cls, f"{pct(a)}" if n0 else "--",
-                         f"{pct(b)}" if n1 else "--",
-                         f"{pct(c)}" if n1 else "--",
-                         f"{pct(j)}" if nj else "--", str(n0)])
-            tag = re.sub(r"[^a-z]", "", cls.lower())[:12]
-            note(f"cert{tag}", pct(a))
-            note(f"certev{tag}", pct(b))
-            note(f"certcut{tag}", pct(c))
-    _tabular(os.path.join(OUT, "class-cert.tex"), "lrrrrr",
-             ["class", "no ev.", "evidence", "ev.+cut", "joint", "inst."],
-             body, [("", 1), ("CJT (SCIP)", 3), ("$2^n$", 1), ("", 1)])
+    def two(a, b):              # two-line column header
+        return f"\\begin{{tabular}}[b]{{@{{}}c@{{}}}}{a}\\\\{b}\\end{{tabular}}"
+    _tabular(os.path.join(OUT, "class-cert.tex"), "lcccccc",
+             ["", two("no", "evidence"), two("with", "evidence"),
+              two("evidence,", "CVE cut"), two("no", "evidence"),
+              two("no", "evidence"), two("with", "evidence")],
+             body, [("", 1), ("CJT (SCIP)", 3), ("Exact (SCIP)", 1),
+                    ("instances", 2)])
 
 
 def table_full(E, meta, solved, rows, path, runs=ALL_RUNS):
@@ -465,8 +674,16 @@ def table_full(E, meta, solved, rows, path, runs=ALL_RUNS):
     for label, keys in rows:
         if not keys:
             continue
+        if body:
+            body.append("MID")          # rule between instance groups
         body.append([f"\\multicolumn{{8}}{{l}}{{\\emph{{{label}}} "
                      f"({len(keys)} inst.)}}"])
+        # the reference itself: fully certified runs and their time
+        ok, n = _solved(keys, REF, solved)
+        if n:
+            body.append([SHORT[REF], "--", "--", "--", "--", "--",
+                         f"{ok}/{n}",
+                         fmt_mean_sd(*mean_sd_time(keys, REF, solved))])
         for run in runs:
             c = cell_stats(E, solved, keys, run)
             if c["n_inst"] == 0 and c["runs"] == 0:
@@ -478,7 +695,8 @@ def table_full(E, meta, solved, rows, path, runs=ALL_RUNS):
                          pct(c["outer"]), pct(c["inner"]),
                          f"{c['solved']}/{c['runs']}" if run != ar.VACUOUS
                          else "--",
-                         mk.ftime(c["time"]) if run != ar.VACUOUS else "--"])
+                         fmt_mean_sd(*mean_sd_time(keys, run, solved))
+                         if run != ar.VACUOUS else "--"])
             csvrows.append(dict(row=label, run=run, **c))
     ar.write_csv(csvrows, path.replace(OUT, CSV).replace(".tex", ".csv")
                  .replace("class-", "class_"))
@@ -504,182 +722,460 @@ def table_matrix(E, meta, solved, rows, path, runs=MAIN_RUNS):
              [("", 2)] + [(SHORT[r], 2) for r in runs])
 
 
-def table_stats(E, meta, solved):
-    """Per realistic class: paired Wilcoxon of per-instance MAE, ARIEL
-    against CVE, lower and upper separately (instances both solved)."""
-    from scipy.stats import wilcoxon
+BN_RUNS = ["cjt_ipopt", "ariel", "cve", "cdve", "ivbp", "l2u", "cnmc"]
+
+
+def table_bn(E, meta, solved, ref_by_key, bn, path_stem):
+    """BN-based LCNs, one row per network, methods on columns, two panels:
+    (a) MAE of the lower and the upper bound per method; (b) wall-clock time
+    per method, the reference CJT_SCIP first, plus atoms and the share of
+    reference bounds certified. Each network is one instance, so a time is
+    that run's ('t/o' = did not finish within the hour)."""
+    rows = [(nm, ks) for nm, ks in bn if ks]
     body = []
-    for cls in REALISTIC_MAIN + SYNTH_MAIN:
-        keys = main_class_keys(meta, cls)
-        line = [cls]
+    for nm, ks in rows:
+        line = [nm]
+        for run in BN_RUNS:
+            c = cell_stats(E, solved, ks, run)
+            line += [fmt(c["mae_lb"], None), fmt(c["mae_ub"], None)]
+        body.append(line)
+    _tabular(f"{path_stem}-mae.tex", "l" + "rr" * len(BN_RUNS),
+             ["network"] + ["lower", "upper"] * len(BN_RUNS), body,
+             [("", 1)] + [(SHORT[r], 2) for r in BN_RUNS])
+    body = []
+    for nm, ks in rows:
+        line = [nm, str(ref_by_key[ks[0]].get("num_vars", "--")),
+                pct(coverage(ref_by_key, ks))]
+        for run in [REF] + BN_RUNS:
+            st_ = solved.get((ks[0], run))
+            line.append(_num(TIMES[(ks[0], run)]) if st_ == "ok" else
+                        {"timeout": "t/o", "memory": "mem"}.get(st_, "--"))
+        body.append(line)
+    # (c)/(d): range of the MAE over all bounds where the reference timed out
+    partial = [(nm, ks) for nm, ks in rows
+               if solved.get((ks[0], REF)) != "ok"]
+    for side, tag in (("lb", "lo"), ("ub", "hi")):
+        rng = []
+        for nm, ks in partial:
+            line = [nm]
+            for run in BN_RUNS:
+                e = E.get((ks[0], run))
+                lo_, hi_ = (e or {}).get(f"{side}_all_lo"), \
+                    (e or {}).get(f"{side}_all_hi")
+                line.append(f"{st.mean(lo_):.3f}--{st.mean(hi_):.3f}"
+                            if lo_ else "--")
+            rng.append(line)
+        _tabular(f"{path_stem}-all-{tag}.tex", "l" + "c" * len(BN_RUNS),
+                 ["network"] + [SHORT[r] for r in BN_RUNS], rng)
+    _tabular(f"{path_stem}-time.tex", "lrr" + "r" * (1 + len(BN_RUNS)),
+             ["network", "atoms $n$", "cert.\\%"]
+             + [SHORT[r] for r in [REF] + BN_RUNS], body,
+             [("", 3), ("time [s]", 1 + len(BN_RUNS))])
+
+
+ENGINES = {"ev0": ["cjt_scip", "cjt_couenne", "exact_scip", "exact_scip_ord",
+                   "exact_couenne"],
+           "evid": ["cjt_scip", "cjt_scip_cut", "exact_scip"]}
+ENGINE_NAME = {"cjt_scip": "CJT (SCIP)", "cjt_couenne": "CJT (Couenne)",
+               "cjt_scip_cut": "CJT (SCIP, CVE cut)",
+               "exact_scip": "Exact (SCIP)",
+               "exact_scip_ord": "Exact (SCIP, ordered rows)",
+               "exact_couenne": "Exact (Couenne)"}
+
+
+def table_engines(recs, meta, solved, path_stem):
+    """Global engines per problem (sub)class of Table 3, engines on rows:
+    runs, instances fully certified (%), bounds certified (%) and mean time
+    (an unfinished run counted at the limit). One panel per evidence
+    setting; an engine not run on a class shows '--'."""
+    by = {(ar._instance_key(r), r["run"]): r for r in recs}
+    for ev, tag in (("ev0", "ev0"), ("evid", "ev")):
+        cols = _layout_f_columns(meta, ev)
+        hdr, groups = _f_header(cols)
+        stats = {}
+        for e in ENGINES[ev]:
+            for g, sub, keys in cols:
+                rs = [by[(k, e)] for k in keys if (k, e) in by]
+                if not rs:
+                    continue
+                ce = ne = 0
+                for r in rs:
+                    evs = set(r.get("evidence") or {})
+                    for a, (lo, hi) in (ar.certified_endpoints(r) or
+                                        {}).items():
+                        if a not in evs:
+                            ce, ne = ce + int(lo) + int(hi), ne + 2
+                stats[(e, g, sub)] = (
+                    len(rs), sum(r["status"] == "ok" for r in rs) / len(rs),
+                    ce / ne if ne else float("nan"),
+                    st.mean(_eff_time(r) for r in rs))
+        body = []
+        for bi, (title, j, f) in enumerate((
+                ("runs", 0, str),
+                ("instances fully certified (\\%)", 1, pct),
+                ("bounds certified (\\%)", 2, pct),
+                ("mean time [s]", 3, _num))):
+            if bi:
+                body.append("MID")
+            body.append([f"\\multicolumn{{{len(cols) + 1}}}{{l}}"
+                         f"{{\\emph{{{title}}}}}"])
+            for e in ENGINES[ev]:
+                line = [ENGINE_NAME[e]]
+                for g, sub, _k in cols:
+                    x = stats.get((e, g, sub))
+                    line.append("--" if x is None else f(x[j]))
+                body.append(line)
+        body.append("MID")
+        body.append(["instances"] + [str(len(k)) for _g, _s, k in cols])
+        _tabular(f"{path_stem}-{tag}.tex", "l" + "r" * len(cols), hdr, body,
+                 groups)
+
+
+def table_apps(E, meta, solved, keys, path, runs=MAIN_RUNS):
+    """Application domains, grouped under the main paper's domain names:
+    one row per family and reading (chain-graph / DAG), methods x {lower,
+    upper} MAE, no CIs (many DAG-reading groups have 2-5 instances)."""
+    ncol = 3 + 2 * len(runs)
+    body = []
+    for dom in ("Emergency response", "Healthcare", "Operations"):
+        if body:
+            body.append("MID")
+        body.append([f"\\multicolumn{{{ncol}}}{{l}}{{\\emph{{{dom}}}}}"])
+        seen = []
+        for fam_key, fam in FAMILY_NAME.items():
+            if DOMAIN[fam_key] == dom and fam not in seen:
+                seen.append(fam)
+        for fam in seen:
+            first = True
+            for reading, tag in (("chain-graph reading", "CG"),
+                                 ("DAG reading", "DAG")):
+                ks = keys(lambda m, k, fam=fam, reading=reading, dom=dom:
+                          m["cls"] == dom and m["label"] == fam
+                          and m["sub"] == reading)
+                if not ks:
+                    continue
+                line = ["\\quad " + fam if first else "", tag, str(len(ks))]
+                first = False
+                for run in runs:
+                    c = cell_stats(E, solved, ks, run)
+                    line += [fmt(c["mae_lb"], None, c["solved"], c["runs"]),
+                             fmt(c["mae_ub"], None)]
+                body.append(line)
+    _tabular(path, "llr" + "rr" * len(runs),
+             ["family", "reading", "inst."] + ["lower", "upper"] * len(runs),
+             body, [("", 3)] + [(SHORT[r], 2) for r in runs])
+
+
+TIE_TOL = 1e-4
+
+
+def table_stats(E, meta, solved, ev="ev0"):
+    """Paired Wilcoxon of per-instance MAE, ARIEL against CVE, lower and
+    upper bound separately (instances both solved), for the problem
+    (sub)classes of Table 3. With evidence (ev="evid") the evidence levels of
+    one instance file are not independent, so its differences are averaged
+    over them and each file is one pair."""
+    from scipy.stats import wilcoxon
+    body, prev = [], None
+    name = {"BN": "BN-based", "Emer.": "Emergency", "Health.": "Healthcare",
+            "Oper.": "Operations"}
+    for g, sub, keys in _layout_f_columns(meta, ev):
+        if g != prev:
+            body.append([f"\\multicolumn{{7}}{{l}}{{\\emph{{{g}}}}}"])
+            prev = g
+        line = ["\\quad " + name.get(sub, sub)]
         for side in ("lb", "ub"):
-            d = []
+            per_file = collections.defaultdict(list)
             for k in keys:
                 a, c = E.get((k, "ariel")), E.get((k, "cve"))
                 if a and c and a[side] and c[side]:
-                    d.append(sum(a[side]) / len(a[side])
-                             - sum(c[side]) / len(c[side]))
-            nz = [x for x in d if abs(x) > 1e-12]
+                    per_file[(k[0], k[2])].append(
+                        sum(a[side]) / len(a[side])
+                        - sum(c[side]) / len(c[side]))
+            d = [sum(v) / len(v) for v in per_file.values()]
+            # differences within the 1e-4 solver tolerance are ties
+            nz = [x for x in d if abs(x) > TIE_TOL]
             p = wilcoxon(nz).pvalue if len(nz) >= 6 else float("nan")
-            line += [str(len(d)), "--" if not d else f"{st.median(d):+.3f}",
+            med = st.median(nz) if nz else float("nan")
+            line += [str(len(d)), "--" if not nz else
+                     ("0.000" if abs(med) < 5e-4 else f"{med:+.3f}"),
                      "--" if p != p else (f"{p:.0e}" if p < 1e-3
                                           else f"{p:.3f}")]
         body.append(line)
-    _tabular(os.path.join(OUT, "class-stats.tex"), "lrrrrrr",
-             ["class", "inst.", "$\\Delta$", "$p$", "inst.", "$\\Delta$",
+    _tabular(os.path.join(OUT, "class-stats.tex" if ev == "ev0"
+                          else "class-stats-ev.tex"), "lrrrrrr",
+             ["", "inst.", "$\\Delta$", "$p$", "inst.", "$\\Delta$",
               "$p$"], body, [("", 1), ("lower bound", 3),
                              ("upper bound", 3)])
 
 
-def table_consistency(cons, recs):
-    """Consistency (one CJT solve) per realistic class, each distinct LCN
-    counted once."""
-    rec_of = {}
-    for r in recs:
-        if r["run"].startswith("consistency"):
-            rec_of[(r.get("benchmark"), r.get("instance"))] = r
-    seen = {}
-    for (b, inst), stt in cons.items():
-        r = rec_of.get((b, inst)) or {"benchmark": b, "instance": inst}
-        m = classify(r)
-        if not m.get("cls"):
+EV_LEVELS = [("ev0", "0"), ("ev1", "1"), ("ev3", "3"),
+             ("evp10", "$\\lceil 0.1n\\rceil$")]
+EV_RUNS = ["cve", "cdve", "ivbp", "ariel", "cjt_ipopt"]
+EV_VARIANTS = [("R", "Realizable (R)"), ("D", "Dense (D)"),
+               ("NR", "Almost-realizable (NR)"), ("real", "Realistic")]
+
+
+def _variant_of(m):
+    """R / D / NR / real of a classified instance, None if not plotted."""
+    cls = m.get("cls")
+    if cls in TOPO.values() and m.get("sub") in ("sparse", "dense"):
+        return "R" if m["sub"] == "sparse" else "D"
+    if cls == "Almost-realizable":
+        return "NR"
+    if cls in F_REALISTIC and m.get("sub") != "DAG reading":
+        return "real"
+    return None
+
+
+def evidence_panels(meta):
+    """Per variant: {level: keys} on the instance files run at EVERY level
+    the variant has (a balanced design: each point averages the same
+    instances), plus the plotted levels."""
+    by = collections.defaultdict(lambda: collections.defaultdict(dict))
+    for k, m in meta.items():
+        v = _variant_of(m)
+        if v is not None:
+            by[v][k[1]][(k[0], k[2])] = k
+    out = {}
+    for v, _t in EV_VARIANTS:
+        levels = [lv for lv, _x in EV_LEVELS if by[v].get(lv)]
+        if len(levels) < 2:
             continue
-        g = (m["cls"], m.get("sub"), fingerprint(inst))
-        seen.setdefault(g, stt)
-    cnt = collections.defaultdict(collections.Counter)
-    for (cls, sub, _fp), stt in seen.items():
-        name = cls + (" (DAG reading)" if sub == "DAG reading" else "")
-        cnt[name][stt] += 1
-    order = REALISTIC_MAIN + [c + " (DAG reading)" for c in
-                              ("Emergency response", "Healthcare",
-                               "Operations")] + ["LCN examples (NeurIPS 2022)",
-                                                 "Compound examples"]
-    body = [[c, str(cnt[c]["consistent"]), str(cnt[c]["inconsistent"]),
-             str(cnt[c]["unknown"])] for c in order if cnt.get(c)]
-    for c in order:
-        if cnt.get(c):
-            note("incons" + re.sub(r"[^a-z]", "", c.lower())[:14],
-                 str(cnt[c]["inconsistent"]))
-    _tabular(os.path.join(OUT, "class-consistency.tex"), "lrrr",
-             ["class", "consistent", "inconsistent", "unknown"], body)
+        common = set.intersection(*(set(by[v][lv]) for lv in levels))
+        out[v] = {lv: [by[v][lv][f] for f in sorted(common)] for lv in levels}
+    return out
 
 
-# ----------------------------------------------------------------------
-# figures
-# ----------------------------------------------------------------------
+def _ev_panel(ax, E, solved, ref_by_key, panel, side, ticks=True,
+              fontsize=6.5):
+    """One evidence panel: MAE of one bound against the evidence level, one
+    curve per method plus the vacuous answer; tick labels carry the share of
+    reference bounds certified at each level."""
+    xlab = dict(EV_LEVELS)
+    levels = list(panel)
+    xs = list(range(len(levels)))
+    vac = [cell_stats(E, solved, panel[lv], ar.VACUOUS)[f"mae_{side}"]
+           for lv in levels]
+    ax.plot(xs, vac, color=mk.INK2, lw=1.0, ls="--", zorder=2,
+            label="vacuous $[0,1]$")
+    for run in EV_RUNS:
+        col, mark, ls = mk.STYLE[run]
+        ys = [cell_stats(E, solved, panel[lv], run)[f"mae_{side}"]
+              for lv in levels]
+        ax.plot(xs, ys, color=col, marker=mark, linestyle=ls, lw=1.4, ms=4.5,
+                mec="white", mew=0.6, zorder=3, label=mk.lab(run))
+    ax.set_xticks(xs)
+    ax.set_xlim(-0.25, len(xs) - 0.75)
+    if ticks:
+        cov = [coverage(ref_by_key, panel[lv]) for lv in levels]
+        ax.set_xticklabels([f"{xlab[lv]}\n{100 * cv:.0f}%"
+                            for lv, cv in zip(levels, cov)], fontsize=fontsize)
+    else:
+        ax.set_xticklabels([])
+    mk._style_axes(ax)
+    ax.tick_params(labelsize=fontsize)
 
-def fig_realistic(E, meta, solved):
-    """Main Figure 1(c): MAE lower | upper per realistic class, per method,
-    with 95% CI whiskers."""
+
+def fig_evidence(E, meta, solved, ref_by_key):
+    """Appendix: MAE of the lower (top) and upper (bottom) bound against the
+    number of evidence atoms, one panel per variant, one curve per method."""
     import matplotlib.pyplot as plt
-    runs = ["cve", "cdve", "ivbp", "ariel", "cjt_ipopt"]
-    classes = [c for c in REALISTIC_MAIN if main_class_keys(meta, c)]
-    fig, axes = plt.subplots(1, 2, figsize=(6.8, 2.5), sharey=True)
-    for ax, side in zip(axes, ("lb", "ub")):
-        for j, run in enumerate(runs):
-            col, mark, _ = mk.STYLE.get(run, (mk.INK2, "o", "-"))
-            xs, ys, es = [], [], []
-            for i, cls in enumerate(classes):
-                c = cell_stats(E, solved, main_class_keys(meta, cls), run)
-                m_, ci = c[f"mae_{side}"], c[f"ci_{side}"]
-                if math.isnan(m_):
+    panels = evidence_panels(meta)
+    vs = [(v, t) for v, t in EV_VARIANTS if v in panels]
+    fig, axes = plt.subplots(2, len(vs), figsize=(6.8, 3.6), sharey=True,
+                             squeeze=False)
+    for c, (v, title) in enumerate(vs):
+        for r, side in enumerate(("lb", "ub")):
+            _ev_panel(axes[r][c], E, solved, ref_by_key, panels[v], side,
+                      ticks=(r == 1))
+        axes[0][c].set_title(f"{title}\n{len(next(iter(panels[v].values())))}"
+                             " inst.", fontsize=7.5, color=mk.INK)
+        axes[1][c].set_xlabel("evidence atoms\n(ref. certified)", fontsize=7,
+                              color=mk.INK)
+    axes[0][0].set_ylabel("MAE, lower bound", fontsize=7.5, color=mk.INK)
+    axes[1][0].set_ylabel("MAE, upper bound", fontsize=7.5, color=mk.INK)
+    h, l_ = axes[0][0].get_legend_handles_labels()
+    fig.legend(h[1:] + h[:1], l_[1:] + l_[:1], fontsize=6.5, frameon=False,
+               loc="upper center", bbox_to_anchor=(0.5, 1.04), ncol=len(h))
+    fig.tight_layout(h_pad=0.6, w_pad=0.6)
+    mk._save(fig, FIG, "class-evidence")
+    plt.close(fig)
+    for v, _t in vs:
+        print("evidence panel", v, {lv: len(k) for lv, k in panels[v].items()})
+
+
+def fig_evidence_main(E, meta, solved, ref_by_key):
+    """Main text, column width: the Dense and Realistic panels of
+    fig_evidence, lower | upper bound side by side."""
+    import matplotlib.pyplot as plt
+    panels = evidence_panels(meta)
+    rows = [("D", "Dense"), ("real", "Realistic")]
+    fig, axes = plt.subplots(2, 2, figsize=(3.4, 3.3), sharey=True)
+    for r, (v, title) in enumerate(rows):
+        n = len(next(iter(panels[v].values())))
+        for c, side in enumerate(("lb", "ub")):
+            _ev_panel(axes[r][c], E, solved, ref_by_key, panels[v], side,
+                      fontsize=6)
+        axes[r][0].set_ylabel(f"{title} ({n} inst.)\nMAE", fontsize=7,
+                              color=mk.INK)
+    axes[0][0].set_title("lower bound", fontsize=7.5, color=mk.INK)
+    axes[0][1].set_title("upper bound", fontsize=7.5, color=mk.INK)
+    h, l_ = axes[0][0].get_legend_handles_labels()
+    fig.legend(h[1:] + h[:1], l_[1:] + l_[:1], fontsize=6, frameon=False,
+               loc="upper center", bbox_to_anchor=(0.5, 1.09), ncol=3,
+               columnspacing=1.0, handlelength=1.8)
+    fig.tight_layout(h_pad=0.5, w_pad=0.4)
+    # shared x label just below the bottom tick labels (supxlabel sits at the
+    # figure edge and leaves a gap)
+    fig.canvas.draw()
+    inv = fig.transFigure.inverted()
+    low = min(inv.transform((0, ax.get_tightbbox(
+        fig.canvas.get_renderer()).y0))[1] for ax in axes[1])
+    left = axes[1][0].get_position().x0
+    right = axes[1][1].get_position().x1
+    fig.text((left + right) / 2, low - 0.01, "evidence atoms (below: share "
+             "of reference bounds certified)", ha="center", va="top",
+             fontsize=6.5, color=mk.INK)
+    mk._save(fig, FIG, "class-evidence-main")
+    plt.close(fig)
+
+
+def fig_cactus_realistic(meta, solved, ref_by_key):
+    """Figure 2(b): realistic instances of Table 3 (no evidence) fully
+    certified within t seconds, same layout as Figure 2(a). The 2^n joint
+    program is run only for n <= 15, with ordered rows only on the BN-based
+    LCNs."""
+    keys = [k for c in F_REALISTIC for k in main_class_keys(meta, c, "ev0")]
+    times = {run: [TIMES[(k, run)] for k in keys
+                   if solved.get((k, run)) == "ok"]
+             for run in mk.CACTUS_RUNS}
+    small = sum(1 for k in keys if k in ref_by_key
+                and ref_by_key[k].get("num_vars", 99) <= 15)
+    mk.cactus_plot(times, len(keys), FIG, "cactus-realistic",
+                   hlines=[(small, f"{small} with $n\\leq15$ (joint run)")],
+                   title="Realistic LCNs")
+
+
+NR_RUNS = ["cve", "cdve", "ivbp", "ariel", "cjt_ipopt"]
+
+
+def fig_nr(E, meta, solved):
+    """Almost-realizable LCNs: MAE of the lower (top) and upper (bottom)
+    bound against the number m of added non-realizable sentences, one
+    column per class of the former Table 27 (tree / DAG base, R / D base
+    density), one curve per method with 95% instance-bootstrap CI bands."""
+    import matplotlib.pyplot as plt
+    classes = [("Trees", False, "Trees, R base"), ("Trees", True,
+               "Trees, D base"), ("DAGs", False, "DAGs, R base"),
+               ("DAGs", True, "DAGs, D base")]
+    fig, axes = plt.subplots(2, len(classes), figsize=(6.8, 3.5),
+                             sharey="col")
+    for c, (base, dense, title) in enumerate(classes):
+        sel = {k: m for k, m in meta.items() if k[1] == "ev0"
+               and m.get("cls") == "Almost-realizable" and m["sub"] == base
+               and m["dense"] == dense and not m["ablation"]}
+        ms = sorted({m["m"] for m in sel.values()})
+        groups = {mm: dedupe([k for k, m in sel.items() if m["m"] == mm],
+                             meta) for mm in ms}
+        for r, side in enumerate(("lb", "ub")):
+            ax = axes[r][c]
+            for run in NR_RUNS:
+                col, mark, ls = mk.STYLE[run]
+                cs = [cell_stats(E, solved, groups[mm], run) for mm in ms]
+                y = np.array([x[f"mae_{side}"] for x in cs])
+                e = np.array([0 if math.isnan(x[f"ci_{side}"]) else
+                              x[f"ci_{side}"] for x in cs])
+                ok = ~np.isnan(y)
+                if not ok.any():
                     continue
-                xs.append(i + (j - 2) * 0.13)
-                ys.append(m_)
-                es.append(0 if math.isnan(ci) else ci)
-            ax.errorbar(xs, ys, yerr=es, fmt=mark, color=col, ms=4.5,
-                        mec="white", mew=0.6, elinewidth=1.0, capsize=2,
+                xs = np.array(ms)[ok]
+                ax.plot(xs, y[ok], color=col, marker=mark, linestyle=ls,
+                        lw=1.4, ms=4.5, mec="white", mew=0.6, zorder=3,
                         label=mk.lab(run))
-        ax.set_xticks(range(len(classes)))
-        short = {"BN-based (IJCAI 2023)": "BN-\nbased",
-                 "Emergency response": "Emer-\ngency",
-                 "Healthcare": "Health-\ncare", "Operations": "Oper-\nations",
-                 "Supreme Court": "Supreme\nCourt",
-                 "Random chain graphs": "Random\nCG"}
-        ax.set_xticklabels([short.get(c, c) for c in classes], fontsize=6.5)
-        ax.set_title("lower bound" if side == "lb" else "upper bound",
-                     fontsize=8, color=mk.INK)
-        mk._style_axes(ax)
-    axes[0].set_ylabel("MAE vs certified reference", fontsize=8,
-                       color=mk.INK)
-    axes[0].legend(fontsize=6.5, frameon=False, loc="upper center",
-                   bbox_to_anchor=(1.05, -0.32), ncol=5)
-    mk._save(fig, FIG, "class-realistic")
+                ax.fill_between(xs, np.maximum(0, y[ok] - e[ok]),
+                                y[ok] + e[ok], color=col, alpha=0.12, lw=0)
+            ax.set_xticks(ms)
+            mk._style_axes(ax)
+            ax.tick_params(labelsize=6.5)
+            if r == 0:
+                n = len(next(iter(groups.values())))
+                ax.set_title(f"{title}\n{n} inst. per $m$", fontsize=7.5,
+                             color=mk.INK)
+                ax.set_xticklabels([])
+            else:
+                ax.set_xlabel("added sentences $m$", fontsize=7,
+                              color=mk.INK)
+    axes[0][0].set_ylabel("MAE, lower bound", fontsize=7.5, color=mk.INK)
+    axes[1][0].set_ylabel("MAE, upper bound", fontsize=7.5, color=mk.INK)
+    h, l_ = axes[0][0].get_legend_handles_labels()
+    fig.legend(h, l_, fontsize=6.5, frameon=False, loc="upper center",
+               bbox_to_anchor=(0.5, 1.04), ncol=len(h))
+    fig.tight_layout(h_pad=0.6, w_pad=0.8)
+    mk._save(fig, FIG, "class-nr")
     plt.close(fig)
 
 
-def fig_size(E, meta, solved, cls):
-    """Appendix: MAE lower | upper against n for one synthetic class (dense
-    and sparse), one line per method, 95% CI bands."""
+SIZE_RUNS = ["cve", "cdve", "ivbp", "ariel", "cjt_ipopt"]
+
+
+def fig_size(E, meta, solved):
+    """Appendix: MAE of the lower (top) and upper (bottom) bound against n,
+    one column per synthetic topology (dense variant), one curve per method
+    with 95% instance-bootstrap CI bands; each column its own scale."""
     import matplotlib.pyplot as plt
-    runs = ["cve", "cdve", "ivbp", "ariel", "cjt_ipopt"]
-    fig, axes = plt.subplots(1, 2, figsize=(6.8, 2.4), sharey=True)
-    for ax, side in zip(axes, ("lb", "ub")):
-        for run in runs:
-            col, mark, ls = mk.STYLE.get(run, (mk.INK2, "o", "-"))
-            pts = collections.defaultdict(list)
-            for k, m in meta.items():
-                if k[1] == "ev0" and m.get("cls") == cls and m["sub"] == "dense":
-                    n = int(re.search(r"_n(\d+)_", os.path.basename(k[2]))
-                            .group(1))
-                    pts[n].append(k)
-            ns = sorted(pts)
-            vals = [cell_stats(E, solved, pts[n], run) for n in ns]
-            ys = [v[f"mae_{side}"] for v in vals]
-            ci = [v[f"ci_{side}"] for v in vals]
-            ok = [i for i, y in enumerate(ys) if not math.isnan(y)]
-            if not ok:
-                continue
-            x = [ns[i] for i in ok]
-            y = np.array([ys[i] for i in ok])
-            e = np.array([0 if math.isnan(ci[i]) else ci[i] for i in ok])
-            ax.plot(x, y, color=col, marker=mark, linestyle=ls, lw=1.5,
-                    ms=4, mec="white", mew=0.6, label=mk.lab(run))
-            ax.fill_between(x, np.maximum(0, y - e), y + e, color=col,
-                            alpha=0.12, lw=0)
-        ax.set_xscale("log")
-        ax.set_xlabel("propositions $n$", fontsize=8, color=mk.INK)
-        ax.set_title("lower bound" if side == "lb" else "upper bound",
-                     fontsize=8, color=mk.INK)
-        mk._style_axes(ax)
-    axes[0].set_ylabel("MAE vs certified reference", fontsize=8,
-                       color=mk.INK)
-    axes[0].legend(fontsize=6.5, frameon=False, loc="upper center",
-                   bbox_to_anchor=(1.05, -0.3), ncol=5)
-    tag = re.sub(r"[^a-z0-9]", "", cls.lower())
-    mk._save(fig, FIG, f"class-size-{tag}")
+    topos = list(TOPO.values())
+    fig, axes = plt.subplots(2, len(topos), figsize=(6.8, 3.5), sharey="col")
+    for c, cls in enumerate(topos):
+        pts = collections.defaultdict(list)
+        for k, m in meta.items():
+            if k[1] == "ev0" and m.get("cls") == cls and m["sub"] == "dense":
+                pts[int(re.search(r"_n(\d+)_", os.path.basename(k[2]))
+                        .group(1))].append(k)
+        ns = sorted(pts)
+        top = 0.0
+        for r, side in enumerate(("lb", "ub")):
+            ax = axes[r][c]
+            for run in SIZE_RUNS:
+                col, mark, ls = mk.STYLE[run]
+                vals = [cell_stats(E, solved, pts[n], run) for n in ns]
+                y = np.array([v[f"mae_{side}"] for v in vals])
+                e = np.array([0 if math.isnan(v[f"ci_{side}"]) else
+                              v[f"ci_{side}"] for v in vals])
+                ok = ~np.isnan(y)
+                if not ok.any():
+                    continue
+                xs = np.array(ns)[ok]
+                top = max(top, float(np.max(y[ok] + e[ok])))
+                ax.plot(xs, y[ok], color=col, marker=mark, linestyle=ls,
+                        lw=1.4, ms=4, mec="white", mew=0.6, zorder=3,
+                        label=mk.lab(run))
+                ax.fill_between(xs, np.maximum(0, y[ok] - e[ok]),
+                                y[ok] + e[ok], color=col, alpha=0.12, lw=0)
+            ax.set_xscale("log")
+            ax.set_xticks([5, 10, 20, 50, 100])
+            ax.set_xticklabels(["5", "10", "20", "50", "100"])
+            ax.minorticks_off()
+            mk._style_axes(ax)
+            ax.tick_params(labelsize=6.5)
+            if r == 0:
+                ax.set_title(cls, fontsize=7.5, color=mk.INK)
+                ax.set_xticklabels([])
+            else:
+                ax.set_xlabel("propositions $n$", fontsize=7, color=mk.INK)
+        # at least 0.01 of range, so exact columns (trees: round-off at
+        # 1e-7) read as zero instead of zooming into solver noise
+        top = max(1.08 * top, 0.01)
+        axes[0][c].set_ylim(-0.03 * top, top)
+    axes[0][0].set_ylabel("MAE, lower bound", fontsize=7.5, color=mk.INK)
+    axes[1][0].set_ylabel("MAE, upper bound", fontsize=7.5, color=mk.INK)
+    h, l_ = axes[0][0].get_legend_handles_labels()
+    fig.legend(h, l_, fontsize=6.5, frameon=False, loc="upper center",
+               bbox_to_anchor=(0.5, 1.04), ncol=len(h))
+    fig.tight_layout(h_pad=0.6, w_pad=0.8)
+    mk._save(fig, FIG, "class-size")
     plt.close(fig)
 
-
-def fig_court(E, meta, solved):
-    import matplotlib.pyplot as plt
-    fig, axes = plt.subplots(1, 2, figsize=(6.8, 2.3), sharey=True)
-    for ax, side in zip(axes, ("lb", "ub")):
-        for run in ("ariel", "cjt_ipopt"):
-            col, mark, ls = mk.STYLE[run]
-            pts = collections.defaultdict(list)
-            for k, m in meta.items():
-                if k[1] == "ev0" and m.get("cls") == "Supreme Court":
-                    pts[int(re.search(r"\d+", m["label"]).group())].append(k)
-            ks = sorted(pts)
-            vals = [cell_stats(E, solved, pts[k], run) for k in ks]
-            ys = [v[f"mae_{side}"] for v in vals]
-            ok = [i for i, y in enumerate(ys) if not math.isnan(y)]
-            if ok:
-                ax.plot([ks[i] for i in ok], [ys[i] for i in ok], color=col,
-                        marker=mark, linestyle=ls, lw=1.5, ms=4, mec="white",
-                        mew=0.6, label=mk.lab(run))
-        ax.set_xlabel("voters $k$", fontsize=8, color=mk.INK)
-        ax.set_title("lower bound" if side == "lb" else "upper bound",
-                     fontsize=8, color=mk.INK)
-        mk._style_axes(ax)
-    axes[0].set_ylabel("MAE vs certified reference", fontsize=8, color=mk.INK)
-    axes[0].legend(fontsize=7, frameon=False)
-    mk._save(fig, FIG, "class-court")
-    plt.close(fig)
-
-
-# ----------------------------------------------------------------------
 
 def main():
     import matplotlib
@@ -687,7 +1183,6 @@ def main():
     for d in (OUT, FIG, CSV):
         os.makedirs(d, exist_ok=True)
     _recs, keep, _cons = mk.load(os.path.join(REPO, "results"))
-    table_consistency(_cons, _recs)
     E, meta, solved = collect(keep)
     ref_by_key = {}
     for r in keep:
@@ -695,8 +1190,23 @@ def main():
             ref_by_key[ar._instance_key(r)] = r
     print(f"{len(meta)} scored instance-levels")
 
-    table_main(E, meta, solved, ref_by_key)
-    table_cert(keep, meta)
+    # appendix: one table per variant (R, D, NR, realistic) and evidence
+    for ev, tag in (("ev0", "ev0"), ("evid", "ev")):
+        for variant in ("R", "D", "NR", "real"):
+            table_variant(E, meta, solved, ref_by_key, variant, ev,
+                          os.path.join(OUT, f"class-var-{variant.lower()}-{tag}.tex"))
+    # main text (layout F): overall MAE; appendix: time +- sd
+    table_by_method_mae(E, meta, solved, ref_by_key,
+                        os.path.join(OUT, "class-bymethod-mae.tex"))
+    table_instances(meta, ref_by_key, os.path.join(OUT, "class-instances.tex"))
+    # appendix, portrait: one panel per pair of column groups
+    for tag, groups in (("a", ("Trees", "Polytrees")),
+                        ("b", ("$k$-Trees", "DAGs")), ("c", ("Realistic",))):
+        table_by_method_time(meta, solved,
+                             os.path.join(OUT, f"class-time-sd-{tag}.tex"),
+                             sd=True, groups=groups)
+    table_cert(keep, meta, solved)
+    table_engines(keep, meta, solved, os.path.join(OUT, "class-engines"))
 
     def keys(pred, ev="ev0"):
         return dedupe([k for k, m in meta.items()
@@ -706,8 +1216,7 @@ def main():
     # synthetic classes: one table each, density x size sub-blocks
     for topo, cls in TOPO.items():
         rows = []
-        for dens, dname in (("sparse", "sparse"), ("dense", "dense"),
-                            ("dense-wide", "dense, wide")):
+        for dens, dname in (("sparse", "R"), ("dense", "D")):
             for size in ("small", "large"):
                 rows.append((f"{dname}, {size} ($n\\le10$)" if size == "small"
                              else f"{dname}, {size} ($n\\le100$)",
@@ -715,77 +1224,19 @@ def main():
                                   m["sub"] == dens and m["size"] == size)))
         table_full(E, meta, solved, rows,
                    os.path.join(OUT, f"class-{topo}.tex"))
-        fig_size(E, meta, solved, cls)
-    # almost-realizable: by base and m; ablation by kind
-    rows = []
-    for base in ("Trees", "DAGs"):
-        for dense in (False, True):
-            ms = sorted({m["m"] for m in meta.values()
-                         if m.get("cls") == "Almost-realizable"
-                         and m["sub"] == base and m["dense"] == dense
-                         and not m["ablation"]})
-            for mm in ms:
-                rows.append((f"{base}, {'dense, ' if dense else ''}$m={mm}$",
-                             keys(lambda m, k: m["cls"] == "Almost-realizable"
-                                  and m["sub"] == base and m["dense"] == dense
-                                  and m["m"] == mm and not m["ablation"])))
-    table_matrix(E, meta, solved, rows,
-                 os.path.join(OUT, "class-nr.tex"),
-                 runs=["cve", "cdve", "ivbp", "ariel", "cjt_ipopt"])
+    fig_size(E, meta, solved)
+    # almost-realizable: MAE against m (replaces the former table)
+    fig_nr(E, meta, solved)
     # realistic per-instance-group tables
     bn = [(nm, keys(lambda m, k, nm=nm: m["cls"] == "BN-based (IJCAI 2023)"
                     and m["label"] == nm)) for nm in BN_ORDER]
-    table_matrix(E, meta, solved, bn, os.path.join(OUT, "class-bn.tex"))
-    fams = []
-    for dom in ("Emergency response", "Healthcare", "Operations"):
-        seen = set()
-        for fam_key, fam in FAMILY_NAME.items():
-            if DOMAIN[fam_key] != dom or fam in seen:
-                continue
-            seen.add(fam)
-            for reading in ("chain-graph reading", "DAG reading"):
-                fams.append((f"{fam} ({'CG' if reading.startswith('chain') else 'DAG'})",
-                             keys(lambda m, k, fam=fam, reading=reading:
-                                  m["cls"] == dom and m["label"] == fam
-                                  and m["sub"] == reading)))
-    table_matrix(E, meta, solved, fams, os.path.join(OUT, "class-apps.tex"))
-    court = sorted({m["label"] for m in meta.values()
-                    if m.get("cls") == "Supreme Court"},
-                   key=lambda s: int(re.search(r"\d+", s).group()))
-    table_matrix(E, meta, solved,
-                 [(c, keys(lambda m, k, c=c: m["cls"] == "Supreme Court"
-                           and m["label"] == c)) for c in court],
-                 os.path.join(OUT, "class-court.tex"),
-                 runs=["ariel", "cjt_ipopt"])
-    other = []
-    for cls in ("Random chain graphs", "LCN examples (NeurIPS 2022)",
-                "Compound examples"):
-        labs = sorted({m["label"] for m in meta.values() if m.get("cls") == cls},
-                      key=lambda s: (len(s), s))
-        if cls == "Compound examples":
-            other.append((cls, keys(lambda m, k, cls=cls: m["cls"] == cls)))
-            continue
-        for lb in labs:
-            other.append((f"{cls.split(' (')[0]}: {tt(lb)}",
-                          keys(lambda m, k, cls=cls, lb=lb: m["cls"] == cls
-                               and m["label"] == lb)))
-    table_matrix(E, meta, solved, other, os.path.join(OUT, "class-other.tex"))
-    # evidence: per class group x level, lower / upper
-    for name, pred in (("synthetic", lambda m: m.get("cls") in TOPO.values()
-                        and m["sub"] != "sparse" or m.get("cls") ==
-                        "Almost-realizable"),
-                       ("realistic", lambda m: m.get("cls") in REALISTIC_MAIN)):
-        rows = []
-        for lv, lname in (("ev1", "1 atom"), ("ev3", "3 atoms"),
-                          ("evp10", "10\\% of the atoms"),
-                          ("evq", "query variables")):
-            rows.append((lname, dedupe([k for k, m in meta.items()
-                                        if k[1] == lv and pred(m)], meta)))
-        table_matrix(E, meta, solved, rows,
-                     os.path.join(OUT, f"class-evidence-{name}.tex"))
+    table_bn(E, meta, solved, ref_by_key, bn, os.path.join(OUT, "class-bn"))
+    table_apps(E, meta, solved, keys, os.path.join(OUT, "class-apps.tex"))
     table_stats(E, meta, solved)
-    fig_realistic(E, meta, solved)
-    fig_court(E, meta, solved)
+    table_stats(E, meta, solved, ev="evid")
+    fig_cactus_realistic(meta, solved, ref_by_key)
+    fig_evidence(E, meta, solved, ref_by_key)
+    fig_evidence_main(E, meta, solved, ref_by_key)
     write_numbers()
     print("class tables ->", OUT)
 

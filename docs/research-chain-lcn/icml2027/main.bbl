@@ -1,4 +1,4 @@
-\begin{thebibliography}{34}
+\begin{thebibliography}{36}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -37,6 +37,13 @@ Bach, S.~H., Broecheler, M., Huang, B., and Getoor, L.
 Beeri, C., Fagin, R., Maier, D., and Yannakakis, M.
 \newblock On the desirability of acyclic database schemes.
 \newblock \emph{Journal of the ACM}, 30\penalty0 (3):\penalty0 479--513, 1983.
+
+\bibitem[Belotti et~al.(2009)Belotti, Lee, Liberti, Margot, and
+  W{\"a}chter]{couenne}
+Belotti, P., Lee, J., Liberti, L., Margot, F., and W{\"a}chter, A.
+\newblock Branching and bounds tightening techniques for non-convex {MINLP}.
+\newblock \emph{Optimization Methods and Software}, 24\penalty0
+  (4--5):\penalty0 597--634, 2009.
 
 \bibitem[Charnes \& Cooper(1962)Charnes and Cooper]{charnes1962flp}
 Charnes, A. and Cooper, W.~W.
@@ -90,6 +97,14 @@ Dechter, R.
 Dechter, R.
 \newblock \emph{Constraint Processing}.
 \newblock Morgan Kaufmann, 2003.
+
+\bibitem[Ducamp et~al.(2020)Ducamp, Gonzales, and Wuillemin]{pyagrum}
+Ducamp, G., Gonzales, C., and Wuillemin, P.-H.
+\newblock {aGrUM/pyAgrum}: A toolbox to build models and algorithms for
+  probabilistic graphical models in {Python}.
+\newblock In \emph{Proceedings of the 10th International Conference on
+  Probabilistic Graphical Models (PGM)}, volume 138 of \emph{Proceedings of
+  Machine Learning Research}, pp.\  609--612, 2020.
 
 \bibitem[Fagiuoli \& Zaffalon(1998)Fagiuoli and Zaffalon]{2u}
 Fagiuoli, E. and Zaffalon, M.

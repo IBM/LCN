@@ -3,18 +3,26 @@
 \toprule
  & \multicolumn{3}{c}{lower bound} & \multicolumn{3}{c}{upper bound} \\
 \cmidrule(lr){2-4} \cmidrule(lr){5-7}
-class & inst. & $\Delta$ & $p$ & inst. & $\Delta$ & $p$ \\
+ & inst. & $\Delta$ & $p$ & inst. & $\Delta$ & $p$ \\
 \midrule
-BN-based (IJCAI 2023) & 10 & -0.081 & 0.004 & 10 & -0.007 & 0.098 \\
-Emergency response & 44 & -0.105 & 1e-13 & 44 & -0.263 & 1e-13 \\
-Healthcare & 42 & -0.116 & 5e-13 & 42 & -0.400 & 5e-13 \\
-Operations & 18 & -0.122 & 8e-06 & 18 & -0.484 & 8e-06 \\
-Supreme Court & 3 & +0.004 & -- & 3 & +0.003 & -- \\
-Random chain graphs & 2 & -0.119 & -- & 2 & -0.388 & -- \\
-Trees & 120 & -0.000 & 2e-21 & 120 & -0.000 & 2e-21 \\
-Polytrees & 120 & -0.000 & 8e-04 & 120 & -0.000 & 0.001 \\
-3-Trees & 9 & +0.065 & 0.004 & 9 & +0.047 & 0.004 \\
-DAGs & 85 & +0.016 & 1e-15 & 85 & +0.015 & 1e-15 \\
-Almost-realizable & 416 & -0.008 & 4e-46 & 416 & -0.008 & 8e-48 \\
+\multicolumn{7}{l}{\emph{Trees}} \\
+\quad R & 120 & -- & -- & 120 & -- & -- \\
+\quad D & 120 & -- & -- & 120 & -- & -- \\
+\quad NR & 220 & -0.009 & 4e-28 & 220 & -0.010 & 3e-27 \\
+\multicolumn{7}{l}{\emph{Polytrees}} \\
+\quad R & 120 & +0.002 & 1e-08 & 120 & +0.003 & 4e-12 \\
+\quad D & 120 & +0.002 & 5e-10 & 120 & +0.004 & 7e-15 \\
+\multicolumn{7}{l}{\emph{$k$-Trees}} \\
+\quad R & 72 & +0.004 & 2e-10 & 72 & +0.001 & 9e-10 \\
+\quad D & 9 & +0.065 & 0.004 & 9 & +0.047 & 0.004 \\
+\multicolumn{7}{l}{\emph{DAGs}} \\
+\quad R & 109 & +0.002 & 2e-12 & 109 & +0.003 & 5e-12 \\
+\quad D & 85 & +0.017 & 1e-14 & 85 & +0.016 & 4e-15 \\
+\quad NR & 196 & -0.017 & 8e-19 & 196 & -0.022 & 2e-20 \\
+\multicolumn{7}{l}{\emph{Realistic}} \\
+\quad BN-based & 10 & -0.081 & 0.004 & 10 & -0.011 & 0.078 \\
+\quad Emergency & 44 & -0.105 & 1e-13 & 44 & -0.263 & 1e-13 \\
+\quad Healthcare & 42 & -0.116 & 5e-13 & 42 & -0.400 & 5e-13 \\
+\quad Operations & 18 & -0.122 & 8e-06 & 18 & -0.484 & 8e-06 \\
 \bottomrule
 \end{tabular}

@@ -213,40 +213,6 @@ def pool(rows, run):
 # tables
 # ----------------------------------------------------------------------
 
-def table_certification(recs, out):
-    """Global engines: fully certified instances / endpoints / median time,
-    per block and with/without evidence."""
-    rows = []
-    for blk in BLOCKS:
-        for ev in ("ev0", "evid"):
-            sub = subset(recs, blk, ev)
-            line = [f"{BLOCK_LABEL[blk]} ({'no ev.' if ev == 'ev0' else 'ev.'})"]
-            any_ = False
-            for run in ("cjt_scip", "cjt_scip_cut", "cjt_couenne",
-                        "exact_scip", "exact_scip_ord"):
-                ok, n, ce, ne, tm = cert_stats(sub, run)
-                if n == 0:
-                    line += ["--", "--"]
-                    continue
-                any_ = True
-                line += [f"{pct(ok / n)}\\% ({n})",
-                         f"{pct(ce / ne if ne else float('nan'))}\\%"]
-                note(f"cert{run.replace('_', '')}{blk}{ev}", pct(ok / n))
-                note(f"certep{run.replace('_', '')}{blk}{ev}",
-                     pct(ce / ne if ne else float("nan")))
-            if any_:
-                rows.append(line)
-    tex_table(os.path.join(out, "results-certification.tex"), "l" + "rr" * 5,
-              [""] + ["inst.", "endp."] * 5, rows,
-              groups=[(lab(r), 2) for r in ("cjt_scip", "cjt_scip_cut",
-                                             "cjt_couenne", "exact_scip",
-                                             "exact_scip_ord")])
-
-
-
-
-
-
 def score_block(keep, blk, ev, csvdir):
     """Score one block (rows to CSV) and return (rows, violations); the
     violations feed results-forensics and the forensics task builder. The
@@ -260,37 +226,6 @@ def score_block(keep, blk, ev, csvdir):
 
 
 
-def table_baselines(recs, out):
-    """M6: the 2^n program with the full LMC vs the ordered rows vs CJT, on
-    the n <= 15 sets; plus the sweeps of CVE eps, CDVE restarts, ARIEL its."""
-    small = [b for b in FR + DENSE if "small" in b]
-    body = []
-    for run in ("cjt_scip", "cjt_couenne", "exact_scip", "exact_scip_ord",
-                "exact_couenne"):
-        sub = subset(recs, ev="ev0", benches=small)
-        ok, n, ce, ne, tm = cert_stats(sub, run)
-        if n:
-            body.append([lab(run), f"{ok}/{n}", f"{pct(ce / ne)}\\%", ftime(tm)])
-            note(f"base{run.replace('_', '')}", pct(ok / n))
-    tex_table(os.path.join(out, "results-baselines.tex"), "lrrr",
-              ["engine ($n \\le 10$, no evidence)", "solved", "endp. cert.",
-               "median time [s]"], body)
-
-
-def table_sweeps(keep, out):
-    body = []
-    sub = subset(keep, ev="ev0", benches=FR + [b for b in DENSE if "small" in b])
-    rows, _ = scored(sub)
-    for run in ("cve", "cve_eps_0.01", "cve_eps_0.1", "cve_eps_1", "cdve",
-                "cdve_r0", "ariel", "ariel_it20", "ariel_it50"):
-        a = pool(rows, run)
-        if a:
-            body.append([lab(run), f3(a["mae"]), pct(a["outer"]),
-                         f"{a['solved']}/{a['total']}", ftime(a["t"])])
-    tex_table(os.path.join(out, "results-sweeps.tex"), "lrrrr",
-              ["variant", "MAE", "outer\\%", "solved", "time [s]"], body)
-
-
 def table_violations(viol, out, csvdir):
     """Violations on the fully realizable sets (the only sets where the
     compiled methods claim exactness for D_LCN), to CSV."""
@@ -302,77 +237,6 @@ def table_violations(viol, out, csvdir):
         note("violrealizablemax", f"{max(abs(float(v[6]) - float(v[7])) for v in rows):.1e}")
     # violations go to the CSV only; the paper uses results-forensics
 
-
-def table_forensics(viol, out, forensics_dir):
-    """M5: every violation on the realizable sets, re-checked against the
-    per-instance re-solve cjt_scip_ft1e-09 (SCIP feastol 1e-9, every primal
-    point checked in exact rational arithmetic). Classes: the method agrees
-    with the tight re-solve (the reference was off by solver tolerance);
-    the tight endpoint is uncertified but the method lies in its bracket;
-    outside the bracket (with the largest deviation)."""
-    import glob
-    import json
-    fr_like = set(FR + DENSE + DENSE_E3)
-    F = {}
-    for path in glob.glob(os.path.join(forensics_dir, "*", "*", "*.jsonl")):
-        b, lvl = path.split(os.sep)[-3:-1]
-        with open(path) as fh:
-            for line in fh:
-                r = json.loads(line)
-                F[(b, lvl, os.path.basename(r["instance"]))] = r
-    if not F:
-        return
-    checks = [s["exact_check"]["max_violation"] if isinstance(
-        s.get("exact_check"), dict) else s.get("exact_check")
-        for r in F.values() for s in r.get("cjt_solves", [])
-        if s.get("exact_check") is not None]
-    checks = [c for c in checks if isinstance(c, (int, float))]
-    cls = collections.Counter()
-    worst = 0.0
-    for v in viol:
-        if v[0] not in fr_like:
-            continue
-        fr = F.get((v[0], v[1], v[2]))
-        sense = "min" if v[5].startswith("lower") else "max"
-        k = 0 if sense == "min" else 1
-        val = float(v[6])
-        if fr is None:
-            cls["not re-solved"] += 1
-            continue
-        if ar._cert(fr, v[4])[k]:
-            tv = ar._interval(fr, v[4])[k]
-            if abs(tv - val) <= ar.DEFAULT_TOL:
-                cls["agrees with tight re-solve"] += 1
-            else:
-                cls["differs from tight re-solve"] += 1
-                worst = max(worst, abs(tv - val))
-            continue
-        b = ar.reference_bracket(fr, v[4], sense)
-        if b and b[0] - 1e-6 <= val <= b[1] + 1e-6:
-            cls["inside tight bracket"] += 1
-        else:
-            cls["outside tight bracket"] += 1
-            if b:
-                worst = max(worst, b[0] - val, val - b[1])
-    body = [[k, str(n)] for k, n in sorted(cls.items())]
-    body += ["MID", ["largest deviation from the tight re-solve",
-                     f"{worst:.1e}"],
-             ["max exact-arithmetic row violation", f"{max(checks):.1e}"
-              if checks else "--"],
-             ["instances re-solved", str(len(F))]]
-    note("forensicsworst", f"{worst:.1e}")
-    note("forensicsexactcheck", f"{max(checks):.1e}" if checks else "--")
-    tex_table(os.path.join(out, "results-forensics.tex"), "lr",
-              ["violation (realizable sets)", "count"], body)
-
-
-
-
-
-
-# ----------------------------------------------------------------------
-# figures
-# ----------------------------------------------------------------------
 
 def _save(fig, figdir, name):
     """PDF for the paper, plus a PNG preview (figs_v2/png/)."""
@@ -404,95 +268,55 @@ def _legend_below(ax, ncol=3):
               bbox_to_anchor=(0.5, -0.22), ncol=ncol, handlelength=2.6)
 
 
-def fig_cactus(recs, figdir):
-    """Instances fully certified within t (1 h budget), n <= 10 realizable +
-    dense sets, no evidence: CJT vs the 2^n program."""
+CACTUS_RUNS = ("cjt_scip", "exact_scip_ord", "exact_scip")
+CACTUS_SIZE = (3.4, 2.6)
+
+
+def cactus_plot(times, total, figdir, name, hlines=(), title=None):
+    """Instances fully certified within t: one curve per run of CACTUS_RUNS
+    (``times[run]`` = finishing times of its certified instances), a dashed
+    line at ``total`` and optional extra ``hlines`` [(y, label)]. Shared by
+    Figure 2(a) and 2(b) so both panels have the same size and layout."""
     import matplotlib.pyplot as plt
-    small = [b for b in FR + DENSE if "small" in b]
-    sub = subset(recs, ev="ev0", benches=small)
-    fig, ax = plt.subplots(figsize=(3.4, 2.4))
-    for run in ("cjt_scip", "exact_scip_ord", "exact_scip"):
-        ts = sorted(r.get("total_time") or 0.0 for r in sub
-                    if r["run"] == run and r["status"] == "ok")
+    fig, ax = plt.subplots(figsize=CACTUS_SIZE)
+    for run in CACTUS_RUNS:
+        ts = sorted(times.get(run, []))
         if ts:
             _line(ax, ts, list(range(1, len(ts) + 1)), run,
                   markevery=max(1, len(ts) // 10))
+        else:                         # keep the legend identical
+            _line(ax, [], [], run)
     ax.set_xscale("log")
+    ax.set_xlim(0.3, 3600 * 1.3)
+    ax.set_ylim(0, total * 1.12)
+    ax.axhline(total, color=INK2, lw=0.8, ls="--", zorder=1)
+    ax.text(0.36, total, f"all {total} instances", fontsize=6.5, color=INK2,
+            va="bottom")
+    for y, label in hlines:
+        ax.axhline(y, color=INK2, lw=0.8, ls=":", zorder=1)
+        ax.text(3600, y, label, fontsize=6.5, color=INK2, va="bottom",
+                ha="right")
     ax.set_xlabel("time per instance [s]", fontsize=8, color=INK)
     ax.set_ylabel("instances fully certified", fontsize=8, color=INK)
+    if title:
+        ax.set_title(title, fontsize=9, color=INK)
     _style_axes(ax)
     _legend_below(ax)
-    _save(fig, figdir, "cactus")
+    _save(fig, figdir, name)
     plt.close(fig)
 
 
-def fig_treewidth(recs, figdir):
-    """CJT certification rate vs treewidth: dense k-trees (linear programs)
-    against dense bounded-treewidth DAGs (bilinear fill-in rows), all sizes."""
-    import matplotlib.pyplot as plt
-    rx = re.compile(r"_(?:k|tw)(\d+)_")
-    acc = collections.defaultdict(lambda: [0, 0])
-    for r in recs:
-        b = r.get("benchmark")
-        if b not in ("ktree_sweep_fr_ar", "dag_tw_sweep_fr_ar") \
-                or r["run"] != REF or evgroup(r) != "ev0":
-            continue
-        m = rx.search(os.path.basename(r["instance"]))
-        if not m:
-            continue
-        a = acc[(b, int(m.group(1)))]
-        a[1] += 1
-        a[0] += int(r["status"] == "ok")
-    if not acc:
-        return
-    fig, ax = plt.subplots(figsize=(3.4, 2.4))
-    for i, (b, name) in enumerate((("ktree_sweep_fr_ar",
-                                    "dense $k$-trees (linear program)"),
-                                   ("dag_tw_sweep_fr_ar",
-                                    "dense DAGs, treewidth cap $k$ (bilinear rows)"))):
-        ks = sorted(k for (bb, k) in acc if bb == b)
-        if ks:
-            ax.plot(ks, [acc[(b, k)][0] / acc[(b, k)][1] for k in ks],
-                    color=PAL[i], marker="os"[i], linestyle="-" if i == 0 else "--",
-                    linewidth=1.5, markersize=4.5, markeredgecolor="white",
-                    markeredgewidth=0.6, label=name)
-    ax.set_xlabel("treewidth $k$", fontsize=8, color=INK)
-    ax.set_ylabel("instances fully certified", fontsize=8, color=INK)
-    ax.set_ylim(-0.05, 1.05)
-    _style_axes(ax)
-    _legend_below(ax, ncol=1)
-    _save(fig, figdir, "treewidth")
-    plt.close(fig)
+def fig_cactus(recs, figdir):
+    """Figure 2(a): instances fully certified within t (1 h budget), n <= 10
+    realizable + dense sets, no evidence: CJT vs the 2^n program."""
+    small = [b for b in FR + DENSE if "small" in b]
+    sub = subset(recs, ev="ev0", benches=small)
+    times = {run: [r.get("total_time") or 0.0 for r in sub
+                   if r["run"] == run and r["status"] == "ok"]
+             for run in CACTUS_RUNS}
+    total = len({r["instance"] for r in sub if r["run"] == REF})
+    cactus_plot(times, total, figdir, "cactus", title="Synthetic LCNs")
 
-
-def fig_nr(keep, figdir):
-    """MAE vs the number m of non-realizable sentences (nr_*_large_ar)."""
-    import matplotlib.pyplot as plt
-    for bench in NR_AR:
-        sub = [r for r in keep if r.get("benchmark") == bench
-               and evgroup(r) == "ev0"]
-        if not sub:
-            continue
-        rows, _ = ar.analyze(sub, reference=REF, group_by=["nr_m"],
-                             verbose=False)
-        fig, ax = plt.subplots(figsize=(3.4, 2.4))
-        for run in ("cve", "cdve", "ivbp", "ariel", "cjt_ipopt"):
-            rs = sorted((r["nr_m"], 0.5 * (r["mae_lb"] + r["mae_ub"]))
-                        for r in rows if r["run"] == run
-                        and r["mae_lb"] == r["mae_lb"])
-            if rs:
-                _line(ax, [x for x, _ in rs], [y for _, y in rs], run)
-        ax.set_xlabel("non-realizable sentences $m$", fontsize=8, color=INK)
-        ax.set_ylabel("MAE vs certified reference", fontsize=8, color=INK)
-        _style_axes(ax)
-        _legend_below(ax)
-        _save(fig, figdir, f"{bench}_mae_m")
-        plt.close(fig)
-
-
-
-
-# ----------------------------------------------------------------------
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
@@ -509,20 +333,14 @@ def main():
     print(f"{len(recs)} records, {len(recs) - len(keep)} on inconsistent "
           f"instances dropped from scoring")
     note("nrecords", str(len(recs)))
-    table_certification(keep, out)
     allviol = []
     for blk in BLOCKS:
         for ev in ("ev0", "evid"):
             if any(r["run"] == REF for r in subset(keep, blk, ev)):
                 _rows, viol = score_block(keep, blk, ev, csvdir)
                 allviol += viol
-    table_baselines(keep, out)
-    table_sweeps(keep, out)
     table_violations(allviol, out, csvdir)
-    table_forensics(allviol, out, os.path.join(REPO, "results_forensics"))
     fig_cactus(keep, figdir)
-    fig_treewidth(keep, figdir)
-    fig_nr(keep, figdir)
     with open(os.path.join(out, "numbers.tex"), "w") as f:
         f.write("% generated by make_artifacts.py -- do not edit\n")
         for k, v in NUMBERS:
