@@ -243,148 +243,21 @@ def table_certification(recs, out):
                                              "exact_scip_ord")])
 
 
-def table_summary(keep, out, csvdir):
-    """Main-text summary: per block (no evidence) and evidence, every method:
-    MAE (certified reference endpoints) / outer rate / solved."""
-    cols = [("fr", "ev0"), ("dense", "ev0"), ("nr", "ev0"),
-            ("realistic", "ev0"), ("fr", "evid"), ("dense", "evid"),
-            ("realistic", "evid")]
-    agg = {}
-    allrows = []
-    for blk, ev in cols:
-        rows, _ = scored(subset(keep, blk, ev))
-        allrows += [dict(r, block=blk, ev=ev) for r in rows]
-        for run in set(r["run"] for r in rows):
-            agg[(blk, ev, run)] = pool(rows, run)
-    ar.write_csv(allrows, os.path.join(csvdir, "summary_rows.csv"))
-    runs = ["cjt_ipopt", "ariel", "cve", "cve_eps_0.1", "ivbp", "cdve",
-            "l2u", "cnmc", ar.VACUOUS]
-    body = []
-    for run in runs:
-        line = [lab(run) if run != ar.VACUOUS else "vacuous $[0,1]$"]
-        for blk, ev in cols:
-            a = agg.get((blk, ev, run))
-            line.append("--" if a is None else f3(a["mae"]))
-            if a is not None:
-                note(f"mae{run.replace('_', '').replace('.', '')}{blk}{ev}",
-                     f3(a["mae"]))
-                note(f"outer{run.replace('_', '').replace('.', '')}{blk}{ev}",
-                     pct(a["outer"]))
-        body.append(line)
-    # reference coverage line
-    cov = ["\\emph{reference coverage}"]
-    for blk, ev in cols:
-        ok, n, ce, ne, _ = cert_stats(subset(keep, blk, ev), REF)
-        cov.append(f"{pct(ce / ne)}\\%" if ne else "--")
-    body += ["MID", cov]
-    tex_table(os.path.join(out, "results-summary.tex"), "l" + "r" * len(cols),
-              ["MAE"] + ["R", "D", "NR", "Real"] + ["R", "D", "Real"], body,
-              groups=[("no evidence", 4), ("evidence", 3)])
-    return agg
 
 
-BLOCK_RUNS = ["cjt_ipopt", "ariel", "cve", "cve_eps_0.1", "ivbp", "cdve",
-              "l2u", "cnmc", ar.VACUOUS]
-SHORT = {"cjt_ipopt": "CJT$_\\mathrm{ip}$", "ariel": "ARIEL", "cve": "CVE",
-         "cve_eps_0.1": "CVE$_\\varepsilon$", "ivbp": "IVBP", "cdve": "CDVE",
-         "l2u": "L2U", "cnmc": "CN-MC", ar.VACUOUS: "$[0,1]$"}
 
 
-def table_block(keep, blk, ev, out, csvdir, runs=None):
-    """Appendix, two compact matrices per block (rows = benchmark, columns =
-    method): results-<blk>-<ev>.tex with the MAE (superscript: % of the
-    instances solved, when below 100) and results-<blk>-<ev>-outer.tex with
-    the outer rate; first columns: instances and reference coverage."""
+def score_block(keep, blk, ev, csvdir):
+    """Score one block (rows to CSV) and return (rows, violations); the
+    violations feed results-forensics and the forensics task builder. The
+    per-block tables are superseded by make_class_artifacts.py."""
     rows, viol = scored(subset(keep, blk, ev))
     ar.write_csv(rows, os.path.join(csvdir, f"rows_{blk}_{ev}.csv"))
-    benches = [b for b in BLOCKS[blk] if any(r["benchmark"] == b for r in rows)]
-    runs = runs or [r for r in BLOCK_RUNS if any(x["run"] == r for x in rows)]
-    sub = subset(keep, blk, ev)
-    mae_body, out_body = [], []
-    for b in benches:
-        ok, n, ce, ne, _ = cert_stats([r for r in sub if r["benchmark"] == b],
-                                      REF)
-        head = [f"\\texttt{{{b.replace('_', chr(92) + '_')}}}", str(n),
-                f"{pct(ce / ne) if ne else '--'}"]
-        m_line, o_line = list(head), list(head)
-        for run in runs:
-            rs = [r for r in rows if r["benchmark"] == b and r["run"] == run]
-            a = pool(rs, run) if rs else None
-            if a is None or a["atoms"] == 0:
-                m_line.append("--")
-                o_line.append("--")
-                continue
-            sv = a["solved"] / a["total"] if a["total"] else 1.0
-            sup = "" if sv >= 0.995 or run == ar.VACUOUS \
-                else f"$^{{{pct(sv)}}}$"
-            m_line.append(f3(a["mae"]) + sup)
-            o_line.append(pct(a["outer"]))
-        mae_body.append(m_line)
-        out_body.append(o_line)
-    hdr = ["set", "inst.", "ref.\\%"] + [SHORT.get(r, r) for r in runs]
-    cols = "lrr" + "r" * len(runs)
-    tex_table(os.path.join(out, f"results-{blk}-{ev}.tex"), cols, hdr,
-              mae_body)
-    tex_table(os.path.join(out, f"results-{blk}-{ev}-outer.tex"), cols, hdr,
-              out_body)
     return rows, viol
 
 
-def table_evidence(keep, out):
-    levels = ["ev1", "ev3", "evp10", "evq", "eva10", "eva30", "eva40",
-              "eva80"]
-    runs = ["cjt_scip_cut", "cjt_ipopt", "ariel", "cve", "ivbp", "cdve",
-            "l2u", "cnmc"]
-    body = []
-    have = []
-    res = {}
-    for lv in levels:
-        sub = [r for r in keep if ar.evidence_level(r) == lv]
-        if not any(r["run"] == REF for r in sub):
-            continue
-        have.append(lv)
-        rows, _ = scored(sub)
-        for run in runs:
-            res[(lv, run)] = pool(rows, run)
-        ok, n, ce, ne, _ = cert_stats(sub, REF)
-        res[(lv, "cov")] = (ce / ne if ne else float("nan"), ok, n)
-    for run in runs:
-        line = [lab(run)]
-        for lv in have:
-            a = res.get((lv, run))
-            line.append("--" if a is None else
-                        f"{f3(a['mae'])} / {pct(a['outer'])}")
-        body.append(line)
-    body.append("MID")
-    body.append(["\\emph{CJT endpoints cert.}"] +
-                [f"{pct(res[(lv, 'cov')][0])}\\%" for lv in have])
-    tex_table(os.path.join(out, "results-evidence.tex"), "l" + "r" * len(have),
-              ["MAE / outer\\%"] + [f"\\texttt{{{lv}}}" for lv in have], body)
 
 
-def table_realistic(recs, keep, cons, out):
-    body = []
-    for b in REAL:
-        sub_all = [r for r in recs if r.get("benchmark") == b]
-        if not sub_all:
-            continue
-        cc = collections.Counter(v for (bb, _i), v in cons.items() if bb == b)
-        sub = [r for r in keep if r.get("benchmark") == b and evgroup(r) == "ev0"]
-        ok, n, ce, ne, tm = cert_stats(sub, REF)
-        rows, _ = scored(sub)
-        cve, ariel = pool(rows, "cve"), pool(rows, "ariel")
-        body.append([f"\\texttt{{{b.replace('_', chr(92) + '_')}}}",
-                     str(len({r['instance'] for r in sub_all})),
-                     f"{cc.get('consistent', 0)}/{cc.get('inconsistent', 0)}/"
-                     f"{cc.get('unknown', 0)}",
-                     f"{pct(ok / n) if n else '--'}", f"{pct(ce / ne) if ne else '--'}",
-                     ftime(tm),
-                     "--" if cve is None else f"{f3(cve['mae'])} / {pct(cve['outer'])}",
-                     "--" if ariel is None else f"{f3(ariel['mae'])}"])
-        note(f"incons{b.replace('_', '')}", str(cc.get("inconsistent", 0)))
-    tex_table(os.path.join(out, "results-realistic.tex"), "lrrrrrrr",
-              ["set", "inst.", "cons./incons./unk.", "CJT inst.\\%",
-               "CJT endp.\\%", "CJT time", "CVE MAE/outer", "ARIEL MAE"], body)
 
 
 def table_baselines(recs, out):
@@ -420,21 +293,14 @@ def table_sweeps(keep, out):
 
 def table_violations(viol, out, csvdir):
     """Violations on the fully realizable sets (the only sets where the
-    compiled methods claim exactness for D_LCN), with their size."""
+    compiled methods claim exactness for D_LCN), to CSV."""
     fr_like = set(FR + DENSE + DENSE_E3)
     rows = [v for v in viol if v[0] in fr_like]
     ar.write_violations(rows, os.path.join(csvdir, "violations_realizable.csv"))
-    by = collections.defaultdict(list)
-    for v in rows:
-        lvl = "no ev." if v[1] == "ev0" else "ev."
-        by[(v[3], lvl)].append(abs(float(v[6]) - float(v[7])))
-    body = [[lab(run), lvl, str(len(d)), f"{max(d):.1e}"]
-            for (run, lvl), d in sorted(by.items())]
     note("violrealizable", str(len(rows)))
     if rows:
         note("violrealizablemax", f"{max(abs(float(v[6]) - float(v[7])) for v in rows):.1e}")
-    tex_table(os.path.join(out, "results-violations.tex"), "llrr",
-              ["method", "evidence", "count", "max dev."], body)
+    # violations go to the CSV only; the paper uses results-forensics
 
 
 def table_forensics(viol, out, forensics_dir):
@@ -500,42 +366,8 @@ def table_forensics(viol, out, forensics_dir):
               ["violation (realizable sets)", "count"], body)
 
 
-PAIRS = [("cve", "cdve"), ("cve", "ivbp"), ("cve", "ariel"),
-         ("cdve", "ariel"), ("ivbp", "ariel"), ("cjt_ipopt", "ariel")]
 
 
-def table_stats(keep, out, csvdir):
-    """Paired Wilcoxon signed-rank tests (review M7) of per-instance MAE
-    (certified reference endpoints) on the instances both methods solved,
-    per block without evidence: median difference (A - B) and p-value."""
-    from scipy.stats import wilcoxon
-    body, csvrows = [], []
-    for blk in ("fr", "dense", "nr", "realistic"):
-        rows, _ = ar.analyze(subset(keep, blk, "ev0"), reference=REF,
-                             group_by=["benchmark", "instance"], verbose=False)
-        err = collections.defaultdict(dict)
-        for r in rows:
-            if r["mae_lb"] == r["mae_lb"] and r["mae_ub"] == r["mae_ub"]:
-                err[r["run"]][(r["benchmark"], r["instance"])] = \
-                    0.5 * (r["mae_lb"] + r["mae_ub"])
-        for a, b in PAIRS:
-            common = sorted(set(err[a]) & set(err[b]))
-            if len(common) < 10:
-                continue
-            d = [err[a][k] - err[b][k] for k in common]
-            nz = [x for x in d if abs(x) > 1e-12]
-            p = wilcoxon(nz).pvalue if len(nz) >= 10 else float("nan")
-            med = st.median(d)
-            body.append([BLOCK_LABEL[blk], f"{lab(a)} vs {lab(b)}",
-                         str(len(common)), f"{med:+.4f}",
-                         "--" if p != p else (f"{p:.1e}" if p < 1e-3
-                                              else f"{p:.3f}")])
-            csvrows.append({"block": blk, "a": a, "b": b, "n": len(common),
-                            "median_diff": med, "p": p})
-    ar.write_csv(csvrows, os.path.join(csvdir, "wilcoxon.csv"))
-    tex_table(os.path.join(out, "results-stats.tex"), "llrrr",
-              ["block", "pair (A vs B)", "inst.", "median $\\Delta$MAE",
-               "$p$ (Wilcoxon)"], body)
 
 
 # ----------------------------------------------------------------------
@@ -658,35 +490,6 @@ def fig_nr(keep, figdir):
         plt.close(fig)
 
 
-def fig_evidence(keep, figdir):
-    """MAE per evidence level on the realizable + dense sets."""
-    import matplotlib.pyplot as plt
-    levels = ["ev0", "ev1", "ev3", "evp10"]
-    benches = FR + DENSE
-    res = collections.defaultdict(dict)
-    for lv in levels:
-        sub = [r for r in keep if ar.evidence_level(r) == lv
-               and r.get("benchmark") in benches]
-        if not any(r["run"] == REF for r in sub):
-            continue
-        rows, _ = scored(sub)
-        for run in ("cve", "cdve", "ivbp", "ariel", "cjt_ipopt"):
-            a = pool(rows, run)
-            if a:
-                res[run][lv] = a["mae"]
-    if not res:
-        return
-    fig, ax = plt.subplots(figsize=(3.4, 2.4))
-    for run, d in res.items():
-        xs = [i for i, lv in enumerate(levels) if lv in d]
-        _line(ax, xs, [d[levels[i]] for i in xs], run)
-    ax.set_xticks(range(len(levels)))
-    ax.set_xticklabels(levels, fontsize=7)
-    ax.set_ylabel("MAE vs certified reference", fontsize=8, color=INK)
-    _style_axes(ax)
-    _legend_below(ax)
-    _save(fig, figdir, "evidence_mae")
-    plt.close(fig)
 
 
 # ----------------------------------------------------------------------
@@ -707,24 +510,19 @@ def main():
           f"instances dropped from scoring")
     note("nrecords", str(len(recs)))
     table_certification(keep, out)
-    table_summary(keep, out, csvdir)
     allviol = []
     for blk in BLOCKS:
         for ev in ("ev0", "evid"):
             if any(r["run"] == REF for r in subset(keep, blk, ev)):
-                _rows, viol = table_block(keep, blk, ev, out, csvdir)
+                _rows, viol = score_block(keep, blk, ev, csvdir)
                 allviol += viol
-    table_evidence(keep, out)
-    table_realistic(recs, keep, cons, out)
     table_baselines(keep, out)
     table_sweeps(keep, out)
     table_violations(allviol, out, csvdir)
-    table_stats(keep, out, csvdir)
     table_forensics(allviol, out, os.path.join(REPO, "results_forensics"))
     fig_cactus(keep, figdir)
     fig_treewidth(keep, figdir)
     fig_nr(keep, figdir)
-    fig_evidence(keep, figdir)
     with open(os.path.join(out, "numbers.tex"), "w") as f:
         f.write("% generated by make_artifacts.py -- do not edit\n")
         for k, v in NUMBERS:
