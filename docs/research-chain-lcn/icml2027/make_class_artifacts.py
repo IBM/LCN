@@ -948,23 +948,26 @@ def evidence_panels(meta):
 
 
 def _ev_panel(ax, E, solved, ref_by_key, panel, side, ticks=True,
-              fontsize=6.5):
+              fontsize=6.5, vacuous=True):
     """One evidence panel: MAE of one bound against the evidence level, one
     curve per method plus the vacuous answer; tick labels carry the share of
     reference bounds certified at each level."""
     xlab = dict(EV_LEVELS)
     levels = list(panel)
     xs = list(range(len(levels)))
-    vac = [cell_stats(E, solved, panel[lv], ar.VACUOUS)[f"mae_{side}"]
-           for lv in levels]
-    ax.plot(xs, vac, color=mk.INK2, lw=1.0, ls="--", zorder=2,
-            label="vacuous $[0,1]$")
+    top = 0.0
+    if vacuous:
+        vac = [cell_stats(E, solved, panel[lv], ar.VACUOUS)[f"mae_{side}"]
+               for lv in levels]
+        ax.plot(xs, vac, color=mk.INK2, lw=1.0, ls="--", zorder=2,
+                label="vacuous $[0,1]$")
     for run in EV_RUNS:
         col, mark, ls = mk.STYLE[run]
         ys = [cell_stats(E, solved, panel[lv], run)[f"mae_{side}"]
               for lv in levels]
         ax.plot(xs, ys, color=col, marker=mark, linestyle=ls, lw=1.4, ms=4.5,
                 mec="white", mew=0.6, zorder=3, label=mk.lab(run))
+        top = max([top] + [y for y in ys if y == y])
     ax.set_xticks(xs)
     ax.set_xlim(-0.25, len(xs) - 0.75)
     if ticks:
@@ -975,6 +978,7 @@ def _ev_panel(ax, E, solved, ref_by_key, panel, side, ticks=True,
         ax.set_xticklabels([])
     mk._style_axes(ax)
     ax.tick_params(labelsize=fontsize)
+    return top
 
 
 def fig_evidence(E, meta, solved, ref_by_key):
@@ -1011,20 +1015,23 @@ def fig_evidence_main(E, meta, solved, ref_by_key):
     import matplotlib.pyplot as plt
     panels = evidence_panels(meta)
     rows = [("D", "Dense"), ("real", "Realistic")]
-    fig, axes = plt.subplots(2, 2, figsize=(3.4, 3.3), sharey=True)
+    # each row its own scale (shared by its lower | upper panels): the dense
+    # errors stay below ~0.15, the realistic ones reach ~0.6
+    fig, axes = plt.subplots(2, 2, figsize=(3.4, 3.1), sharey="row")
     for r, (v, title) in enumerate(rows):
-        n = len(next(iter(panels[v].values())))
-        for c, side in enumerate(("lb", "ub")):
-            _ev_panel(axes[r][c], E, solved, ref_by_key, panels[v], side,
-                      fontsize=6)
-        axes[r][0].set_ylabel(f"{title} ({n} inst.)\nMAE", fontsize=7,
+        top = max(_ev_panel(axes[r][c], E, solved, ref_by_key, panels[v],
+                            side, fontsize=6, vacuous=False)
+                  for c, side in enumerate(("lb", "ub")))
+        top = max(1.1 * top, 0.01)
+        axes[r][0].set_ylim(-0.04 * top, top)
+        axes[r][0].set_ylabel(f"MAE ({title.lower()})", fontsize=7,
                               color=mk.INK)
     axes[0][0].set_title("lower bound", fontsize=7.5, color=mk.INK)
     axes[0][1].set_title("upper bound", fontsize=7.5, color=mk.INK)
     h, l_ = axes[0][0].get_legend_handles_labels()
-    fig.legend(h[1:] + h[:1], l_[1:] + l_[:1], fontsize=6, frameon=False,
-               loc="upper center", bbox_to_anchor=(0.5, 1.09), ncol=3,
-               columnspacing=1.0, handlelength=1.8)
+    fig.legend(h, l_, fontsize=5.6, frameon=False, loc="upper center",
+               bbox_to_anchor=(0.52, 1.04), ncol=len(h), columnspacing=0.7,
+               handlelength=1.6, handletextpad=0.3)
     fig.tight_layout(h_pad=0.5, w_pad=0.4)
     # shared x label just below the bottom tick labels (supxlabel sits at the
     # figure edge and leaves a gap)
