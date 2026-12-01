@@ -26,6 +26,7 @@
 import json
 import logging
 import os
+import math
 import re
 import time
 from typing import Dict
@@ -86,6 +87,29 @@ def _enumerate_vertices(bn_min, bn_max):
                                (proc.stderr.strip().splitlines() or ["?"])[-1])
         with open(dst) as f:
             return None, f.read()
+
+
+# Tolerances of the vertex check (a vertex is a distribution over the node's
+# states). On the court models (5-voter compound nodes, 32-state rows) the
+# vendored lrslib overflows its fixed precision ("Overflow at digits=108")
+# and, in process, returned vertices such as [-56.3, 57.3] without an error;
+# every compiled method then reported probabilities far outside [0, 1].
+_VERTEX_NEG_TOL = 1e-9
+_VERTEX_SUM_TOL = 1e-6
+
+
+def validate_extreme_points(ep: Dict) -> None:
+    """Raise ValueError if any extreme point is not a probability vector."""
+    for node, configs in (ep or {}).items():
+        for config, vertices in configs.items():
+            for v in vertices:
+                ok = all(math.isfinite(x) and x >= -_VERTEX_NEG_TOL for x in v) \
+                    and abs(sum(v) - 1.0) <= _VERTEX_SUM_TOL
+                if not ok:
+                    raise ValueError(
+                        f"invalid extreme point for node {node} {config}: "
+                        f"{list(v)[:6]} (vertex enumeration failed, e.g. an "
+                        f"LRS precision overflow)")
 
 
 def _parse_credal_net_vertices(cn) -> Dict:
@@ -585,6 +609,7 @@ class CredalNetworkVertices:
         self.credal_net, cn_str = _enumerate_vertices(self.bn_min, self.bn_max)
         self.extreme_points = _parse_credal_net_vertices(cn_str)
         self._apply_row_vertices()
+        validate_extreme_points(self.extreme_points)
         self.enumeration_time = time.perf_counter() - t_enum
 
         if verbosity > 0 and self.credal_net is not None:
@@ -720,7 +745,9 @@ class CredalNetworkVertices:
             return None
         with open(file_name) as f:
             doc = json.load(f)
-        return doc.get("extreme_points"), meta
+        ep = doc.get("extreme_points")
+        validate_extreme_points(ep)
+        return ep, meta
 
 
 if __name__ == "__main__":

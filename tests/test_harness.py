@@ -605,3 +605,12 @@ def test_common_restricts_to_instances_solved_by_all():
     rows, _ = ar.analyze(recs, verbose=False, common=True)
     assert _row(rows, "cdve")["n_instances"] == 1
     assert _row(rows, "cve")["n_instances"] == 1
+
+
+def test_out_of_range_output_is_an_error():
+    rec = _rec("cdve", {"x": (-56.3, 57.3)})
+    ar._normalize_status(rec)
+    assert rec["status"] == "error" and not rec["marginals"]
+    ok = _rec("cdve", {"x": (0.2, 0.6)})
+    ar._normalize_status(ok)
+    assert ok["status"] == "ok"

@@ -281,3 +281,15 @@ def test_fixed_evidence_route_is_exact(ev, expected):
     assert eng.evidence_route == "fixed"
     assert _interval(res, "A") == pytest.approx(expected, abs=1e-4)
     assert all(s["certified"] for s in eng.solve_status)
+
+
+def test_invalid_extreme_points_are_rejected():
+    # A vertex enumeration that overflows (lrslib on 32-state compound rows)
+    # must raise, not hand garbage vertices to the compiled methods.
+    import pytest
+    from lcn.inference.marginal.cn.vertices import validate_extreme_points
+    validate_extreme_points({"A": {"<>": [[0.3, 0.7], [1.0, 0.0]]}})
+    with pytest.raises(ValueError):
+        validate_extreme_points({"A": {"<>": [[-56.3, 57.3]]}})
+    with pytest.raises(ValueError):
+        validate_extreme_points({"A": {"<>": [[0.4, 0.4]]}})

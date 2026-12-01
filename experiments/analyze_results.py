@@ -145,6 +145,15 @@ def _normalize_status(rec):
     if rec.get("status") == "error" and \
             ("Unable to allocate" in err or "MemoryError" in err):
         rec["status"] = "memory"
+    # An output that is not a probability is a failure, never a result
+    # (e.g. compiled methods fed by an overflowed vertex enumeration).
+    if rec.get("status") in ("ok", "timeout") and any(
+            not (-1e-6 <= x <= 1 + 1e-6)
+            for m in (rec.get("marginals") or {}).values()
+            for x in list(m.get("lower", [])) + list(m.get("upper", []))):
+        rec["status"] = "error"
+        rec["error"] = "invalid output: probability outside [0, 1]"
+        rec["marginals"] = {}
 
 
 def evidence_level(rec):
