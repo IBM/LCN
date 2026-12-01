@@ -595,34 +595,40 @@ def fig_cactus(recs, figdir):
 
 
 def fig_treewidth(recs, figdir):
-    """CJT certification rate vs treewidth (ktree k-sweep), n = 20 and 50."""
+    """CJT certification rate vs treewidth: dense k-trees (linear programs)
+    against dense bounded-treewidth DAGs (bilinear fill-in rows), all sizes."""
     import matplotlib.pyplot as plt
-    rx = re.compile(r"_k(\d+)_.*_n(\d+)_")
+    rx = re.compile(r"_(?:k|tw)(\d+)_")
     acc = collections.defaultdict(lambda: [0, 0])
     for r in recs:
-        if r.get("benchmark") != "ktree_sweep_fr_ar" or r["run"] != REF \
-                or evgroup(r) != "ev0":
+        b = r.get("benchmark")
+        if b not in ("ktree_sweep_fr_ar", "dag_tw_sweep_fr_ar") \
+                or r["run"] != REF or evgroup(r) != "ev0":
             continue
         m = rx.search(os.path.basename(r["instance"]))
         if not m:
             continue
-        a = acc[(int(m.group(2)), int(m.group(1)))]
+        a = acc[(b, int(m.group(1)))]
         a[1] += 1
         a[0] += int(r["status"] == "ok")
     if not acc:
         return
     fig, ax = plt.subplots(figsize=(3.4, 2.4))
-    for i, n in enumerate(sorted({k[0] for k in acc})):
-        ks = sorted(k for (nn, k) in acc if nn == n)
-        c = PAL[i]
-        ax.plot(ks, [acc[(n, k)][0] / acc[(n, k)][1] for k in ks], color=c,
-                marker="os^"[i % 3], linewidth=1.5, markersize=4.5,
-                markeredgecolor="white", markeredgewidth=0.6, label=f"$n={n}$")
+    for i, (b, name) in enumerate((("ktree_sweep_fr_ar",
+                                    "dense $k$-trees (linear program)"),
+                                   ("dag_tw_sweep_fr_ar",
+                                    "dense DAGs, treewidth cap $k$ (bilinear rows)"))):
+        ks = sorted(k for (bb, k) in acc if bb == b)
+        if ks:
+            ax.plot(ks, [acc[(b, k)][0] / acc[(b, k)][1] for k in ks],
+                    color=PAL[i], marker="os"[i], linestyle="-" if i == 0 else "--",
+                    linewidth=1.5, markersize=4.5, markeredgecolor="white",
+                    markeredgewidth=0.6, label=name)
     ax.set_xlabel("treewidth $k$", fontsize=8, color=INK)
     ax.set_ylabel("instances fully certified", fontsize=8, color=INK)
-    ax.set_ylim(-0.03, 1.03)
+    ax.set_ylim(-0.05, 1.05)
     _style_axes(ax)
-    ax.legend(fontsize=7, frameon=False)
+    _legend_below(ax, ncol=1)
     _save(fig, figdir, "treewidth")
     plt.close(fig)
 
