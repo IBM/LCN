@@ -94,17 +94,24 @@ def _enumerate_vertices(bn_min, bn_max):
 # vendored lrslib overflows its fixed precision ("Overflow at digits=108")
 # and, in process, returned vertices such as [-56.3, 57.3] without an error;
 # every compiled method then reported probabilities far outside [0, 1].
+#
+# The vertices are parsed from str(gum.CredalNet), which prints 6 significant
+# digits, so each component is off by up to 5e-7 and a valid k-state vertex
+# can miss sum 1 by up to k * 5e-7: 157/640 = 0.2453125 prints as
+# [0.245312, 0.754687] (sum 0.999999). A fixed 1e-6 sum tolerance rejected
+# such vertices (Phase 3, 2026-12-02), so the tolerance is per state.
 _VERTEX_NEG_TOL = 1e-9
-_VERTEX_SUM_TOL = 1e-6
+_VERTEX_SUM_TOL = 1e-6          # per state of the node
 
 
 def validate_extreme_points(ep: Dict) -> None:
-    """Raise ValueError if any extreme point is not a probability vector."""
+    """Raise ValueError if any extreme point is not a probability vector
+    (up to the 6-significant-digit precision of the parsed LRS output)."""
     for node, configs in (ep or {}).items():
         for config, vertices in configs.items():
             for v in vertices:
                 ok = all(math.isfinite(x) and x >= -_VERTEX_NEG_TOL for x in v) \
-                    and abs(sum(v) - 1.0) <= _VERTEX_SUM_TOL
+                    and abs(sum(v) - 1.0) <= _VERTEX_SUM_TOL * max(1, len(v))
                 if not ok:
                     raise ValueError(
                         f"invalid extreme point for node {node} {config}: "

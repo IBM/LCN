@@ -293,3 +293,22 @@ def test_invalid_extreme_points_are_rejected():
         validate_extreme_points({"A": {"<>": [[-56.3, 57.3]]}})
     with pytest.raises(ValueError):
         validate_extreme_points({"A": {"<>": [[0.4, 0.4]]}})
+
+
+def test_printed_extreme_points_are_accepted():
+    # The vertices are parsed from str(gum.CredalNet) at 6 significant
+    # digits: valid vertices can miss sum 1 by about k * 5e-7 (observed on
+    # nr_ktree_large_ar / nr_polytree_large_ar, rejected by a fixed 1e-6).
+    import random
+    import pytest
+    from lcn.inference.marginal.cn.vertices import validate_extreme_points
+    validate_extreme_points({"A": {"<>": [[0.245312, 0.754687],
+                                          [0.714063, 0.285938]]}})
+    rng = random.Random(0)
+    for k in (2, 3, 6, 32):
+        for _ in range(2000):
+            w = [rng.random() for _ in range(k)]
+            v = [float(f"{x / sum(w):g}") for x in w]   # %g = 6 digits
+            validate_extreme_points({"A": {"<>": [v]}})
+    with pytest.raises(ValueError):
+        validate_extreme_points({"A": {"<>": [[0.4995, 0.4995]]}})
