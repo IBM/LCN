@@ -442,11 +442,6 @@ INPUT ./figs_v2/cactus.pdf
 INPUT ./figs_v2/cactus.pdf
 INPUT ./figs_v2/cactus.pdf
 INPUT ./figs_v2/cactus.pdf
-INPUT ./figs_v2/cactus-realistic.pdf
-INPUT ./figs_v2/cactus-realistic.pdf
-INPUT ./figs_v2/cactus-realistic.pdf
-INPUT ./figs_v2/cactus-realistic.pdf
-INPUT ./figs_v2/cactus-realistic.pdf
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/vf/adobe/courier/pcrr8t.vf
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/courier/pcrr8r.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/vf/adobe/times/ptmr8c.vf

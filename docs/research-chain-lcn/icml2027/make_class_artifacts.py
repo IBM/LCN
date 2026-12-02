@@ -149,7 +149,8 @@ def classify(rec):
         return {"cls": TOPO[m.group(1)], "sub": dens, "size": m.group(2),
                 "label": None}
     if b.startswith("nr_"):
-        base_topo = "Trees" if b.startswith("nr_tree") else "DAGs"
+        base_topo = next(TOPO[t] for t in ("polytree", "ktree", "tree", "dag")
+                         if b.startswith(f"nr_{t}"))
         mm = re.search(r"_m(\d+)_", base)
         return {"cls": "Almost-realizable", "sub": base_topo,
                 "dense": b.endswith("_ar"), "m": int(mm.group(1)) if mm else 0,
@@ -427,7 +428,7 @@ def variant_columns(meta, variant, ev):
                 for t in topos]
     elif variant == "NR":
         cols = [(t, pick(lambda m, t=t: m["cls"] == "Almost-realizable"
-                         and m["sub"] == t)) for t in ("Trees", "DAGs")]
+                         and m["sub"] == t)) for t in topos]
     else:
         cols = [(c.split(" (")[0], main_class_keys(meta, c, ev))
                 for c in F_REALISTIC]
@@ -1048,20 +1049,59 @@ def fig_evidence_main(E, meta, solved, ref_by_key):
     plt.close(fig)
 
 
-def fig_cactus_realistic(meta, solved, ref_by_key):
-    """Figure 2(b): realistic instances of Table 3 (no evidence) fully
-    certified within t seconds, same layout as Figure 2(a). The 2^n joint
-    program is run only for n <= 15, with ordered rows only on the BN-based
-    LCNs."""
+CACTUS_RUNS = ("cjt_scip", "exact_scip_ord", "exact_scip")
+
+
+def fig_cactus(keep, meta, solved, ref_by_key):
+    """Figure 2, column width: instances with every bound certified within t
+    seconds, no evidence, CJT (SCIP) against the 2^n joint program with the
+    full LMC and with CJT's ordered rows. Left: synthetic realizable and
+    dense sets with n <= 10; right: the realistic classes of Table 3 (the
+    joint program is run only for n <= 15). One legend for both panels."""
+    import matplotlib.pyplot as plt
+    small = [b for b in mk.FR + mk.DENSE if "small" in b]
+    sub = mk.subset(keep, ev="ev0", benches=small)
+    syn = {run: [r.get("total_time") or 0.0 for r in sub
+                 if r["run"] == run and r["status"] == "ok"]
+           for run in CACTUS_RUNS}
+    n_syn = len({r["instance"] for r in sub if r["run"] == REF})
     keys = [k for c in F_REALISTIC for k in main_class_keys(meta, c, "ev0")]
-    times = {run: [TIMES[(k, run)] for k in keys
-                   if solved.get((k, run)) == "ok"]
-             for run in mk.CACTUS_RUNS}
-    small = sum(1 for k in keys if k in ref_by_key
-                and ref_by_key[k].get("num_vars", 99) <= 15)
-    mk.cactus_plot(times, len(keys), FIG, "cactus-realistic",
-                   hlines=[(small, f"{small} with $n\\leq15$ (joint run)")],
-                   title="Realistic LCNs")
+    real = {run: [TIMES[(k, run)] for k in keys
+                  if solved.get((k, run)) == "ok"] for run in CACTUS_RUNS}
+    fig, axes = plt.subplots(1, 2, figsize=(3.4, 1.95))
+    for ax, times, total, title, extra in (
+            (axes[0], syn, n_syn, "Synthetic LCNs", None),
+            (axes[1], real, len(keys), "Realistic LCNs", None)):
+        for run in CACTUS_RUNS:
+            col, mark, ls = mk.STYLE[run]
+            ts = sorted(times[run])
+            ax.plot(ts, range(1, len(ts) + 1), color=col, marker=mark,
+                    linestyle=ls, lw=1.3, ms=3.5, mec="white", mew=0.5,
+                    markevery=max(1, len(ts) // 8), label=mk.lab(run))
+        ax.set_xscale("log")
+        ax.set_xlim(0.3, LIMIT * 1.3)
+        ax.set_xticks([1, 10, 100, 1000])
+        ax.set_ylim(0, total * 1.13)
+        ax.axhline(total, color=mk.INK2, lw=0.7, ls="--", zorder=1)
+        ax.text(0.36, total, f"all {total}", fontsize=5.5, color=mk.INK2,
+                va="bottom")
+        if extra:
+            ax.axhline(extra[0], color=mk.INK2, lw=0.7, ls=":", zorder=1)
+            ax.text(LIMIT, extra[0], f"{extra[1]}: {extra[0]}", fontsize=5.5,
+                    color=mk.INK2, va="bottom", ha="right")
+        ax.set_title(title, fontsize=7.5, color=mk.INK)
+        ax.set_xlabel("time per instance [s]", fontsize=6.5, color=mk.INK)
+        mk._style_axes(ax)
+        ax.tick_params(labelsize=6)
+    axes[0].set_ylabel("instances fully certified", fontsize=6.5,
+                       color=mk.INK)
+    h, l_ = axes[0].get_legend_handles_labels()
+    fig.legend(h, l_, fontsize=5.8, frameon=False, loc="upper center",
+               bbox_to_anchor=(0.53, 1.07), ncol=len(h), columnspacing=0.8,
+               handlelength=2.0, handletextpad=0.3)
+    fig.tight_layout(w_pad=0.6)
+    mk._save(fig, FIG, "cactus")
+    plt.close(fig)
 
 
 NR_RUNS = ["cve", "cdve", "ivbp", "ariel", "cjt_ipopt"]
@@ -1073,9 +1113,11 @@ def fig_nr(E, meta, solved):
     column per class of the former Table 27 (tree / DAG base, R / D base
     density), one curve per method with 95% instance-bootstrap CI bands."""
     import matplotlib.pyplot as plt
-    classes = [("Trees", False, "Trees, R base"), ("Trees", True,
-               "Trees, D base"), ("DAGs", False, "DAGs, R base"),
-               ("DAGs", True, "DAGs, D base")]
+    classes = [(t, dense, f"{t}, {'D' if dense else 'R'} base")
+               for t in TOPO.values() for dense in (False, True)
+               if any(m.get("cls") == "Almost-realizable" and m["sub"] == t
+                      and m["dense"] == dense and not m["ablation"]
+                      for m in meta.values())]
     fig, axes = plt.subplots(2, len(classes), figsize=(6.8, 3.5),
                              sharey="col")
     for c, (base, dense, title) in enumerate(classes):
@@ -1241,7 +1283,7 @@ def main():
     table_apps(E, meta, solved, keys, os.path.join(OUT, "class-apps.tex"))
     table_stats(E, meta, solved)
     table_stats(E, meta, solved, ev="evid")
-    fig_cactus_realistic(meta, solved, ref_by_key)
+    fig_cactus(keep, meta, solved, ref_by_key)
     fig_evidence(E, meta, solved, ref_by_key)
     fig_evidence_main(E, meta, solved, ref_by_key)
     write_numbers()

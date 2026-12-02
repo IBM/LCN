@@ -461,16 +461,15 @@ The reference is CJT solved by SCIP. Its structural conditions (H1--H4 of Theore
 \end{table*}
 
 
-\begin{figure*}[!t]
+\begin{figure}[!t]
     \centering
-    \begin{subfigure}{0.48\linewidth}\centering\includegraphics[width=\linewidth]{figs_v2/cactus.pdf}\caption{}\end{subfigure}\hfill
-    \begin{subfigure}{0.48\linewidth}\centering\includegraphics[width=\linewidth]{figs_v2/cactus-realistic.pdf}\caption{}\end{subfigure}
-    \caption{Instances with every bound certified within $t$ seconds, without evidence. (a) Synthetic classes with $n\le10$ ($480$ instances): CJT against the $2^n$ joint program with the full LMC and with CJT's ordered rows. (b) The same for the realistic classes of Table~\ref{tab:summary} ($171$ instances); the joint program is run only for $n\le15$ ($50$ instances), and with ordered rows only on the $10$ BN-based LCNs.}
+    \includegraphics[width=\linewidth]{figs_v2/cactus.pdf}
+    \caption{Instances with every bound certified within $t$ seconds, without evidence: CJT (SCIP) against the $2^n$ joint program with the full LMC and with CJT's ordered rows. Left: synthetic classes with $n\le10$ ($480$ instances). Right: the realistic classes of Table~\ref{tab:summary} ($171$ instances); the joint program is run only for $n\le15$ ($50$ instances), and with ordered rows only on the $10$ BN-based LCNs.}
     \label{fig:main}
-\end{figure*}
+\end{figure}
 
 \textbf{CJT certifies what the joint program cannot.~}
-Without evidence, CJT (SCIP) fully certifies every dense tree, polytree and $k$-tree, $56\%$ of the dense DAGs, $60\%$ of the BN-based LCNs and $80$--$100\%$ of the application LCNs within the hour, mostly within seconds (Table~\ref{tab:certification} in the appendix; running times in Table~\ref{tab:time-full}; Figure~\ref{fig:main}). On the $480$ synthetic instances with $n\le10$, CJT solves $467$ and the $2^n$ joint program $109$. Giving the joint program CJT's ordered rows raises this to $232$, so about half of its cost is the redundant LMC system rather than the $2^n$ variables. On the $171$ realistic instances CJT certifies $153$, and the joint program $9$ of the $50$ small enough to run it (Figure~\ref{fig:main}b). What limits CJT is nonconvexity, not treewidth (Appendix~\ref{sec-cert-full}):
+Without evidence, CJT (SCIP) fully certifies every dense tree, polytree and $k$-tree, $56\%$ of the dense DAGs, $60\%$ of the BN-based LCNs and $80$--$100\%$ of the application LCNs within the hour, mostly within seconds (Table~\ref{tab:certification} in the appendix; running times in Table~\ref{tab:time-full}; Figure~\ref{fig:main}). On the $480$ synthetic instances with $n\le10$, CJT solves $467$ and the $2^n$ joint program $109$. Giving the joint program CJT's ordered rows raises this to $232$, so about half of its cost is the redundant LMC system rather than the $2^n$ variables. On the $171$ realistic instances CJT certifies $153$, and the joint program $9$ of the $50$ small enough to run it (Figure~\ref{fig:main}, right). What limits CJT is nonconvexity, not treewidth (Appendix~\ref{sec-cert-full}):
 \begin{itemize}
   \item it certifies every dense $k$-tree up to $k=6$, whose program is linear;
   \item it certifies none of the dense DAGs with treewidth $4$--$6$, whose fill-in adds up to $750$ bilinear rows;
