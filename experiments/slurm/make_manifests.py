@@ -124,6 +124,76 @@ def phase2h_sweeps():
     return out
 
 
+# ----------------------------------------------------------------------
+# Phase 3: complete the grid of the paper's problem classes (Table 3 of
+# docs/research-chain-lcn/icml2027/main.tex): every R / D / NR set of every
+# topology and every realistic application set, without evidence and at
+# K in {1, 3, ceil(0.1 n)}, with every method and every global engine.
+# Each Phase 3 manifest is "the full grid of its part MINUS every line
+# already in an earlier manifest", so it holds exactly the missing runs.
+# Supreme Court (cg_court) is left out until the vertex-enumeration bug on
+# its compound voter node is fixed; random chain graphs, the sweeps, the
+# dense-wide (e3) sets and aligned evidence are not reported in the paper.
+# ----------------------------------------------------------------------
+
+NR_NEW = ["nr_polytree", "nr_ktree", "nr_polytree_large_ar",
+          "nr_ktree_large_ar"]        # lcn.benchmarks.gen_nonrealizable
+NR_ALL = NR + ["nr_tree_large_ar", "nr_dag_large_ar"] + NR_NEW
+APPS = ["chain_graph_tau", "cg_lp", "cg_nonconvex"]   # application domains
+GRID_SETS = FR + DENSE + NR_ALL + ["real"] + APPS
+SMALL_ONLY = set(FR_SMALL + DENSE_SMALL)   # n <= 10: ceil(0.1 n) = 1 = K=1
+ENGINES_ALT = GLOBAL_ALT + ["exact_scip_ord"]
+EV_TOKENS = ("1", "3", "p10")
+
+
+def _key(line):
+    return tuple((line.split() + ["0"])[:3])
+
+
+def _earlier():
+    """Keys of every line of the Phase 1 / 2 manifests."""
+    return {_key(r) for name, fn in MANIFESTS.items()
+            if not name.startswith("phase3") for r in fn()}
+
+
+def _missing(rows):
+    done = _earlier()
+    return [r for r in rows if _key(r) not in done]
+
+
+def _ev_lines(sets, runs):
+    out = []
+    for tok in EV_TOKENS:
+        out += lines([d for d in sets if tok != "p10" or d not in SMALL_ONLY],
+                     runs, tok)
+    return out
+
+
+def phase3a_evidence():
+    # Missing evidence runs of every class (K = 1, 3, ceil(0.1 n)).
+    return _missing(_ev_lines(GRID_SETS, EV_RUNS))
+
+
+def phase3b_nr_new():
+    # The new almost-realizable sets (polytree / k-tree bases), no evidence:
+    # every method and every global engine (their evidence runs are in 3a/3d).
+    return lines(NR_NEW, ALL_RUNS + ENGINES_ALT)
+
+
+def phase3c_methods():
+    # Method gaps without evidence on the existing sets: e.g. CVE_eps and
+    # CN-MC on the NR sets, Exact (ipopt) on the dense sets, Couenne and the
+    # ordered-rows program beyond the small sets.
+    existing = [d for d in GRID_SETS if d not in NR_NEW]
+    return _missing(lines(existing, ALL_RUNS + ENGINES_ALT))
+
+
+def phase3d_engines_evidence():
+    # Optional, the most expensive: the second global solver and the
+    # ordered-rows program under evidence (Table 10(b)).
+    return _missing(_ev_lines(GRID_SETS, ENGINES_ALT))
+
+
 MANIFESTS = {
     "phase1.txt": phase1,
     "phase2a_dense.txt": phase2a_dense,
@@ -133,6 +203,10 @@ MANIFESTS = {
     "phase2e_compound.txt": phase2e_compound,
     "phase2g_baselines.txt": phase2g_baselines,
     "phase2h_sweeps.txt": phase2h_sweeps,
+    "phase3a_evidence.txt": phase3a_evidence,
+    "phase3b_nr_new.txt": phase3b_nr_new,
+    "phase3c_methods.txt": phase3c_methods,
+    "phase3d_engines_evidence.txt": phase3d_engines_evidence,
 }
 
 

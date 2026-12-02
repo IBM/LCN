@@ -1,0 +1,20 @@
+# CredalJT exactness (no-evidence marginals): structurally exact (H1-H4 hold; solves not certified at generation time)
+#   junction tree: mode=ordered, max cluster=2 atoms
+#   LMC triage: n=9, entailed=0, implied=9, hosted=0, relaxed=0, widened=0
+# Perturbed family-realizable instance (Generator.perturb): base=polytree_fr_n10_2.lcn
+#   nr_m=0 nr_delta=0.1 nr_kinds=-
+#   non-realizable sentences: -
+# Saved LCN instance
+
+s0: 0.455551 <= P(x4) <= 1.0 ; True
+s1: 0.01 <= P(!x0 | !x4) <= 0.589751 ; True
+s2: 0.50812 <= P(!x6 | x4) <= 1.0 ; True
+s3: 0.503672 <= P(x7 | x0) <= 1.0 ; True
+s4: 0.239342 <= P(!x8 | x6) <= 0.839342 ; True
+s5: 0.018003 <= P(x2 | x7) <= 0.618003 ; True
+s6: 0.127108 <= P(!x5 | !x7) <= 0.727108 ; True
+s7: 0.01 <= P(x3 | x5) <= 0.306952 ; True
+s8: 0.01 <= P(x1 | x8) <= 0.522108 ; True
+s9: 0.64291 <= P(!x9 | x2) <= 1.0 ; True
+s10: 0.738006 <= P(x4) <= 0.838309 ; True
+s11: 0.834542 <= P(x4) <= 0.835479 ; True

@@ -1048,7 +1048,7 @@ class Generator:
         return Generator._all_rows_tables(lcn) is not None
 
     @staticmethod
-    def _all_rows_tables(lcn: LCN):
+    def _all_rows_tables(lcn: LCN, complete: bool = True):
         """Constructive consistency certificate for ``all_rows`` instances.
 
         True when every sentence is either a single-literal Type-1 sentence on
@@ -1064,6 +1064,11 @@ class Generator:
         the usual check. (The default product witness is a FULLY independent
         product, under which all rows of a CPT coincide, so it rejects almost
         every all-rows instance although each one is consistent.)
+
+        With ``complete=False`` the rows need not cover every configuration
+        (a sparse family-realizable base pins one row per child, form R2); the
+        unpinned rows are free, and the network with them at 1/2 is still a
+        witness. ``perturb`` uses this as its fallback witness.
 
         Returns None (not certified) or (roots, rows, parents_of): root ->
         list of intervals on P(x=1); child -> {parent-config tuple (parents in
@@ -1108,7 +1113,7 @@ class Generator:
         if set(roots) & set(rows):
             return None
         for x, cfgs in rows.items():
-            if len(cfgs) != 2 ** len(parents_of[x]):
+            if complete and len(cfgs) != 2 ** len(parents_of[x]):
                 return None
             for ivs in cfgs.values():
                 if max(lo for lo, _ in ivs) > min(hi for _, hi in ivs):
@@ -1532,8 +1537,11 @@ class Generator:
             witness = dict(zip(base.atoms.keys(), q))
         else:
             # A dense (all-rows) base has no fully independent product witness
-            # (its CPT rows differ); use the Bayesian-network witness.
-            tables = self._all_rows_tables(base)
+            # (its CPT rows differ), and on a sparse k-tree / DAG base the
+            # random search can miss one; use the Bayesian-network witness
+            # (rows pinned by a sentence at their interval midpoint, the
+            # others at 1/2).
+            tables = self._all_rows_tables(base, complete=False)
             if tables is None:
                 raise ValueError("perturb: no product witness for the base "
                                  "instance")
@@ -1609,6 +1617,7 @@ class Generator:
             for a in lcn.atoms:
                 if a in parents_of:
                     pa = parents_of[a]
+                    bn.cpt(a).fillWith(0.5)       # unpinned rows: 1/2
                     for cfg, ivs in rows[a].items():
                         p1 = mid(ivs)
                         bn.cpt(a)[dict(zip(pa, cfg))] = [1.0 - p1, p1]

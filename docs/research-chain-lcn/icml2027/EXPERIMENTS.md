@@ -205,6 +205,46 @@ Every record carries `host` and `cpu_model` (m13), plus `evidence_level`: `ev<K>
 
 The per-endpoint re-solves at 300 s / 1800 s (`resolve_uncertified.py`) do not fit the one-hour-per-instance rule and are not run. The M5 forensics are per-instance `cjt_scip_ft1e-09` runs (2F).
 
+## Phase 3: complete the grid of the paper's problem classes (2026-12-01)
+
+The revised paper reports every result on the grid of Table 3: per topology (trees, polytrees, $k$-trees, DAGs) a realizable (R), dense (D) and almost-realizable (NR) subclass, plus the realistic application domains, without evidence and at $K\in\{1,3,\lceil0.1n\rceil\}$. Phases 1-2 left holes in that grid. Phase 3 fills them. Each Phase 3 manifest is the full grid of its part *minus every line of an earlier manifest* (`make_manifests.py`, `_missing`), so it holds exactly the missing runs and cannot overwrite an existing output.
+
+**New benchmark sets (2).** NR exists only on tree and DAG bases, so four sets are generated with the recipe of `nr_tree`/`nr_dag` and `nr_*_large_ar` (`delta = 0.1`, 10 bases per size, seed 42, CJT structurally exact):
+
+```bash
+for t in polytree ktree; do
+  python -m lcn.benchmarks.gen_nonrealizable --bases benchmarks/${t}_small_fr benchmarks/${t}_large_fr \
+      --topology $t --sizes 10 20 --ms 0 1 2 4 8 --deltas 0.1 --output-dir benchmarks/nr_$t
+  python -m lcn.benchmarks.gen_nonrealizable --bases benchmarks/${t}_large_fr_ar \
+      --topology $t --sizes 20 50 100 --ms 0 2 8 16 --deltas 0.1 --output-dir benchmarks/nr_${t}_large_ar
+done
+```
+
+The shipped `nr_tree` is no longer reproducible bit for bit (its bases were regenerated after it was built; even the `m = 0` copies differ), but the recipe is the one recorded in its headers.
+
+| Manifest | What | Lines | Tasks |
+|---|---|---|---|
+| `phase3a_evidence.txt` | (1) evidence runs of every R / D / NR / realistic set at $K=1,3$ and $\lceil0.1n\rceil$ (the last only for sets with some $n>10$), the standard evidence runs (`EV_RUNS`) | 572 | 43,764 |
+| `phase3b_nr_new.txt` | (2) the four new NR sets without evidence: every method and every global engine | 56 | 4,800 |
+| `phase3c_methods.txt` | (3) method gaps without evidence: CVE$_\varepsilon$ and CN-MC on the NR sets, Exact (ipopt) on the dense sets, Couenne and the ordered-rows program beyond the small sets | 65 | 2,334 |
+| `phase3d_engines_evidence.txt` | optional, the most expensive: CJT/Exact with Couenne and the ordered-rows program under evidence | 237 | 10,386 |
+
+Not in Phase 3: `cg_court` (kept out of the paper until the vertex-enumeration failure on its compound voter node is fixed: 21 of the 24 instances with $k\le5$ fail for the compiled methods), `cg_random`, the treewidth sweeps, the dense-wide `_e3` sets and the aligned levels `eva10`/`eva30` (none are reported). The 2^n program is limited to $n\le15$ by `taskpool.py`, so its lines on the large sets expand to few or no tasks.
+
+**Size.** 61,284 tasks (lines without a task are 2^n lines on sets with no $n\le15$ instance). The heavy part is the global engines under evidence: in 3a, 4,251 tasks each of CJT (SCIP) with and without the cut and 1,254 of Exact (SCIP); all of 3d (6,018 CJT (Couenne), 2,184 Exact (Couenne), 2,184 ordered rows). From the mean times of the frozen grid (most such runs use the full hour), expected about 10-12k CPU-h for 3a, 1.5k for 3b, 1.2k for 3c and 9.5k for 3d: about 22-25k CPU-h, i.e. roughly 5 h on 4,800 CPUs (13 h worst case at 1 h per task); without 3d about 13-15k CPU-h, 3 h.
+
+`taskpool.py` hard-codes `REPO = "/u/radu/git/LCN"`, so `make` must run on the cluster checkout (the counts above come from a local copy with `REPO` pointed at this checkout).
+
+```bash
+python experiments/slurm/make_manifests.py
+for m in phase3a_evidence phase3b_nr_new phase3c_methods phase3d_engines_evidence; do
+  python experiments/slurm/taskpool.py make experiments/slurm/$m.txt -o experiments/slurm/tasks/$m.tasks
+done
+# queue.txt: 3b and 3c first (cheap, no evidence), then 3a, then 3d
+```
+
+After the runs: append the new records to the frozen archive (`data/results_2026-12-01.tar.xz` and its SHA-256 in `data/unpack_results.sh`), and regenerate the tables: `make_class_artifacts.py` already files `nr_<topology>*` under its base topology, so the new sets fill the NR subclass of Polytrees and $k$-Trees (Tables 2, 3, 9, 10, the NR class tables and Figure 12) without further changes.
+
 ## Size and schedule
 
 | Block | Lines | Tasks |
