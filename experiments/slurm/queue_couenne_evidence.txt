@@ -1,0 +1,2 @@
+# 2026-12-03 rerun: cjt_couenne under evidence (Couenne never certifies a conditional query, commit 02d5ea3).
+experiments/slurm/tasks/rerun_couenne_evidence.tasks
