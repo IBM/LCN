@@ -39,7 +39,8 @@ from typing import Dict, Tuple
 # Local
 from lcn.core.model import LCN, SentenceType, Formula
 from lcn.core.independencies import Independencies
-from lcn.inference.utils.global_solvers import GlobalSolver, clamp_time
+from lcn.inference.utils.global_solvers import (GlobalSolver, clamp_time,
+                                                COUENNE_EVIDENCE_UNTRUSTED)
 from lcn.inference.utils.common import (
     make_conjunction, check_consistency, make_ipopt,
     lmc_constraint_groups_vec, build_truth_table,
@@ -136,6 +137,17 @@ _VACUOUS_EPS = 1e-6
 def _is_vacuous(lo_1: float, hi_1: float, eps: float = _VACUOUS_EPS) -> bool:
     """True if the P(atom=1) bound spans the entire [0, 1] interval."""
     return lo_1 <= eps and hi_1 >= 1.0 - eps
+
+
+def _charnes_cooper_r_ub(lcn, evidence):
+    """Upper bound 1 / l_e on r = 1 / P(e) of the Charnes-Cooper program, from
+    a lower bound l_e > 0 on P(e) implied by the sentences (CredalJT's
+    ``evidence_lower_bound``); None without evidence or without such a bound."""
+    if not evidence:
+        return None
+    from lcn.inference.marginal.cn.cjt import evidence_lower_bound
+    lo = evidence_lower_bound(lcn, evidence)
+    return (1.0 / lo) if lo and lo > 0.0 else None
 
 
 def _degenerate_warning(evidence: dict, reason: str) -> str:
@@ -884,6 +896,7 @@ class ExactInference:
         if len(evidence) > 0:
             Fe = make_conjunction(variables=list(evidence.keys()), literals=evidence)
             evidence_indicator = eval_indicator(Fe, interpretations)
+        self._r_ub = _charnes_cooper_r_ub(self.lcn, evidence)
 
         pyomo_logger = logging.getLogger('pyomo')
         prev_level = pyomo_logger.level
@@ -1110,22 +1123,49 @@ class ExactInference:
         self.lmc_info = {"mode": "ordered", "rows": len(rows), **info}
         return rows
 
-    def _build_scip_model(self, interpretations):
+    def _build_scip_model(self, interpretations, evidence_indicator=None,
+                          r_ub=None):
         """
         Build a fresh Pyomo model with the simplex, sentence-bound and bilinear
         LMC constraints (no objective). A fresh model is built per solve so the
         objective swap never inherits a stale incumbent; cheap at small n.
+
+        With ``evidence_indicator`` E the model is the CHARNES-COOPER form of
+        the conditional query (as in CredalJT): ``model.p`` holds y = r p with
+        r = 1 / P(e) (``model.r``), the simplex row is sum(y) = r, Type-1
+        bounds are scaled by r, the marginal-form LMC rows P(x,y) = P(x) P(y)
+        become r <A_a, y> = <A_b, y> <A_c, y> (every row homogeneous), and
+        <E, y> = 1. The valid bounds r >= 1 and y <= r (plus r <= ``r_ub``,
+        1 / a lower bound on P(e), when given) keep the program bounded. Every
+        member with P(e) > 0 maps to a feasible y, and back, so a linear
+        objective <A * E, y> gives the exact bounds on P(atom | e) under
+        regular conditioning. The former ratio objective with a floor
+        P(e) >= 1e-6 is at the solver's feasibility tolerance and certified
+        loose values (min 0 instead of 0.684 on tree_fr_n5_3, Phase 3).
         """
         vars_list = [k for k, _ in self.lcn.atoms.items()]
         N = len(interpretations)
+        cc = evidence_indicator is not None
 
         model = ConcreteModel()
         model.ITEMS = Set(initialize=range(N))
-        model.p = Var(model.ITEMS, within=NonNegativeReals, bounds=(0.0, 1.0))
+        if cc:
+            model.p = Var(model.ITEMS, within=NonNegativeReals)
+            model.r = Var(within=NonNegativeReals, bounds=(1.0, r_ub))
+            mass = model.r
+        else:
+            model.p = Var(model.ITEMS, within=NonNegativeReals,
+                          bounds=(0.0, 1.0))
+            mass = 1.0
         model.constr = ConstraintList()
 
-        # Probability distribution.
-        model.constr.add(sum(model.p[i] for i in model.ITEMS) == 1.0)
+        # Probability distribution (scaled by r in the Charnes-Cooper form).
+        model.constr.add(sum(model.p[i] for i in model.ITEMS) == mass)
+        if cc:
+            for i in model.ITEMS:
+                model.constr.add(model.p[i] <= model.r)
+            model.constr.add(
+                dot(evidence_indicator, model, model.ITEMS) == 1.0)
 
         # Sentence-bound constraints.
         for _, s in self.lcn.sentences.items():
@@ -1134,8 +1174,8 @@ class ExactInference:
             if s.type == SentenceType.Type1:
                 A = eval_indicator(s.phi_formula, interpretations)
                 expr = dot(A, model, model.ITEMS)
-                model.constr.add(expr >= lobo)
-                model.constr.add(expr <= upbo)
+                model.constr.add(expr >= lobo * mass)
+                model.constr.add(expr <= upbo * mass)
             else:
                 Aqr = eval_indicator(s.phi_and_psi_formula, interpretations)
                 Ar = eval_indicator(s.psi_formula, interpretations)
@@ -1161,7 +1201,7 @@ class ExactInference:
                 else:
                     _, Aa, Ab, Ac = group
                     model.constr.add(
-                        dot(Aa, model, model.ITEMS)
+                        mass * dot(Aa, model, model.ITEMS)
                         - dot(Ab, model, model.ITEMS) * dot(Ac, model, model.ITEMS)
                         == 0.0)
 
@@ -1173,24 +1213,25 @@ class ExactInference:
         Globally optimize the marginal of one atom with SCIP.
 
         Linear objective when ``evidence_indicator`` is None (P(atom=1) = A@p);
-        otherwise the fractional objective P(atom=1, e)/P(e) = (A*E)@p / (E@p),
-        with an optional denominator floor P(e) >= den_floor.
+        otherwise P(atom=1 | e) in Charnes-Cooper form (see _build_scip_model),
+        the linear objective (A*E)@y. ``den_floor`` is no longer used: the
+        Charnes-Cooper program needs no floor on P(e).
 
         Returns ``(value_or_None, gap_or_None, status, seconds)`` where status is
         ``"confirmed"`` (proven global optimum), ``"unconfirmed"`` (best feasible
         bound found, gap > tol / time limit hit) or ``"unsolved"`` (no incumbent).
-        Never raises on a timeout.
+        Never raises on a timeout. Couenne never confirms a conditional query
+        (``global_solvers.COUENNE_EVIDENCE_UNTRUSTED``).
         """
-        model = self._build_scip_model(interpretations)
+        model = self._build_scip_model(
+            interpretations, evidence_indicator=evidence_indicator,
+            r_ub=getattr(self, "_r_ub", None))
 
         if evidence_indicator is None:
             obj_expr = dot(A, model, model.ITEMS)
         else:
             AE = A * evidence_indicator  # element-wise numpy multiply
-            den = dot(evidence_indicator, model, model.ITEMS)
-            if den_floor is not None and den_floor > 0.0:
-                model.constr.add(den >= den_floor)
-            obj_expr = dot(AE, model, model.ITEMS) / den
+            obj_expr = dot(AE, model, model.ITEMS)
 
         model.objective = Objective(
             expr=obj_expr, sense=(minimize if sense == 'min' else maximize))
@@ -1212,6 +1253,8 @@ class ExactInference:
             confirmed = res.proven or (
                 res.primal is not None and res.dual is not None
                 and abs(res.primal - res.dual) <= 1e-4)
+            if evidence_indicator is not None and COUENNE_EVIDENCE_UNTRUSTED:
+                confirmed = False
         else:
             confirmed = res.proven or (gap is not None
                                        and gap <= gap_tol + 1e-12)
@@ -1250,6 +1293,7 @@ class ExactInference:
         if len(evidence) > 0:
             Fe = make_conjunction(variables=list(evidence.keys()), literals=evidence)
             evidence_indicator = eval_indicator(Fe, interpretations)
+        self._r_ub = _charnes_cooper_r_ub(self.lcn, evidence)
 
         self.marginals = {}
         self.status = {}

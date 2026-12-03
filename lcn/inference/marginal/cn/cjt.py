@@ -65,6 +65,7 @@ from lcn.inference.marginal.cn.coupling import CouplingConstraints
 from lcn.inference.marginal.cn.potentials import min_fill_order
 from lcn.inference.marginal.exact import _read_gap, _is_vacuous
 from lcn.inference.utils.global_solvers import (GLOBAL_SOLVERS, GlobalSolver, clamp_time,
+                                                COUENNE_EVIDENCE_UNTRUSTED,
                                                 exact_violation)
 from lcn.core.model import LCN, SentenceType
 from lcn.inference.marginal.cn.vertices import CredalNetworkVertices
@@ -973,6 +974,11 @@ def _atom_objective(model, jt, csize, query, query_cluster, evidence, solver,
     (kept for call compatibility). Returns the objective expression.
     """
     cid = query_cluster
+    # Marks the model as a conditional query (Charnes-Cooper or fixed P(e)):
+    # _solve_sense then never counts a Couenne certificate (see
+    # global_solvers.COUENNE_EVIDENCE_UNTRUSTED). A plain attribute, like
+    # ev_lower; every solve sets its objective through this function.
+    model.conditional_query = bool(evidence)
     atoms_c = jt.atoms[cid]
     interps = [dict(zip(atoms_c, row))
                for row in build_truth_table(len(atoms_c))]
@@ -1109,6 +1115,18 @@ def _is_prob(v, tol=1e-6):
     return v is not None and -tol <= v <= 1.0 + tol
 
 
+def _clamp_unit(v, tol=1e-4):
+    """A bound within ``tol`` outside [0, 1] clamped into it (still a valid
+    bound, the objective being a probability); anything else unchanged."""
+    if v is None:
+        return None
+    if -tol <= v < 0.0:
+        return 0.0
+    if 1.0 < v <= 1.0 + tol:
+        return 1.0
+    return v
+
+
 # Slack of the objective cut: the cut lies this far (absolute, probability
 # units) on the outer side of the CVE bound, so CVE's own floating-point error
 # never cuts off the optimum.
@@ -1210,6 +1228,11 @@ def _solve_sense(model, jt, obj_expr, csize, sense, solver, time_limit,
                 exact_check = {"error": str(ex)}
         primal, dual, gap = res.primal, res.dual, res.gap
         primal = primal if _is_prob(primal) else None
+        # Every objective is a probability, so a dual bound just outside [0, 1]
+        # (Couenne's is rounded outward by 1e-5) is clamped into it, which keeps
+        # it valid: before, a bound of exactly 0 or 1 failed _is_prob and was
+        # dropped (39,364 certified Couenne endpoints recorded dual None).
+        dual = _clamp_unit(dual)
         dual = dual if _is_prob(dual) else None
         incumbent = res.incumbent
         if not _is_prob(incumbent):
@@ -1223,6 +1246,11 @@ def _solve_sense(model, jt, obj_expr, csize, sense, solver, time_limit,
         # With gap_tol > 0 SCIP reports "optimal" once the RELATIVE gap is
         # below gap_tol, so "optimal" proves optimality only when gap_tol == 0.
         proven = res.proven
+        untrusted = (solver == "couenne" and COUENNE_EVIDENCE_UNTRUSTED
+                     and bool(getattr(model, "conditional_query", False)))
+        if untrusted:
+            # Never a certificate; reported like any unproven global solve.
+            proven = bounds_met = False
         certified = (incumbent is not None) and (proven or bounds_met)
         if proven:
             val = incumbent
@@ -1232,6 +1260,8 @@ def _solve_sense(model, jt, obj_expr, csize, sense, solver, time_limit,
             # turns into the vacuous endpoint), never the incumbent.
             val = dual
         extra = {"exact_check": exact_check} if exact_check is not None else {}
+        if untrusted:
+            extra["untrusted"] = True
         _record(value=val, primal=primal, dual=dual, gap=gap,
                 cert_tol=cert_tol,
                 termination=str(tc), certified=bool(certified), **extra)

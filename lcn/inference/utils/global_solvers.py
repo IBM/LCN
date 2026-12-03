@@ -56,6 +56,17 @@ _DEFAULT_COUENNE = ("/proj/guardian/radu/envs/couenne/lib/python3.12/"
 # Couenne prints its bounds with 6 significant digits.
 _COUENNE_ROUND = 1e-5
 
+# Couenne's certificates of CONDITIONAL queries (Charnes-Cooper / fixed-P(e)
+# programs) are not trusted: in Phase 3 (2026-12-02) it reported "optimal" with
+# its own lower bound 0.216972 for min P(x2 | e) on tree_fr_n20_9 (true minimum
+# 0, attained by CDVE and certified by SCIP with an exactly checked point), and
+# 10 of ~13,300 certified evidence endpoints on the realizable sets were tighter
+# than the attainable value. The wrong answer depends on the solver state (two
+# of three identical engine calls), so no bookkeeping change can repair it.
+# CJT and the 2^n engine still report Couenne's value under evidence, but never
+# as certified. Without evidence no such case was found.
+COUENNE_EVIDENCE_UNTRUSTED = True
+
 _OPTIMAL = {TerminationCondition.optimal, TerminationCondition.globallyOptimal}
 NO_SOLUTION = {TerminationCondition.infeasible, TerminationCondition.unbounded,
                TerminationCondition.infeasibleOrUnbounded}

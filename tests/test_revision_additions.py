@@ -169,3 +169,79 @@ def test_tau_tool_flags_multi_atom_phi_only():
     assert not t.convert("c: 0.1 <= P(A | B and C) <= 0.2\n")[1]
     assert not t.convert("c: 0.1 <= P(A and B) <= 0.2 ; False\n")[1]
     assert not t.convert("# c: 0.1 <= P(A and B) <= 0.2\n")[1]
+
+
+# ----------------------------------------------------------------------
+# Phase 3 fixes (2026-12-03): the 2^n program under evidence in
+# Charnes-Cooper form, Couenne never certifying a conditional query, and
+# dual bounds clamped into [0, 1].
+# ----------------------------------------------------------------------
+
+_ZERO_EV = os.path.join(_ROOT, "examples", "cjt_zero_evidence.lcn")
+_TREE_EV = os.path.join(_ROOT, "benchmarks", "tree_small_fr", "tree_fr_n5_3.lcn")
+
+
+def test_clamp_unit_keeps_bounds_valid():
+    from lcn.inference.marginal.cn.cjt import _clamp_unit
+    assert _clamp_unit(-1e-5) == 0.0
+    assert _clamp_unit(1.0 + 1e-5) == 1.0
+    assert _clamp_unit(0.3) == 0.3
+    assert _clamp_unit(-0.5) == -0.5          # far outside: left to _is_prob
+    assert _clamp_unit(None) is None
+
+
+@pytest.mark.skipif(not _SCIP_OK, reason="SCIP not installed")
+def test_exact_conditional_query_with_zero_probability_evidence():
+    # P(E) may be 0; for every member with P(E) > 0, P(A | E) in [0.2, 0.4].
+    # The former ratio objective with P(E) >= 1e-6 admitted any value.
+    a = ExactInference(_lcn(_ZERO_EV))
+    res = _quiet(a.run, evidence={"E": 1}, solver="scip", verbosity=0,
+                 time_limit=120)
+    assert res["A"][0][1] == pytest.approx(0.2, abs=1e-4)
+    assert res["A"][1][1] == pytest.approx(0.4, abs=1e-4)
+    assert all(a.status["A"][s][2] == "confirmed" for s in ("min", "max"))
+
+
+@pytest.mark.skipif(not _SCIP_OK, reason="SCIP not installed")
+def test_exact_conditional_query_matches_cve_on_a_tree():
+    # Phase 3: on this realizable tree the old ratio program CERTIFIED min 0 for
+    # P(x2 | e), while CJT, CVE (exact here), IVBP and CDVE give 0.684364. The
+    # Charnes-Cooper program is correct but hard for SCIP (its dual bound stays
+    # at 0, and SCIP often aborts with LP Error -6), so only soundness is
+    # asserted: every CONFIRMED endpoint equals CVE's, and min P(x2 | e) is
+    # never confirmed below 0.684.
+    from lcn.inference.marginal.cn.cve import CredalVE
+    ev = {"x0": 1, "x1": 0, "x4": 0}
+    a = ExactInference(_lcn(_TREE_EV))
+    res = _quiet(a.run, evidence=ev, solver="scip", verbosity=0, time_limit=60)
+    cnv = _quiet(CredalNetworkVertices.from_lcn, _lcn(_TREE_EV),
+                 method="linear", verbosity=0)
+    cv = _quiet(CredalVE(cnv).run, evidence=ev, verbosity=0)
+    assert cv["x2"][0][1] == pytest.approx(0.684364, abs=1e-4)
+    for atom in res:
+        if atom in ev:
+            continue
+        for k, s in ((0, "min"), (1, "max")):
+            if a.status[atom][s][2] == "confirmed":
+                assert res[atom][k][1] == pytest.approx(cv[atom][k][1],
+                                                        abs=1e-4), (atom, s)
+
+
+@pytest.mark.skipif(not _COUENNE_OK, reason="Couenne not installed")
+def test_couenne_never_certifies_a_conditional_query():
+    # A two-atom program Couenne solves in about a second (it does not always
+    # honour bonmin.time_limit on larger CJT programs: a 60 s solve ran > 1 h).
+    ev = {"E": 1}
+    jt = CredalJT(_cnv(_lcn(_ZERO_EV)))
+    _quiet(jt.run, evidence=ev, solver="couenne", verbosity=0, time_limit=60)
+    assert jt.solve_status and not any(s["certified"] for s in jt.solve_status)
+    assert all(s.get("untrusted") for s in jt.solve_status)
+    assert not jt.certified
+    a = ExactInference(_lcn(_ZERO_EV))
+    _quiet(a.run, evidence=ev, solver="couenne", verbosity=0, time_limit=60)
+    assert all(a.status["A"][s][2] != "confirmed" for s in ("min", "max"))
+    # without evidence Couenne still certifies
+    jt0 = CredalJT(_cnv(_lcn(_ZERO_EV)))
+    _quiet(jt0.run, evidence={}, solver="couenne", verbosity=0, time_limit=60)
+    assert jt0.solve_status and all(s["certified"] for s in jt0.solve_status)
+    assert not any(s.get("untrusted") for s in jt0.solve_status)
