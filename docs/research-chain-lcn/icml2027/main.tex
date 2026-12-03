@@ -433,7 +433,7 @@ The proofs (Appendices~\ref{sec-full-cve}--\ref{sec-full-cdve}) show that every 
 We compare CJT and the compiled methods (CVE, CVE$_\varepsilon$, IVBP, CDVE) with the exact method over the $2^n$ joint \citep{marinescu2022neurips}, ARIEL \citep{marinescu2023lcn}, and two credal-network baselines of pyAgrum \citep{pyagrum}: loopy 2U propagation (L2U, \citealp{l2u}) and Monte-Carlo vertex sampling (CN-MC). The programs are solved by the global solvers SCIP~10 \citep{scip} and Couenne~0.5.8 \citep{couenne}, or locally by \texttt{ipopt} \citep{ipopt}; local credal sets by HiGHS \citep{highs}. Every run of one method on one instance and one evidence assignment has \emph{one hour} of wall-clock time, $8$\,GB and one thread. The exact engines spend the hour on their endpoints by iterative deepening, and a run of a global solver counts as solved only if \emph{every} endpoint is certified within it (Appendix~\ref{sec-setup}).
 
 \textbf{Problem classes.~}
-\emph{Synthetic} classes are random LCNs of four topologies: \emph{Trees}, \emph{Polytrees}, \emph{$k$-Trees} ($k=3$) and bounded-treewidth \emph{DAGs}, with $n\le100$. Each comes in two family-realizable variants: \emph{R}, with one sentence per family as in earlier work, whose exact intervals are nearly vacuous (median width $1.00$), so it measures certification more than accuracy; and \emph{dense} (D), with one sentence per full parent configuration of every family (median width $0.28$). \emph{Almost-realizable} (NR) LCNs add up to $16$ non-realizable sentences to trees and DAGs. \emph{Realistic} classes are:
+\emph{Synthetic} classes are random LCNs of four topologies: \emph{Trees}, \emph{Polytrees}, \emph{$k$-Trees} ($k=3$) and bounded-treewidth \emph{DAGs}, with $n\le100$. Each comes in two family-realizable variants: \emph{R}, with one sentence per family as in earlier work, whose exact intervals are nearly vacuous (median width $1.00$), so it measures certification more than accuracy; and \emph{dense} (D), with one sentence per full parent configuration of every family (median width $0.28$). \emph{Almost-realizable} (NR) LCNs add up to $16$ non-realizable sentences to R and D LCNs of every topology. \emph{Realistic} classes are:
 \begin{itemize}
   \item the $10$ \emph{BN-based} LCNs of \citet{marinescu2023lcn} (IJCAI 2023), on the structure of classical Bayesian networks;
   \item three application domains of chain-graph LCNs: \emph{Emergency response} (alarm cascades, wildfire evacuation), \emph{Healthcare} (clinic triage and referral, specialist boards) and \emph{Operations} (maintenance escalation);
@@ -478,7 +478,7 @@ Without evidence, CJT (SCIP) fully certifies every dense tree, polytree and $k$-
 The random chain graphs ($36\%$) are the hardest class.
 
 \textbf{Compilation is exact where realizable, and loose at the upper bound beyond.~}
-On the realizable synthetic classes, CVE and CDVE match the reference at both endpoints (Table~\ref{tab:summary}). IVBP and L2U agree with each other wherever L2U applies, and err only on the loopy classes ($0.04$ on $k$-trees, $0.01$ on DAGs). ARIEL errs more there ($0.15$ and $0.02$). With non-realizable sentences, every compiled method becomes loose by $0.01$--$0.02$. On the realistic classes the two endpoints behave very differently:
+On the realizable synthetic classes, CVE and CDVE match the reference at both endpoints (Table~\ref{tab:summary}). IVBP and L2U agree with each other wherever L2U applies, and err only on the loopy classes ($0.04$ on $k$-trees, $0.01$ on DAGs). ARIEL errs more there ($0.15$ and $0.02$). With non-realizable sentences, every compiled method becomes loose, by $0.01$ on trees and polytrees and by $0.01$--$0.05$ on $k$-trees and DAGs. On the realistic classes the two endpoints behave very differently:
 \begin{itemize}
   \item the compiled lower bounds are off by $0.09$--$0.14$;
   \item the compiled upper bounds are off by $0.28$--$0.51$ on the application domains, two to four times more (Table~\ref{tab:summary}).
@@ -4381,13 +4381,13 @@ Results are reported per \emph{problem class}: a group of LCNs with the same str
   \item \emph{dense}: one sentence per full parent configuration of every family, half-width $0.1$, still fully realizable (median width $0.28$, none above $0.8$). Consistency is certified constructively: the Bayesian network at the interval midpoints satisfies every sentence and, being DAG-structured, the LMC;
 \end{itemize}
 
-\emph{Almost-realizable classes} add non-realizable sentences to fully realizable trees and DAGs, without changing the structure graph or the LMC:
+\emph{Almost-realizable classes} add non-realizable sentences to fully realizable trees, polytrees, $k$-trees and DAGs, without changing the structure graph or the LMC:
 \begin{itemize}
   \item non-root marginals (\texttt{nr1});
   \item mixture conditionals $P(l\mid\psi)$ with $\psi$ satisfied by several but not all parent configurations (\texttt{nr2});
   \item cross-family two-atom sentences with $\tau=\mathrm{False}$ (\texttt{nr3}).
 \end{itemize}
-Each new sentence $s$ gets the bounds $[v_s-\delta,v_s+\delta]$ around its value under a witness of the base, so every instance is consistent by construction. Sparse bases have $n\in\{10,20\}$, $m\in\{0,1,2,4,8\}$, $\delta=0.1$ ($200$ instances, plus a $60$-instance ablation by kind); dense bases have $n\in\{20,50,100\}$ and $m\in\{0,2,8,16\}$ ($240$). The instances for different $m$ are nested.
+Each new sentence $s$ gets the bounds $[v_s-\delta,v_s+\delta]$ around its value under a witness of the base, so every instance is consistent by construction. Sparse bases have $n\in\{10,20\}$, $m\in\{0,1,2,4,8\}$, $\delta=0.1$ ($400$ instances, $100$ per topology, plus a $60$-instance ablation by kind on DAGs); dense bases have $n\in\{20,50,100\}$ and $m\in\{0,2,8,16\}$ ($480$, $120$ per topology). The instances for different $m$ are nested.
 
 \emph{Treewidth sweeps.} Dense $k$-trees with $k\in\{1,\dots,6\}$ and $n\in\{20,50\}$, and dense DAGs with treewidth cap $4$--$6$ and $n\in\{20,50,100\}$ ($210$ instances).
 
@@ -4586,7 +4586,8 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \paragraph{Almost-realizable LCNs.} Figure~\ref{fig:class-nr} plots the MAE of each bound against the number $m$ of added sentences, per base topology and density.
 \begin{itemize}
   \item The compiled methods' error grows with $m$, and the kind of the added sentences matters more than their number. On the ablation set with $\delta=0.05$, non-root marginals give an MAE of $0.145$, with intervals $3.85$ times as wide as the reference, against $0.031$--$0.049$ for the other kinds.
-  \item ARIEL stays within $0.02$ of the reference, and CJT with \texttt{ipopt} too, except on the trees with an \emph{R} base, where it reaches $0.05$ at $m=8$.
+  \item With an \emph{R} base the compiled methods reach $0.09$--$0.12$ at $m=8$ on every topology; with a \emph{D} base at most $0.012$ at $m=16$, except IVBP on the loopy bases, which already errs without non-realizable sentences ($0.04$ on $k$-trees, $0.01$ on DAGs, $0.015$ at $m=16$).
+  \item ARIEL stays within $0.02$ of the reference except on the $k$-trees with a \emph{D} base ($0.14$--$0.17$, as without non-realizable sentences). CJT with \texttt{ipopt} stays within $0.02$ too, except on the trees with an \emph{R} base, where it reaches $0.05$ at $m=8$.
 \end{itemize}
 
 \paragraph{BN-based LCNs (IJCAI 2023).} Table~\ref{tab:class-bn} gives every network separately.
@@ -4604,7 +4605,7 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figs_v2/class-nr.pdf}
-\caption{Almost-realizable LCNs: MAE of the lower (top) and the upper (bottom) bound against the number $m$ of added non-realizable sentences, per base topology (trees, DAGs) and base density (\emph{R}, \emph{D}), with $95\%$ instance-bootstrap confidence bands; the instances for different $m$ add sentences to the same base LCNs. Each column has its own scale. On trees CVE, CDVE and IVBP coincide, all being exact for the strong extension.}
+\caption{Almost-realizable LCNs: MAE of the lower (top) and the upper (bottom) bound against the number $m$ of added non-realizable sentences, per base topology (trees, polytrees, $k$-trees, DAGs) and base density (\emph{R}, \emph{D}), with $95\%$ instance-bootstrap confidence bands; the instances for different $m$ add sentences to the same base LCNs. Each column has its own scale. On trees and polytrees CVE, CDVE and IVBP coincide, all being exact for the strong extension. CVE runs out of memory on every $k$-tree with a \emph{D} base.}
 \label{fig:class-nr}
 \end{figure*}
 
