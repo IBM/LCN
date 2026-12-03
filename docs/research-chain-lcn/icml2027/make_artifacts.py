@@ -33,8 +33,9 @@ TOPOS = ["tree", "polytree", "ktree", "dag"]
 FR = [f"{t}_{s}_fr" for t in TOPOS for s in ("small", "large")]
 DENSE = [f"{t}_{s}_fr_ar" for t in TOPOS for s in ("small", "large")]
 DENSE_E3 = [b + "_e3" for b in DENSE]
-NR = ["nr_tree", "nr_dag", "nr_dag_ablation"]
-NR_AR = ["nr_tree_large_ar", "nr_dag_large_ar"]
+NR = ["nr_tree", "nr_polytree", "nr_ktree", "nr_dag", "nr_dag_ablation"]
+NR_AR = ["nr_tree_large_ar", "nr_polytree_large_ar", "nr_ktree_large_ar",
+         "nr_dag_large_ar"]
 SWEEP = ["ktree_sweep_fr_ar", "dag_tw_sweep_fr_ar"]
 REAL = ["real", "chain_graph_tau", "chain_graph", "cg_lp", "cg_court",
         "cg_nonconvex", "cg_random", "prior_work"]

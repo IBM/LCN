@@ -1,9 +1,11 @@
 # Frozen experiment records (ICML 2027 revision)
 
-`results_2026-12-01.tar.xz` (17 MB, SHA-256 `10a1ebf5a8c58d65007707a9e4b57c5f9b78a02ce57f9ecf18e8cfa71dbfc1dc`) holds every run record of the
-revision grid (51,726 records in `results/`, with its `README.md` on provenance and known
-limitations) and the 39 forensics re-solves (`results_forensics/`). It was produced by the code
-at tag `icml2027-grid-2026-12-01`.
+`results_2026-12-02.tar.xz` (39 MB, SHA-256 `6e5f3a9428d98b5cd20338de30beb2cf721fcc5533718a336b9b3b892d8d8e1a`) holds every run record of the
+revision grid (113,010 records in `results/`: 51,726 of Phase 1 + 2, frozen 2026-12-01 at tag
+`icml2027-grid-2026-12-01`, and 61,284 of Phase 3, run 2026-12-02 with commit 7a8f291; its
+`README.md` gives provenance and known limitations) and the 39 forensics re-solves
+(`results_forensics/`). It replaces `results_2026-12-01.tar.xz` (Phase 1 + 2 only, in the git
+history), whose records it contains unchanged.
 
 To work on the tables and figures locally:
 

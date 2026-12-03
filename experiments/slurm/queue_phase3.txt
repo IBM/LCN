@@ -1,0 +1,6 @@
+# Phase 3 task files in priority order (taskpool.py feed / status):
+# 3b and 3c first (no evidence, cheap), then 3a (evidence), then 3d (optional, Couenne / ordered rows under evidence).
+experiments/slurm/tasks/phase3b_nr_new.tasks
+experiments/slurm/tasks/phase3c_methods.tasks
+experiments/slurm/tasks/phase3a_evidence.tasks
+experiments/slurm/tasks/phase3d_engines_evidence.tasks

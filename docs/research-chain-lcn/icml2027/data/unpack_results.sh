@@ -9,8 +9,8 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../../.." && pwd)"
-ARCHIVE="$HERE/results_2026-12-01.tar.xz"
-EXPECTED_SHA256="10a1ebf5a8c58d65007707a9e4b57c5f9b78a02ce57f9ecf18e8cfa71dbfc1dc"
+ARCHIVE="$HERE/results_2026-12-02.tar.xz"
+EXPECTED_SHA256="6e5f3a9428d98b5cd20338de30beb2cf721fcc5533718a336b9b3b892d8d8e1a"
 
 if command -v sha256sum >/dev/null; then
     got=$(sha256sum "$ARCHIVE" | cut -d' ' -f1)

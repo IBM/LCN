@@ -243,7 +243,12 @@ done
 # queue.txt: 3b and 3c first (cheap, no evidence), then 3a, then 3d
 ```
 
-After the runs: append the new records to the frozen archive (`data/results_2026-12-01.tar.xz` and its SHA-256 in `data/unpack_results.sh`), and regenerate the tables: `make_class_artifacts.py` already files `nr_<topology>*` under its base topology, so the new sets fill the NR subclass of Polytrees and $k$-Trees (Tables 2, 3, 9, 10, the NR class tables and Figure 12) without further changes.
+**Run (2026-12-02).** Queue `experiments/slurm/queue_phase3.txt` (3b, 3c, 3a, 3d in priority order), 11:10-21:15, all 61,284 tasks, one record each (ok 37,680, timeout 19,041, error 4,558, memory 5). The task files were switched to `--verbosity 0` as for Phase 1/2 (`taskpool.py make` writes 1).
+- *Vertex-check false positive.* The vertex check of 91e597c (sum 1 within a fixed 1e-6) rejected valid vertices: they are parsed from pyAgrum's text output at 6 significant digits, so e.g. 157/640 prints as `[0.245312, 0.754687]`. Every compiled method then failed on the instance ("invalid extreme point"; dense NR sets, `dag_large_fr`, `cg_nonconvex`). The 3a compiled tasks were held while 7a8f291 (tolerance 1e-6 per state, parsed values unchanged) was tested, and promoted at 12:50; the 192 affected records were quarantined and rerun. 24 of the 156 frozen `cg_court` "invalid extreme point" records show only in-range components and may be the same false positive (not rerun; `cg_court` is not reported).
+- *Errors* are known method limitations: memory 2,230; CN-MC P(e) = 0 1,524; L2U on compound nodes 447; CN-MC evidence on a compound node 317; lrslib "Overflow at digits=108" killing the worker on three `cg_lp` instances with 5-member compound nodes 45 (as in Phase 2).
+- *Evictions.* GPU jobs evicted at least 97 of the 150 jobs, some up to 4 times; an evicted job keeps its claims while pending and re-takes them first on restart, so some 1-h global runs needed 6 attempts. This stretched the tail by about 4 h but lost no record.
+
+After the runs (done 2026-12-03): the frozen archive now holds Phase 1-3 (`data/results_2026-12-02.tar.xz`, replacing `results_2026-12-01.tar.xz`; SHA-256 in `data/unpack_results.sh`), and the tables are regenerated: `make_class_artifacts.py` already files `nr_<topology>*` under its base topology, so the new sets fill the NR subclass of Polytrees and $k$-Trees (Tables 2, 3, 9, 10, the NR class tables and Figure 12) without further changes.
 
 ## Size and schedule
 
