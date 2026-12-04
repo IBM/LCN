@@ -258,6 +258,27 @@ A cross-check of every certified engine under evidence on the realizable sets, a
 
 Runs: `slurm/rerun_couenne_evidence.txt` (queue `queue_couenne_evidence.txt`, 6,018 tasks, 2026-12-03 14:10 to 2026-12-04 03:10): every `cjt_couenne` evidence run, now never certified (4,859 watchdog kills at the hour, as before the fix; 37 memory errors on the same instances). The 2^n program is **not run under evidence**: prior work evaluated it only without evidence, and `slurm/dropped_exact_evidence.txt` lists the 6,650 records removed from `results/`. Tables: `make_class_artifacts.py` lists only CJT (SCIP), with and without the cut, in the evidence engine table. Archive: `data/results_2026-12-04.tar.xz` (106,360 records).
 
+## Local forensics and paper revision (2026-12-04)
+
+Plan: `REVISION_PLAN_2026-12-04.md`. The paper text now takes every result number from `outputs_v2/numbers.tex` (`\num…`, `make_artifacts.py`) or `outputs_v2/numbers_class.tex` (`\cls…`, `make_class_artifacts.py`). `cg_court` is excluded at load time (`make_artifacts.EXCLUDED_SETS`).
+
+**Forensics (2F, completed locally).** `experiments/forensics_local.py` re-solves only the flagged atoms of every (instance, level) in a CSV with `cjt_scip_ft1e-09` (30 min, 14 in parallel on an 18-core Mac, SCIP 10.0.3). The evidence is taken from the instance's `cjt_scip` record.
+- Inputs: `outputs_v2/csv/violations_realizable.csv` (92 pairs: the 39 re-solved per instance on the cluster plus 53 never re-solved) and `engine_disagreements.csv` (Couenne vs SCIP > 1e-4 without evidence, 7 further pairs).
+- 12 endpoints on which no 1e-9 solve returned a bound (SCIP LP Error -6 aborts, more frequent at 1e-9, or no bound in 30 min) were retried with `--run cjt_scip_ft1e-08`; that closed 8 of them.
+- Classification (`make_artifacts.classify_forensics` → `csv/violations_forensics.csv`; per endpoint the strongest solve wins, a certified one whose primal point passes the exact check first):
+  - 538 flags on 212 endpoints, max 5.8e-4;
+  - **reference loose** 309: the method matches the certified tight optimum within 1e-4, and the original reference was off by ≤ 5.2e-4, always on the outer side;
+  - **in bracket** 216: the method lies in the unfinished re-solve's sound bracket; on 207 the re-solve's best point sits at the method's value (191 pass the exact check), and on 5 the dual bound proves it;
+  - **loose certificate** 3: CJT (Couenne), on the outer side by ≤ 4.2e-4;
+  - **unexplained** 0;
+  - **no bound** 10 flags on 4 evidence endpoints (`tree_fr_n30_7`, `tree_fr_n40_7`, `tree_fr_n50_6`, `polytree_fr_n30_1`, all ev1).
+- Couenne vs SCIP without evidence: 14 of 91,695 common certified endpoints differ by more than 1e-4. The tight re-solve sides with SCIP on 13 and with Couenne on 1. Every wrong value is on the outer side (≤ 1.4e-3); none is tighter.
+- Couenne under evidence (current archive): 10 of the 12,241 endpoints that Couenne reports optimal on the realizable sets are tighter than CDVE's attained bound (≤ 1.5e-2), which confirms that Couenne must not certify under evidence.
+
+**Not rerun.** On the treewidth sweeps, 15 records of compiled methods and ARIEL on 13 instances end with "Worker process exited without result (exit code 1)". These are environmental. The sweeps are reported for CJT only, which is unaffected.
+
+**Archive:** `data/results_2026-12-04b.tar.xz`. `results/` is unchanged (106,360 records). `results_forensics/` holds 150 re-solves: 39 per instance from the cluster, 99 targeted at 1e-9 and 12 at 1e-8.
+
 ## Size and schedule
 
 | Block | Lines | Tasks |

@@ -1,0 +1,15 @@
+benchmark,evidence_level,instance,atom,endpoint,scip,couenne
+chain_graph,ev0,clinic_referral_chain_stages2_team2_seed0001.lcn,Referral_1,lower,0.1783330143,0.1781624272
+chain_graph,ev0,clinic_referral_chain_stages2_team2_seed0001.lcn,Referral_2,lower,0.213180484,0.2128261884
+chain_graph,ev0,clinic_referral_chain_stages2_team2_seed0001.lcn,Review_2_2,lower,0.2248713518,0.2247594271
+dag_large_fr,ev0,dag_fr_tw3_n10_7.lcn,x1,lower,0.003355264755,0.00294135629
+dag_large_fr_ar,ev0,dag_fr_tw3_ar_n10_2.lcn,x6,lower,0.6677936855,0.6676331422
+dag_small_fr_ar,ev0,dag_fr_tw3_ar_n9_8.lcn,x0,upper,0.4836660807,0.4838643508
+nr_dag_ablation,ev0,dag_nr3_m4_d5_n10_7.lcn,x0,upper,0.9111644525,0.9113137329
+nr_dag_large_ar,ev0,dag_nrmix_m2_d10_n20_6.lcn,x4,lower,0.4679017252,0.4669882896
+nr_polytree,ev0,polytree_nrmix_m2_d10_n10_7.lcn,x2,upper,0.8896618967,0.890542
+nr_polytree,ev0,polytree_nrmix_m2_d10_n10_7.lcn,x7,lower,0.06892190387,0.06837217349
+nr_polytree,ev0,polytree_nrmix_m4_d10_n10_7.lcn,x2,upper,0.8896618883,0.8905412064
+nr_polytree,ev0,polytree_nrmix_m4_d10_n10_7.lcn,x7,lower,0.06892190911,0.06837217349
+nr_polytree,ev0,polytree_nrmix_m4_d10_n20_5.lcn,x11,lower,0.3852098523,0.3836672662
+nr_tree,ev0,tree_nrmix_m4_d10_n20_6.lcn,x9,lower,0.113480489,0.1137622514

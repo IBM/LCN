@@ -1228,6 +1228,498 @@ def fig_size(E, meta, solved):
     plt.close(fig)
 
 
+# ----------------------------------------------------------------------
+# numbers quoted in the text (numbers_class.tex, prefix \cls)
+# ----------------------------------------------------------------------
+# Every result number of Section 5 and of Appendix sec-full-results is a
+# macro written here, on the same instance keys as the tables, so the text
+# follows the archive. Keys are letters only (write_numbers maps digits).
+
+COMPILED = ["cve", "cve_eps_0.1", "ivbp", "cdve", "l2u"]
+
+
+def m2(x):
+    """An MAE in prose: two decimals, three below 0.01."""
+    if x != x:
+        return "--"
+    return f"{x:.3f}" if x < 0.0095 else f"{x:.2f}"
+
+
+def rng(xs, f=m2):
+    """'a--b' (or 'a' when both print alike) over the finite values."""
+    xs = [x for x in xs if x == x]
+    if not xs:
+        return "--"
+    lo, hi = f(min(xs)), f(max(xs))
+    return lo if lo == hi else f"{lo}--{hi}"
+
+
+def pc(x):
+    return "--" if x != x else f"{100 * x:.0f}"
+
+
+def _cols(meta, ev="ev0"):
+    """{(group, sub): keys} of layout F."""
+    return {(g, s): k for g, s, k in _layout_f_columns(meta, ev)}
+
+
+def _rate(keys, run, solved):
+    st_ = [solved.get((k, run)) for k in keys]
+    st_ = [x for x in st_ if x is not None]
+    return sum(x == "ok" for x in st_) / len(st_) if st_ else float("nan")
+
+
+def _ref_widths(meta, ref_by_key, pred):
+    """Widths of the certified reference intervals (both endpoints), no
+    evidence, instances with ``pred(meta)``."""
+    ws = []
+    keys = dedupe([k for k, m in meta.items() if k[1] == "ev0"
+                   and m.get("cls") and pred(m)], meta)
+    for k in keys:
+        r = ref_by_key.get(k)
+        for a, (lo, hi) in (ar.certified_endpoints(r) or {}).items():
+            iv = ar._interval(r, a)
+            if lo and hi and iv:
+                ws.append(iv[1] - iv[0])
+    return ws
+
+
+def prose_numbers(keep, E, meta, solved, ref_by_key):
+    topo = ("Trees", "Polytrees", "$k$-Trees", "DAGs")
+    c0, c1 = _cols(meta, "ev0"), _cols(meta, "evid")
+    apps = ("Emer.", "Health.", "Oper.")
+    real = ("BN",) + apps
+
+    def cs(keys, run):
+        return cell_stats(E, solved, keys, run)
+
+    # --- instances: reference widths (R nearly vacuous, D informative)
+    for tag, sub in (("R", "sparse"), ("D", "dense"), ("Dwide", "dense-wide")):
+        ws = _ref_widths(meta, ref_by_key, lambda m, s=sub: m["cls"] in topo
+                         and m.get("sub") == s)
+        if ws:
+            note(f"width{tag}med", f"{st.median(ws):.2f}")
+            note(f"width{tag}geeight", pc(sum(w >= 0.8 for w in ws) / len(ws)))
+    # --- consistency
+    incons = {(b, i) for (b, i), v in ar.load_consistency(
+        os.path.join(REPO, "results")).items() if v == "inconsistent"
+        and b in ("chain_graph_tau", "cg_lp", "cg_nonconvex")}
+    note("inconsapp", str(len({fingerprint(i) for _b, i in incons})))
+    # --- CJT structure and SCIP numerics (every CJT (SCIP) run scored)
+    cj = [r for r in keep if r["run"] == REF]
+    for ev, tag in (("ev0", "evzero"), ("evid", "ev")):
+        rs = [r for r in cj if (ar.evidence_level(r) == "ev0") == (ev == "ev0")]
+        mode = collections.Counter((r.get("cjt_h3") or {}).get("mode")
+                                   for r in rs)
+        note(f"cjtruns{tag}", f"{len(rs):,}")
+        note(f"cjtordered{tag}", f"{mode['ordered']:,}")
+        note(f"cjtminfill{tag}", str(mode["min-fill"]))
+        note(f"cjtrelaxed{tag}", str(sum(bool((r.get("cjt_h3") or {})
+                                             .get("relaxed")) for r in rs)))
+        note(f"cjtnotstruct{tag}", str(sum(not r.get("cjt_structurally_exact")
+                                           for r in rs)))
+        allst = sum(1 for r in rs if (r.get("cjt_atom_structural") or {})
+                    and all(r["cjt_atom_structural"].values()))
+        note(f"cjtallstructpct{tag}", pc(allst / len(rs)))
+        sol = [s for r in rs for s in r.get("cjt_solves") or []]
+        exc = sum(s.get("termination") == "exception" for s in sol)
+        note(f"scipabort{tag}", f"{100 * exc / len(sol):.{1 if ev == 'evid' else 2}f}")
+    # --- certification (Table cert)
+    note("certDdag", pc(_rate(c0[("DAGs", "D")], REF, solved)))
+    note("certBN", pc(_rate(c0[("Realistic", "BN")], REF, solved)))
+    note("certapps", rng([_rate(c0[("Realistic", s)], REF, solved)
+                          for s in apps], pc))
+    note("certDall", "every" if all(_rate(c0[(t, "D")], REF, solved) == 1
+                                    for t in topo[:3]) else "not every")
+    dense = [(t, "D") for t in topo]
+    note("certevD", rng([_rate(c1[c], REF, solved) for c in dense], pc))
+    note("certevDcut", rng([_rate(c1[c], "cjt_scip_cut", solved)
+                            for c in dense], pc))
+    note("certevDcutnok", rng([_rate(c1[c], "cjt_scip_cut", solved)
+                               for c in dense if c[0] != "$k$-Trees"], pc))
+    note("certevkD", pc(_rate(c1[("$k$-Trees", "D")], REF, solved)))
+    note("certevkDcut", pc(_rate(c1[("$k$-Trees", "D")], "cjt_scip_cut",
+                                 solved)))
+    note("certevreal", rng([_rate(c1[("Realistic", s)], REF, solved)
+                            for s in real], pc))
+    note("certevBN", pc(_rate(c1[("Realistic", "BN")], REF, solved)))
+    note("certevBNcut", pc(_rate(c1[("Realistic", "BN")], "cjt_scip_cut",
+                                 solved)))
+    note("certevappscut", rng([_rate(c1[("Realistic", s)], "cjt_scip_cut",
+                                     solved) for s in apps], pc))
+    # CVE-cut certificates that rest on a binding cut
+    cut = [s for r in keep if r["run"] == "cjt_scip_cut"
+           for s in r.get("cjt_solves") or [] if s.get("certified")]
+    note("cutcertified", f"{len(cut):,}")
+    note("cutbinding", f"{sum(bool(s.get('cut_binding')) for s in cut):,}")
+    note("cutbindingpct", pc(sum(bool(s.get("cut_binding")) for s in cut)
+                             / len(cut)))
+    # --- cactus (Figure main)
+    small = [b for b in mk.FR + mk.DENSE if "small" in b]
+    sub = mk.subset(keep, ev="ev0", benches=small)
+    note("cactussyn", str(len({r["instance"] for r in sub if r["run"] == REF})))
+    for run, tag in ((REF, "cjt"), ("exact_scip", "exact"),
+                     ("exact_scip_ord", "ord")):
+        note(f"cactussyn{tag}", str(sum(r["run"] == run and r["status"] == "ok"
+                                        for r in sub)))
+    rk = [k for c in F_REALISTIC for k in main_class_keys(meta, c, "ev0")]
+    note("cactusreal", str(len(rk)))
+    for run, tag in ((REF, "cjt"), ("exact_scip", "exact"),
+                     ("exact_scip_ord", "ord")):
+        ran = [k for k in rk if (k, run) in solved]
+        note(f"cactusreal{tag}", str(sum(solved[(k, run)] == "ok"
+                                         for k in ran)))
+        note(f"cactusreal{tag}ran", str(len(ran)))
+    # --- treewidth sweeps and nonconvex chain graphs
+    for b, pat, tag in (("ktree_sweep_fr_ar", r"_k(\d+)_", "ktree"),
+                        ("dag_tw_sweep_fr_ar", r"_tw(\d+)_", "dag")):
+        rs = [r for r in cj if r["benchmark"] == b
+              and ar.evidence_level(r) == "ev0"]
+        g = collections.defaultdict(list)
+        for r in rs:
+            g[int(re.search(pat, r["instance"]).group(1))].append(r)
+        ok = [r for r in rs if r["status"] == "ok"]
+        note(f"sweep{tag}n", str(len(rs)))
+        note(f"sweep{tag}cert", str(len(ok)))
+        note(f"sweep{tag}per", str(len(next(iter(g.values())))))
+        nl = [(r.get("nlp_stats") or {}).get("n_nonlinear") for r in rs]
+        nl = [x for x in nl if x is not None]
+        note(f"sweep{tag}nlmin", f"{min(nl):,}")
+        note(f"sweep{tag}nlmax", f"{max(nl):,}")
+        ks = sorted(g)
+        note(f"sweep{tag}kmax", str(ks[-1]))
+        for k_, t_ in ((ks[0], "first"), (ks[-1], "last")):
+            okk = [r["total_time"] for r in g[k_] if r["status"] == "ok"]
+            note(f"sweep{tag}time{t_}", _num(st.mean(okk)) if okk else "--")
+    incons_all = {(b, i) for (b, i), v in ar.load_consistency(
+        os.path.join(REPO, "results")).items() if v == "inconsistent"}
+    nc = [r for r in cj if r["benchmark"] == "cg_nonconvex"
+          and ar.evidence_level(r) == "ev0"
+          and (r["benchmark"], r["instance"]) not in incons_all]
+    ncok = [r for r in nc if r["status"] == "ok"]
+    note("nonconvexn", str(len(nc)))
+    note("nonconvexcert", str(len(ncok)))
+    note("nonconvexnmax", str(max(r["num_vars"] for r in ncok)))
+    note("nonconvexnlmax", f"{max(r['nlp_stats']['n_nonlinear'] for r in ncok):,}")
+    rc = [r for r in cj if r["benchmark"] == "cg_random"
+          and ar.evidence_level(r) == "ev0"]
+    note("randomcgn", str(len(rc)))
+    note("randomcgcert", pc(sum(r["status"] == "ok" for r in rc) / len(rc)))
+    # --- accuracy without evidence (Table summary / var-*-ev0)
+    def mae(g, s, run, side="all", cols=c0):
+        return cs(cols[(g, s)], run)[f"mae_{side}"]
+    note("ivbpkD", m2(mae("$k$-Trees", "D", "ivbp")))
+    note("ivbpdagD", m2(mae("DAGs", "D", "ivbp")))
+    note("arielkD", m2(mae("$k$-Trees", "D", "ariel")))
+    note("arieldagD", m2(mae("DAGs", "D", "ariel")))
+    note("compnrtp", rng([mae(t, "NR", r) for t in topo[:2]
+                          for r in COMPILED]))
+    note("compnrkd", rng([mae(t, "NR", r) for t in topo[2:]
+                          for r in COMPILED]))
+    lb = [mae("Realistic", s, r, "lb") for s in real for r in COMPILED]
+    ub = [mae("Realistic", s, r, "ub") for s in apps for r in COMPILED]
+    note("realcomplb", rng(lb))
+    note("appcompub", rng(ub))
+    ratio = [mae("Realistic", s, r, "ub") / mae("Realistic", s, r, "lb")
+             for s in apps for r in COMPILED
+             if mae("Realistic", s, r, "lb") == mae("Realistic", s, r, "lb")
+             and mae("Realistic", s, r, "lb") > 0]
+    note("appratio", rng(ratio, lambda x: f"{x:.1f}"))
+    note("arielreal", rng([mae("Realistic", s, "ariel", side)
+                           for s in real for side in ("lb", "ub")]))
+    # --- accuracy under evidence
+    def maev(g, s, run, side):
+        return cs(c1[(g, s)], run)[f"mae_{side}"]
+    note("evcompappslb", rng([maev("Realistic", s, r, "lb") for s in apps
+                              for r in COMPILED if r != "l2u"]))
+    note("evcompappsub", rng([maev("Realistic", s, r, "ub") for s in apps
+                              for r in COMPILED if r != "l2u"]))
+    note("evcomprealub", rng([maev("Realistic", "BN", r, "ub")
+                              for r in COMPILED if r != "l2u"]))
+    note("evcomprealalllb", rng([maev("Realistic", s, r, "lb") for s in real
+                                 for r in COMPILED if r != "l2u"]))
+    note("evarielappslb", rng([maev("Realistic", s, "ariel", "lb")
+                               for s in apps]))
+    note("evarielappsub", rng([maev("Realistic", s, "ariel", "ub")
+                               for s in apps]))
+    note("evarielreallb", rng([maev("Realistic", s, "ariel", "lb")
+                               for s in real]))
+    note("evarielrealub", rng([maev("Realistic", s, "ariel", "ub")
+                               for s in real]))
+    syn = [(t, v) for t in topo for v in ("R", "D", "NR")]
+    note("evcvecdvesynRD", m2(max(maev(t, v, r, side) for t in topo
+                                  for v in ("R", "D") for r in ("cve", "cdve")
+                                  for side in ("lb", "ub"))))
+    note("evcvecdvesynNR", m2(max(maev(t, "NR", r, side) for t in topo
+                                  for r in ("cve", "cdve")
+                                  for side in ("lb", "ub"))))
+    note("evivbpdag", m2(max(maev("DAGs", v, "ivbp", side)
+                             for v in ("R", "D", "NR")
+                             for side in ("lb", "ub"))))
+    note("evivbpkD", m2(max(maev("$k$-Trees", "D", "ivbp", side)
+                            for side in ("lb", "ub"))))
+    note("evarielsynlb", rng([maev(t, v, "ariel", "lb") for t, v in syn
+                              if v != "R"]))
+    note("evarielsynub", rng([maev(t, v, "ariel", "ub") for t, v in syn
+                              if v != "R"]))
+    note("evarielsynRlb", rng([maev(t, "R", "ariel", "lb") for t in topo]))
+    note("evcnmc", rng([maev(g, s, "cnmc", side) for (g, s) in c1
+                        for side in ("lb", "ub")]))
+    # realistic panel of Figure evidence-main: upper bounds certified at K=3
+    panels = evidence_panels(meta)
+    if "real" in panels and "ev3" in panels["real"]:
+        ce = ne = 0
+        for k in panels["real"]["ev3"]:
+            r = ref_by_key.get(k)
+            ev = set(r.get("evidence") or {})
+            for a, (_lo, hi) in (ar.certified_endpoints(r) or {}).items():
+                if a not in ev:
+                    ce, ne = ce + int(hi), ne + 1
+        note("evrealthreeub", pc(ce / ne))
+    # --- Wilcoxon, ARIEL vs CVE, application domains (largest p)
+    from scipy.stats import wilcoxon
+    ps = []
+    for s in apps:
+        for side in ("lb", "ub"):
+            d = []
+            for k in c0[("Realistic", s)]:
+                a, c = E.get((k, "ariel")), E.get((k, "cve"))
+                if a and c and a[side] and c[side]:
+                    d.append(sum(a[side]) / len(a[side])
+                             - sum(c[side]) / len(c[side]))
+            nz = [x for x in d if abs(x) > TIE_TOL]
+            ps.append(wilcoxon(nz).pvalue)
+    note("wilcoxappmaxp", _pexp(max(ps)))
+    # --- CVE outer for D_LCN, by factorization
+    out = collections.Counter()
+    worst = collections.defaultdict(float)
+    for k, ref in ref_by_key.items():
+        rec = _REC.get((k, "cve"))
+        if rec is None:
+            continue
+        fac = rec.get("cn_factorizing") is True
+        ev = "evzero" if k[1] == "ev0" else "ev"
+        evs = set(ref.get("evidence") or {})
+        for a, (lo_ok, hi_ok) in (ar.certified_endpoints(ref) or {}).items():
+            r_, c_ = ar._interval(ref, a), ar._interval(rec, a)
+            if a in evs or r_ is None or c_ is None:
+                continue
+            for ok_, miss in ((lo_ok, c_[0] - r_[0]), (hi_ok, r_[1] - c_[1])):
+                if not ok_:
+                    continue
+                out[(fac, ev, "n")] += 1
+                if miss > 1e-4:
+                    out[(fac, ev, "miss")] += 1
+                    worst[fac] = max(worst[fac], miss)
+    for fac, tag in ((True, "fac"), (False, "nonfac")):
+        for ev in ("evzero", "ev"):
+            note(f"cve{tag}{ev}n", f"{out[(fac, ev, 'n')]:,}")
+            note(f"cve{tag}{ev}miss", f"{out[(fac, ev, 'miss')]:,}")
+        note(f"cve{tag}worst", mk._sci(worst[fac]))
+    note("cvenonfacevpct", pc(out[(False, "ev", "miss")]
+                              / max(1, out[(False, "ev", "n")])))
+    note("cvefacn", f"{out[(True, 'evzero', 'n')] + out[(True, 'ev', 'n')]:,}")
+    note("cvefacmiss", f"{out[(True, 'evzero', 'miss')] + out[(True, 'ev', 'miss')]:,}")
+    # --- synthetic per-topology findings (Tables class-*)
+    def solved_frac(pred, run):
+        ks = dedupe([k for k, m in meta.items() if k[1] == "ev0"
+                     and m.get("cls") and pred(m)], meta)
+        return _rate(ks, run, solved)
+    note("cvektreesolved", pc(solved_frac(lambda m: m["cls"] == "$k$-Trees"
+                                          and m["sub"] in ("sparse", "dense"),
+                                          "cve")))
+    note("cvedaglargesolved", pc(solved_frac(
+        lambda m: m["cls"] == "DAGs" and m["sub"] in ("sparse", "dense")
+        and m["size"] == "large", "cve")))
+    note("cdvesyntheticsolved", pc(solved_frac(
+        lambda m: m["cls"] in topo and m["sub"] in ("sparse", "dense"),
+        "cdve")))
+    # --- parameter sweeps (R + small D sets, no evidence)
+    sw = dedupe([k for k, m in meta.items() if k[1] == "ev0"
+                 and m.get("cls") in topo and (m["sub"] == "sparse" or (
+                     m["sub"] == "dense" and m["size"] == "small"))], meta)
+    note("sweepinst", str(len(sw)))
+    for run, tag in (("cve", "cve"), ("cve_eps_0.01", "epsa"),
+                     ("cve_eps_0.1", "epsb"), ("cve_eps_1", "epsc"),
+                     ("cdve", "cdve"), ("cdve_r0", "cdverzero"),
+                     ("ariel", "ariel"), ("ariel_it20", "arieltw"),
+                     ("ariel_it50", "arielfi")):
+        c = cs(sw, run)
+        note(f"sw{tag}solved", str(c["solved"]))
+        note(f"sw{tag}mae", f"{c['mae_all']:.3f}")
+        note(f"sw{tag}outer", pc(c["outer"]))
+        inner_strict = [ins and not out_ for k in sw if (k, run) in E
+                        for ins, out_ in zip(E[(k, run)]["inner"],
+                                             E[(k, run)]["outer"])]
+        note(f"sw{tag}strict", pc(sum(inner_strict) / len(inner_strict))
+             if inner_strict else "--")
+        m_, _sd = mean_sd_time(sw, run, solved)
+        note(f"sw{tag}time", _num(m_) if m_ == m_ else "--")
+    # --- almost-realizable: ablation by kind and the m-curves
+    abl = [k for k, m in meta.items() if k[1] == "ev0"
+           and m.get("cls") == "Almost-realizable" and m.get("ablation")]
+    kinds = collections.defaultdict(list)
+    for k in abl:
+        kinds[re.search(r"_(nr\d)_", os.path.basename(k[2])).group(1)].append(k)
+    for kind, ks in kinds.items():
+        c = cs(ks, "cve")
+        note(f"abl{kind}mae", f"{c['mae_all']:.3f}")
+        ratios = []
+        for k in ks:
+            ref, rec = ref_by_key.get(k), _REC.get((k, "cve"))
+            if not ref or not rec:
+                continue
+            for a, (lo, hi) in (ar.certified_endpoints(ref) or {}).items():
+                r_, c_ = ar._interval(ref, a), ar._interval(rec, a)
+                if lo and hi and r_ and c_ and r_[1] - r_[0] > 1e-3:
+                    ratios.append((c_[1] - c_[0]) / (r_[1] - r_[0]))
+        note(f"abl{kind}width", f"{st.mean(ratios):.2f}")
+    nr = _nr_curves(E, meta, solved)
+    note("nrRcompmeight", rng([nr[(t, False, r, 8, s)] for t in topo
+                               for r in ("cve", "cdve", "ivbp")
+                               for s in ("lb", "ub")
+                               if (t, False, r, 8, s) in nr]))
+    note("nrDcompmsixteen", m2(max(nr[(t, True, r, 16, s)] for t in topo
+                                   for r in ("cve", "cdve", "ivbp")
+                                   for s in ("lb", "ub")
+                                   if (t, True, r, 16, s) in nr
+                                   and not (r == "ivbp"
+                                            and t in ("$k$-Trees", "DAGs")))))
+    for t, tag in (("$k$-Trees", "k"), ("DAGs", "dag")):
+        note(f"nrDivbp{tag}zero", m2(max(nr.get((t, True, "ivbp", 0, s),
+                                                float("nan"))
+                                         for s in ("lb", "ub"))))
+        note(f"nrDivbp{tag}sixteen", m2(max(nr.get((t, True, "ivbp", 16, s),
+                                                   float("nan"))
+                                            for s in ("lb", "ub"))))
+    ar_all = [v for (t, d, r, mm, s), v in nr.items() if r == "ariel"
+              and not (t == "$k$-Trees" and d)]
+    note("nrarielmax", m2(max(ar_all)))
+    note("nrarielkD", rng([v for (t, d, r, mm, s), v in nr.items()
+                           if r == "ariel" and t == "$k$-Trees" and d]))
+    ip_all = [v for (t, d, r, mm, s), v in nr.items() if r == "cjt_ipopt"
+              and not (t == "Trees" and not d)]
+    note("nripoptmax", m2(max(ip_all)))
+    note("nripopttreeR", m2(max(v for (t, d, r, mm, s), v in nr.items()
+                                if r == "cjt_ipopt" and t == "Trees"
+                                and not d and mm == 8)))
+    # --- BN-based networks and application families
+    bn = {nm: dedupe([k for k, m in meta.items() if k[1] == "ev0"
+                      and m.get("cls") == "BN-based (IJCAI 2023)"
+                      and m["label"] == nm], meta) for nm in BN_ORDER}
+    worst_bn = max(((max(cs(ks, r)["mae_lb"], cs(ks, r)["mae_ub"]), nm)
+                    for nm, ks in bn.items() if ks for r in COMPILED),
+                   key=lambda x: x[0])
+    note("bncompmax", m2(worst_bn[0]))
+    note("bncompmaxnet", worst_bn[1])
+    note("bnarielmax", m2(max(max(cs(ks, "ariel")["mae_lb"],
+                                  cs(ks, "ariel")["mae_ub"])
+                              for ks in bn.values() if ks)))
+    note("bntimeout", ", ".join(nm for nm, ks in bn.items() if ks
+                                and solved.get((ks[0], REF)) != "ok"))
+    fam = [k for k, m in meta.items() if k[1] == "ev0" and m.get("cls") in
+           ("Emergency response", "Healthcare", "Operations")]
+    groups = collections.defaultdict(list)
+    for k in fam:
+        groups[(meta[k]["label"], meta[k]["sub"])].append(k)
+    groups = {g: dedupe(ks, meta) for g, ks in groups.items()}
+    note("famcompub", rng([cs(ks, r)["mae_ub"] for ks in groups.values()
+                           for r in ("cve", "cdve", "ivbp")]))
+    note("famcomplb", rng([cs(ks, r)["mae_lb"] for ks in groups.values()
+                           for r in ("cve", "cdve", "ivbp")]))
+    fr = [cs(ks, r)["mae_ub"] / cs(ks, r)["mae_lb"] for ks in groups.values()
+          for r in ("cve", "cdve", "ivbp") if cs(ks, r)["mae_lb"] > 0]
+    note("famratio", rng(fr, lambda x: f"{x:.1f}"))
+    note("famexactmax", m2(max(cs(ks, r)[f"mae_{s}"] for ks in groups.values()
+                               for r in ("ariel", "cjt_ipopt")
+                               for s in ("lb", "ub"))))
+    # --- aligned (strong) evidence: CVE and IVBP are both exact there
+    al = collections.defaultdict(dict)
+    for r in keep:
+        if ar.evidence_level(r).startswith("eva") and r["status"] == "ok":
+            al[ar._instance_key(r)][r["run"]] = r
+    diffs = collections.defaultdict(list)
+    for k, d in al.items():
+        if "cve" not in d:
+            continue
+        for a, mg in d["cve"]["marginals"].items():
+            if a in (d["cve"].get("evidence") or {}):
+                continue
+            for run in ("ivbp", "cdve", "ariel"):
+                o = (d.get(run) or {}).get("marginals", {}).get(a)
+                if o:
+                    diffs[run].append(max(abs(mg["lower"][1] - o["lower"][1]),
+                                          abs(mg["upper"][1] - o["upper"][1])))
+    note("alignedinst", str(sum("cve" in d for d in al.values())))
+    note("alignedatoms", f"{len(diffs['ivbp']):,}")
+    note("alignedivbp", mk._sci(max(diffs["ivbp"])))
+    note("alignedcdven", f"{sum(x > 1e-4 for x in diffs['cdve']):,}")
+    note("alignedcdvemax", m2(max(diffs["cdve"])))
+    note("alignedarielmax", m2(max(diffs["ariel"])))
+
+
+def _pexp(p):
+    """A p-value as LaTeX: 10^{-k} rounded up to the next power of ten."""
+    return f"10^{{{math.floor(math.log10(p)) + 1}}}" if p < 1e-3 \
+        else f"{p:.3f}"
+
+
+def _nr_curves(E, meta, solved):
+    """{(base topology, dense, run, m, side): MAE} of Figure class-nr."""
+    out = {}
+    for base in TOPO.values():
+        for dense in (False, True):
+            sel = {k: m for k, m in meta.items() if k[1] == "ev0"
+                   and m.get("cls") == "Almost-realizable"
+                   and m["sub"] == base and m["dense"] == dense
+                   and not m["ablation"]}
+            for mm in sorted({m["m"] for m in sel.values()}):
+                ks = dedupe([k for k, m in sel.items() if m["m"] == mm], meta)
+                for run in NR_RUNS:
+                    c = cell_stats(E, solved, ks, run)
+                    for s in ("lb", "ub"):
+                        if c[f"mae_{s}"] == c[f"mae_{s}"]:
+                            out[(base, dense, run, mm, s)] = c[f"mae_{s}"]
+    return out
+
+
+_REC = {}
+
+
+OTHER_RUNS = ["cjt_ipopt", "ariel", "cve", "ivbp", "cdve", ar.VACUOUS]
+
+
+def table_other(E, meta, solved, ref_by_key, path):
+    """Appendix: the classes listed in the setup but outside Table summary --
+    random chain graphs, the LCN examples, the compound examples and the
+    dense sets with half-width 0.3 -- without evidence: instances, CJT (SCIP)
+    instances fully certified and bounds certified, overall MAE per method
+    (superscript: % of instances solved when below 100)."""
+    rows = [("Random chain graphs", lambda m: m["cls"] == "Random chain graphs"),
+            ("Smokers \\& Friends", lambda m: m["cls"] == "LCN examples (NeurIPS 2022)"),
+            ("Compound examples", lambda m: m["cls"] == "Compound examples")]
+    rows += [(f"{t}, D ($\\pm0.3$)",
+              lambda m, t=t: m["cls"] == t and m.get("sub") == "dense-wide")
+             for t in TOPO.values()]
+    body = []
+    for label, pred in rows:
+        ks = dedupe([k for k, m in meta.items() if k[1] == "ev0"
+                     and m.get("cls") and pred(m)], meta)
+        if not ks:
+            continue
+        line = [label, str(len(ks)), pc(_rate(ks, REF, solved)),
+                pc(coverage(ref_by_key, ks))]
+        for run in OTHER_RUNS:
+            c = cell_stats(E, solved, ks, run)
+            line.append(fmt(c["mae_all"], None, c["solved"], c["runs"])
+                        if run != ar.VACUOUS else fmt(c["mae_all"], None))
+        body.append(line)
+    _tabular(path, "lrrr" + "r" * len(OTHER_RUNS),
+             ["", "inst.", "inst.\\%", "bounds\\%"]
+             + [SHORT[r] for r in OTHER_RUNS], body,
+             [("", 2), ("CJT (SCIP) cert.", 2), ("overall MAE", len(OTHER_RUNS))])
+
+
 def main():
     import matplotlib
     matplotlib.use("Agg")
@@ -1240,6 +1732,9 @@ def main():
         if r["run"] == REF and r["status"] in ("ok", "timeout"):
             ref_by_key[ar._instance_key(r)] = r
     print(f"{len(meta)} scored instance-levels")
+    _REC.clear()
+    _REC.update({(ar._instance_key(r), r["run"]): r for r in keep
+                 if r["status"] == "ok"})
 
     # appendix: one table per variant (R, D, NR, realistic) and evidence
     for ev, tag in (("ev0", "ev0"), ("evid", "ev")):
@@ -1288,6 +1783,9 @@ def main():
     fig_cactus(keep, meta, solved, ref_by_key)
     fig_evidence(E, meta, solved, ref_by_key)
     fig_evidence_main(E, meta, solved, ref_by_key)
+    table_other(E, meta, solved, ref_by_key,
+                os.path.join(OUT, "class-other.tex"))
+    prose_numbers(keep, E, meta, solved, ref_by_key)
     write_numbers()
     print("class tables ->", OUT)
 

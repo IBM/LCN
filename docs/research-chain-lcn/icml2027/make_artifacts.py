@@ -37,8 +37,12 @@ NR = ["nr_tree", "nr_polytree", "nr_ktree", "nr_dag", "nr_dag_ablation"]
 NR_AR = ["nr_tree_large_ar", "nr_polytree_large_ar", "nr_ktree_large_ar",
          "nr_dag_large_ar"]
 SWEEP = ["ktree_sweep_fr_ar", "dag_tw_sweep_fr_ar"]
-REAL = ["real", "chain_graph_tau", "chain_graph", "cg_lp", "cg_court",
-        "cg_nonconvex", "cg_random", "prior_work"]
+REAL = ["real", "chain_graph_tau", "chain_graph", "cg_lp", "cg_nonconvex",
+        "cg_random", "prior_work"]
+# Not reported in the paper: the Supreme Court models (cg_court). Their
+# records stay in the archive but are dropped at load time, so no table,
+# figure, CSV or macro counts them.
+EXCLUDED_SETS = {"cg_court"}
 COMP = ["compound_examples", "strong_evidence"]
 BLOCKS = collections.OrderedDict([
     ("fr", FR), ("dense", DENSE + DENSE_E3), ("nr", NR + NR_AR),
@@ -130,8 +134,12 @@ def tex_table(path, cols, header, rows, caption=None, label=None,
 # ----------------------------------------------------------------------
 
 def load(results):
+    """(all records, records scored, consistency verdicts), without the sets
+    of EXCLUDED_SETS; records on inconsistent instances are not scored."""
     recs, _ = ar.load_records(results)
-    cons = ar.load_consistency(results)
+    recs = [r for r in recs if r.get("benchmark") not in EXCLUDED_SETS]
+    cons = {k: v for k, v in ar.load_consistency(results).items()
+            if k[0] not in EXCLUDED_SETS}
     incons = {k for k, v in cons.items() if v == "inconsistent"}
     keep = [r for r in recs
             if (r.get("benchmark"), r.get("instance")) not in incons
@@ -234,9 +242,310 @@ def table_violations(viol, out, csvdir):
     rows = [v for v in viol if v[0] in fr_like]
     ar.write_violations(rows, os.path.join(csvdir, "violations_realizable.csv"))
     note("violrealizable", str(len(rows)))
-    if rows:
-        note("violrealizablemax", f"{max(abs(float(v[6]) - float(v[7])) for v in rows):.1e}")
-    # violations go to the CSV only; the paper uses results-forensics
+    note("violrealizableendpoints", str(len({(v[0], v[1], v[2], v[4], v[5])
+                                             for v in rows})))
+    note("violrealizablemax", _sci(max(abs(float(v[6]) - float(v[7]))
+                                       for v in rows)) if rows else "0")
+    runs = sorted({v[3] for v in rows})
+    note("violrealizableruns", ", ".join(lab(r) for r in runs))
+    return rows
+
+
+# ----------------------------------------------------------------------
+# validation: engine disagreements and forensics re-solves
+# ----------------------------------------------------------------------
+
+TOL = 1e-4          # the analysis tolerance (outer/inner, guarantees)
+
+
+def _certified_values(rec):
+    """{(atom, sense): value} of the certified, structurally exact solves of
+    a CJT record."""
+    st_ = rec.get("cjt_atom_structural") or {}
+    dflt = bool(rec.get("cjt_structurally_exact"))
+    return {(s["atom"], s["sense"]): float(s["value"])
+            for s in rec.get("cjt_solves") or []
+            if s.get("certified") and s.get("value") is not None
+            and st_.get(s["atom"], dflt)}
+
+
+def engine_disagreements(keep, csvdir):
+    """Endpoints certified by both CJT (SCIP) and CJT (Couenne) without
+    evidence whose values differ by more than TOL, to CSV (input of
+    experiments/forensics_local.py); also every common endpoint count."""
+    by = collections.defaultdict(dict)
+    for r in keep:
+        if r["run"] in ("cjt_scip", "cjt_couenne") and \
+                ar.evidence_level(r) == "ev0":
+            by[ar._instance_key(r)][r["run"]] = _certified_values(r)
+    rows, n, worst = [], 0, 0.0
+    for k, d in sorted(by.items()):
+        a, b = d.get("cjt_scip"), d.get("cjt_couenne")
+        if not a or not b:
+            continue
+        for e in sorted(set(a) & set(b)):
+            n += 1
+            diff = abs(a[e] - b[e])
+            worst = max(worst, diff)
+            if diff > TOL:
+                rows.append([k[0], k[1], os.path.basename(k[2]), e[0],
+                             "lower" if e[1] == "min" else "upper",
+                             f"{a[e]:.10g}", f"{b[e]:.10g}"])
+    import csv
+    with open(os.path.join(csvdir, "engine_disagreements.csv"), "w",
+              newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["benchmark", "evidence_level", "instance", "atom",
+                    "endpoint", "scip", "couenne"])
+        w.writerows(rows)
+    note("couennecommon", f"{n:,}")
+    note("couennedisagree", str(len(rows)))
+    note("couenneworst", _sci(worst))
+    return rows
+
+
+def couenne_evidence(keep):
+    """Why Couenne never certifies under evidence: on the fully realizable
+    sets, its endpoints that Couenne itself reports optimal (or within the
+    gap tolerance) against CDVE, whose bounds are attained by members of
+    D_LCN; a minimum above CDVE's (a maximum below it) by more than TOL is
+    tighter than attainable."""
+    fr_like = set(FR + DENSE + DENSE_E3)
+    cd = {ar._instance_key(r): r["marginals"] for r in keep
+          if r["run"] == "cdve" and r["benchmark"] in fr_like
+          and r.get("evidence") and r.get("status") == "ok"}
+    n = bad = 0
+    worst = 0.0
+    for r in keep:
+        if r["run"] != "cjt_couenne" or r["benchmark"] not in fr_like \
+                or not r.get("evidence"):
+            continue
+        mg = cd.get(ar._instance_key(r))
+        if not mg:
+            continue
+        for sv in r.get("cjt_solves") or []:
+            gap = sv.get("gap")
+            if sv["atom"] in r["evidence"] or sv["atom"] not in mg or \
+                    sv.get("value") is None or not (
+                        sv.get("termination") == "optimal"
+                        or (gap is not None and gap <= TOL)):
+                continue
+            n += 1
+            v = float(sv["value"])
+            lo, hi = mg[sv["atom"]]["lower"][1], mg[sv["atom"]]["upper"][1]
+            d = v - lo if sv["sense"] == "min" else hi - v
+            if d > TOL:
+                bad += 1
+                worst = max(worst, d)
+    note("couenneevoptimal", f"{n:,}")
+    note("couenneevtighter", str(bad))
+    note("couenneevworst", _sci(worst))
+
+
+def exact_agreement(keep):
+    """2^n program (full LMC and ordered rows, SCIP) against CJT (SCIP), on
+    the endpoints both prove optimal without evidence."""
+    cjt = {ar._instance_key(r): _certified_values(r) for r in keep
+           if r["run"] == REF and ar.evidence_level(r) == "ev0"}
+    for run, tag in (("exact_scip", "full"), ("exact_scip_ord", "ord")):
+        n, worst = 0, 0.0
+        for r in keep:
+            if r["run"] != run or ar.evidence_level(r) != "ev0":
+                continue
+            ref = cjt.get(ar._instance_key(r)) or {}
+            for a, d in (r.get("exact_details") or {}).items():
+                for sense in ("min", "max"):
+                    s = d.get(sense) or {}
+                    if s.get("proven") and s.get("primal") is not None \
+                            and (a, sense) in ref:
+                        n += 1
+                        worst = max(worst, abs(s["primal"] - ref[(a, sense)]))
+        note(f"exactagree{tag}n", f"{n:,}")
+        note(f"exactagree{tag}max", _sci(worst))
+
+
+def _sci(x):
+    """LaTeX scientific notation with two significant digits."""
+    if x == 0:
+        return "0"
+    m, e = f"{x:.1e}".split("e")
+    return f"{m}\\times10^{{{int(e)}}}"
+
+
+def load_forensics(root):
+    """{(benchmark, level, basename): {(atom, sense): solve}} of the tight
+    re-solves (``cjt_scip_ft*``: SCIP feastol 1e-9, or 1e-8 where SCIP
+    aborts at 1e-9). Per endpoint the strongest solve wins: certified with a
+    primal point passing the exact-arithmetic check, then any solve with a
+    bound, then none; ties go to a targeted re-solve (``*.atoms.*``) over a
+    per-instance one, then to the tighter feastol."""
+    import glob
+    import json
+
+    def rank(sv, good):
+        return 2 if good else int(any(sv.get(x) is not None
+                                      for x in ("dual", "primal", "value")))
+
+    out = collections.defaultdict(dict)
+    paths = sorted(glob.glob(os.path.join(root, "*", "*", "*.jsonl")),
+                   key=lambda p: (".atoms." in p, "_ft1e-09" in p))
+    for p in paths:                                    # later wins ties
+        with open(p) as f:
+            r = json.loads(f.readline())
+        if r.get("benchmark") in EXCLUDED_SETS:
+            continue
+        k = (r["benchmark"], r["evidence_level"],
+             os.path.basename(r["instance"]))
+        for sv in r.get("cjt_solves") or []:
+            e = (sv["atom"], sv["sense"])
+            good = bool(sv.get("certified")) and not (
+                sv.get("exact_check") or {}).get("n_violated")
+            old = out[k].get(e)
+            if old is None or rank(sv, good) >= old["_rank"]:
+                out[k][e] = dict(sv, _good=good, _rank=rank(sv, good),
+                                 _run=r.get("run"))
+    return out
+
+
+def classify_forensics(viol, disagree, froot, csvdir):
+    """Attribute every violation and engine disagreement to the tight
+    re-solve. A violation is *resolved* when the flagged method agrees with
+    the certified tight optimum within TOL (the original reference endpoint
+    was off by solver tolerance), *in bracket* when the re-solve is not
+    certified but its sound bracket contains the method's value, *method
+    outer* when the method's value lies on the loose side (below the true
+    minimum, above the true maximum: sound, only its tightness claim fails),
+    otherwise *unexplained*; *missing* if no re-solve exists."""
+    fx = load_forensics(froot)
+    cats, refside = collections.Counter(), collections.Counter()
+    brk = collections.Counter()
+    ref_off, resid, slack, mouter = 0.0, 0.0, 0.0, 0.0
+    insts = set()
+    rows = []
+    for v in viol:
+        b, lvl, inst, run, atom, side, val, bound = v[:8]
+        inst = os.path.basename(inst)
+        insts.add((b, lvl, inst))
+        sense = "min" if side.startswith("lower") else "max"
+        s = fx.get((b, lvl, inst), {}).get((atom, sense))
+        val, bound = float(val), float(bound)
+        lo = hi = None
+        if s is not None and s["_good"]:
+            lo = hi = float(s["value"])
+        elif s is not None:
+            ends = [s.get(x) for x in ("dual", "primal", "value")]
+            ends = [float(x) for x in ends if x is not None]
+            if ends:
+                lo, hi = min(ends), max(ends)
+                # a minimum's bracket is [dual, incumbent], a maximum's
+                # [incumbent, dual]; a missing incumbent leaves it open
+                if s.get("primal") is None:
+                    lo, hi = (lo, 1.0) if sense == "min" else (0.0, hi)
+        if lo is None:
+            cat = "missing"
+        elif lo - TOL <= val <= hi + TOL:
+            cat = "resolved" if s["_good"] else "bracket"
+            if s["_good"]:
+                t = lo
+                ref_off = max(ref_off, abs(bound - t))
+                resid = max(resid, abs(val - t))
+                # was the original reference endpoint loose (outer) or
+                # tighter than the true bound?
+                if abs(bound - t) > 1e-6:
+                    refside["outer" if (bound < t) == (sense == "min")
+                            else "tighter"] += 1
+            else:
+                slack = max(slack, lo - val, val - hi, 0.0)
+                # how much the unfinished re-solve says: its incumbent (an
+                # attained point at the tight tolerance) at the method's
+                # value, possibly passing the exact check; its dual bound
+                # within TOL of the method's value (proves the method sound)
+                inc, dual = s.get("primal"), s.get("dual")
+                if inc is not None and abs(float(inc) - val) <= TOL:
+                    brk["inc"] += 1
+                    if not (s.get("exact_check") or {}).get("n_violated"):
+                        brk["incexact"] += 1
+                if dual is not None and (
+                        float(dual) >= val - TOL if sense == "min"
+                        else float(dual) <= val + TOL):
+                    brk["dual"] += 1
+        elif (val < lo) if sense == "min" else (val > hi):
+            # the method is loose (sound), only its tightness claim fails
+            cat = "methodouter"
+            mouter = max(mouter, lo - val if val < lo else val - hi)
+        else:
+            cat = "unexplained"
+        cats[cat] += 1
+        rows.append([b, lvl, inst, run, atom, side, f"{val:.10g}",
+                     f"{bound:.10g}", "" if lo is None else f"{lo:.10g}",
+                     "" if hi is None else f"{hi:.10g}", cat])
+    import csv
+    with open(os.path.join(csvdir, "violations_forensics.csv"), "w",
+              newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["benchmark", "evidence_level", "instance", "run", "atom",
+                    "endpoint", "value", "bound", "tight_lo", "tight_hi",
+                    "class"])
+        w.writerows(rows)
+    note("forensicsinst", str(len(insts)))
+    for c in ("resolved", "bracket", "methodouter", "unexplained",
+              "missing"):
+        note(f"forensics{c}", str(cats[c]))
+    note("forensicsrefoff", _sci(ref_off))
+    note("forensicsslack", _sci(slack))
+    for c in ("inc", "incexact", "dual"):
+        note(f"forensicsbracket{c}", str(brk[c]))
+    missing = {(x[0], x[1], x[2], x[4], x[5]) for x in rows
+               if x[-1] == "missing"}
+    note("forensicsmissingendpoints", str(len(missing)))
+    note("forensicsmethodoutermax", _sci(mouter))
+    for c in ("methodouter", "unexplained"):
+        note(f"forensics{c}runs", ", ".join(
+            lab(r) for r in sorted({x[3] for x in rows if x[-1] == c}))
+            or "none")
+    for c in ("outer", "tighter"):
+        note(f"forensicsref{c}", str(refside[c]))
+    note("forensicsresid", _sci(resid))
+    # Couenne vs SCIP: which engine does the tight re-solve side with?
+    # A certified tight optimum t decides directly. Otherwise the re-solve's
+    # sound bracket (min: [dual, incumbent], max: [incumbent, dual]) decides
+    # which engine values are possible. A wrong value is "outer" when it lies
+    # on the loose side (below the true minimum, above the true maximum):
+    # sound, merely not tight. A "tighter" one would be a false certificate.
+    side, wrong = collections.Counter(), collections.Counter()
+    worst_wrong = 0.0
+    for b, lvl, inst, atom, endpoint, scip, cou in disagree:
+        sense = "min" if endpoint == "lower" else "max"
+        s = fx.get((b, lvl, inst), {}).get((atom, sense))
+        if s is None:
+            side["open"] += 1
+            continue
+        if s["_good"]:
+            lo = hi = float(s["value"])
+        else:
+            d, p = s.get("dual"), s.get("primal")
+            if d is None or p is None:
+                side["open"] += 1
+                continue
+            lo, hi = sorted((float(d), float(p)))
+        vals = {"scip": float(scip), "couenne": float(cou)}
+        ok = {e: lo - TOL <= v <= hi + TOL for e, v in vals.items()}
+        if ok["scip"] == ok["couenne"]:
+            side["open"] += 1
+            continue
+        good = "scip" if ok["scip"] else "couenne"
+        bad = "couenne" if good == "scip" else "scip"
+        side[good] += 1
+        v = vals[bad]
+        outer = v < lo if sense == "min" else v > hi
+        wrong["outer" if outer else "tighter"] += 1
+        worst_wrong = max(worst_wrong, lo - v if v < lo else v - hi)
+    for c in ("scip", "couenne", "open"):
+        note(f"disagree{c}", str(side[c]))
+    for c in ("outer", "tighter"):
+        note(f"disagreewrong{c}", str(wrong[c]))
+    note("disagreewrongmax", _sci(worst_wrong))
+    print("forensics:", dict(cats), "disagreements:", dict(side), dict(wrong))
 
 
 def _save(fig, figdir, name):
@@ -290,7 +599,13 @@ def main():
             if any(r["run"] == REF for r in subset(keep, blk, ev)):
                 _rows, viol = score_block(keep, blk, ev, csvdir)
                 allviol += viol
-    table_violations(allviol, out, csvdir)
+    viol = table_violations(allviol, out, csvdir)
+    disagree = engine_disagreements(keep, csvdir)
+    exact_agreement(keep)
+    couenne_evidence(keep)
+    classify_forensics(viol, disagree, os.path.join(
+        os.path.dirname(args.results_dir.rstrip(os.sep)), "results_forensics"),
+        csvdir)
     with open(os.path.join(out, "numbers.tex"), "w") as f:
         f.write("% generated by make_artifacts.py -- do not edit\n")
         for k, v in NUMBERS:

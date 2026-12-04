@@ -1,8 +1,8 @@
-PWD /Users/radu/git/LCN/docs/research-chain-lcn/icml2027
+PWD /Users/radu/git/IBM/LCN/docs/research-chain-lcn/icml2027
 INPUT /usr/local/texlive/2026/texmf.cnf
 INPUT /usr/local/texlive/2026/texmf-dist/web2c/texmf.cnf
 INPUT /usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt
-INPUT /Users/radu/git/LCN/docs/research-chain-lcn/icml2027/main.tex
+INPUT main.tex
 OUTPUT main.log
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/base/article.cls
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/base/article.cls
@@ -295,6 +295,12 @@ INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/algorithmicx/algpseudocode.st
 INPUT ./macros.tex
 INPUT ./macros.tex
 INPUT macros.tex
+INPUT ./outputs_v2/numbers.tex
+INPUT ./outputs_v2/numbers.tex
+INPUT outputs_v2/numbers.tex
+INPUT ./outputs_v2/numbers_class.tex
+INPUT ./outputs_v2/numbers_class.tex
+INPUT outputs_v2/numbers_class.tex
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def
 INPUT ./main.aux
@@ -563,6 +569,9 @@ INPUT outputs_v2/class-ktree.tex
 INPUT ./outputs_v2/class-dag.tex
 INPUT ./outputs_v2/class-dag.tex
 INPUT outputs_v2/class-dag.tex
+INPUT ./outputs_v2/class-other.tex
+INPUT ./outputs_v2/class-other.tex
+INPUT outputs_v2/class-other.tex
 INPUT ./figs_v2/class-nr.pdf
 INPUT ./figs_v2/class-nr.pdf
 INPUT ./figs_v2/class-nr.pdf
