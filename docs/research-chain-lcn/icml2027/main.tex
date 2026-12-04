@@ -443,15 +443,7 @@ We compare CJT and the compiled methods (CVE, CVE$_\varepsilon$, IVBP, CDVE) wit
   \item three application domains of chain-graph LCNs: \emph{Emergency response} (alarm cascades, wildfire evacuation), \emph{Healthcare} (clinic triage and referral, specialist boards) and \emph{Operations} (maintenance escalation);
   \item \emph{random chain graphs} with $n\le100$.
 \end{itemize}
-Each distinct LCN is counted once, since the generator emits some instances under several names. A single CJT solve decides consistency, and the $\clsinconsapp$ application LCNs it proves inconsistent are not scored. Evidence assigns $1$, $3$ or $\lceil0.1n\rceil$ random atoms, or the family's own query variables. Table~\ref{tab:instances} gives the size of the instances of each class.
-
-\begin{table}[!t]
-\centering
-\scriptsize
-\input{outputs_v2/class-instances.tex}
-\caption{Instances per problem class of Table~\ref{tab:classes}: number of atoms, number of sentences and width $w$ of the tree CJT builds (largest cluster minus one), as mean and range. $w$ bounds the treewidth from above and can exceed the generator's cap when a sentence spanning several families must fit in one cluster.}
-\label{tab:instances}
-\end{table}
+Each distinct LCN is counted once, since the generator emits some instances under several names. A single CJT solve decides consistency, and the $\clsinconsapp$ application LCNs it proves inconsistent are not scored. Evidence assigns $1$, $3$ or $\lceil0.1n\rceil$ random atoms, or the family's own query variables. Table~\ref{tab:instances} in Appendix~\ref{sec-classes-full} gives the size of the instances of each class.
 
 \textbf{Reference and metrics.~}
 The reference is CJT solved by SCIP. Its structural conditions (H1--H4 of Theorem~\ref{thm:cjt}) hold on all but $\clscjtnotstructevzero$ of the $\clscjtrunsevzero$ runs without evidence, and on every atom of $\clscjtallstructpctev\%$ of the $\clscjtrunsev$ runs with evidence. Every endpoint SCIP certifies on a structurally exact route is therefore an exact LCN bound. We score a method on these endpoints, also from reference runs that timed out, and report the mean absolute error of the \emph{lower} and of the \emph{upper} bound separately. Each comes with a $95\%$ confidence interval from an instance-level bootstrap, since the atoms of one instance are correlated. To validate the reference, we re-solved every endpoint on which a method violated its declared guarantee on a realizable class ($\numviolrealizableendpoints$ endpoints, none by more than $\numviolrealizablemax$) with SCIP's feasibility tolerance at $10^{-9}$, checking every primal point in exact rational arithmetic. No re-solve finds an unsound bound. Where it finished, the original reference was loose by solver tolerance (in $\numforensicsmethodouter$ cases a Couenne certificate was); where it did not, the method lies in its sound bracket, almost always at its best feasible point. $\numforensicsmissingendpoints$ endpoints remain unchecked (Appendix~\ref{sec-validation}).
@@ -4392,9 +4384,17 @@ Each new sentence $s$ gets the bounds $[v_s-\delta,v_s+\delta]$ around its value
   \item \emph{LCN examples} ($2$): Smokers \& Friends and Factual from \citet{marinescu2022neurips}. Factual is not a chain graph, so only the $2^n$ joint program applies to it.
   \item \emph{Compound examples} ($14$): the counterexamples and small compound LCNs of Appendix~\ref{sec:fr-counter}.
 \end{itemize}
-An older export of the same generator, used in a previous version of this paper (nine judicial models and ten application chains), is not reported; its application chains are regenerated in the application domains above. Each generated set records its generator commit, parameters and seed.
+An older export of the same generator, used in a previous version of this paper (nine judicial models and ten application chains), is not reported; its application chains are regenerated in the application domains above. Each generated set records its generator commit, parameters and seed. Table~\ref{tab:instances} gives the size of the instances of each class.
 
 \emph{Evidence.} $K\in\{1,3\}$ random atoms with random values, $K=\lceil0.1n\rceil$ atoms, or the query variables of the instance's family, drawn deterministically per instance, so every method sees the same evidence. \emph{Aligned} evidence sets $K$ child atoms to $1$ ($K\in\{10,30\}$ on the large dense trees and polytrees, $K\in\{40,80\}$ on two strong-evidence instances). It is the strong-evidence regime of the numerical fixes of CVE and IVBP, and serves as a self-consistency check of the two (Appendix~\ref{sec-evidence-full}).
+\begin{table}[t]
+\centering
+\scriptsize
+\input{outputs_v2/class-instances.tex}
+\caption{Instances per problem class of Table~\ref{tab:classes}: number of atoms, number of sentences and width $w$ of the tree CJT builds (largest cluster minus one), as mean and range. $w$ bounds the treewidth from above and can exceed the generator's cap when a sentence spanning several families must fit in one cluster.}
+\label{tab:instances}
+\end{table}
+
 \subsection{The reference: certification and its limits}
 \label{sec-cert-full}
 
