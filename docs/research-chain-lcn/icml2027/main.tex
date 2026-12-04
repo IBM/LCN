@@ -175,6 +175,7 @@ while credal variable elimination remains sound whenever factorization holds. Th
 approaches are therefore complementary: CJT provides scalable exact inference, whereas 
 compilation delivers efficient exact or conservative bounds depending on the structure of the LCN.
 
+The Appendix contains additional details and results.
 
 %% ================================================================
 \section{Background}
@@ -183,19 +184,45 @@ compilation delivers efficient exact or conservative bounds depending on the str
 
 \subsection{Credal Networks}
 \label{sec-cn}
-A \emph{credal network} (CN) \citep{cozman2000credal} is a tuple $\langle \bV, \boldsymbol\Omega, \bK, D \rangle$, where $\bV=\{V_1, \ldots, V_m\}$ is a set of discrete (not necessarily binary) variables with finite domains $\boldsymbol\Omega=\{\Omega_1, \ldots, \Omega_m\}$, $D$ is a directed acyclic graph (DAG) with node set $\bV$, and $\bK=\{K_{v,\pi}\}$ contains a separately specified \emph{local credal set} $K_{v,\pi}$, a set of distributions over the states of $v$ \citep{levi80book}, for each $v\in\bV$ and each configuration $\pi$ of its parents $\Pa(v)$ in $D$. We consider non-empty local credal sets that are polytopes (closed and convex with finitely many vertices, e.g.\ probability intervals). Let $\mathcal P_{\mathrm{SE}}$ denote the set of joint distributions that factorize along $D$ with every row chosen, separately for each $v$ and $\pi$, from its local credal set:
+
+A \emph{credal network} (CN) \citep{cozman2000credal} is a 
+tuple $\langle \bV, \boldsymbol\Omega, \bK, D \rangle$, where $\bV=\{V_1, \ldots, V_m\}$ 
+is a set of discrete (not necessarily binary) variables with 
+finite domains $\boldsymbol\Omega=\{\Omega_1, \ldots, \Omega_m\}$, $D$ is a directed 
+acyclic graph (DAG) with node set $\bV$, and $\bK=\{K_{v,\pi}\}$ contains a separately 
+specified \emph{local credal set} $K_{v,\pi}$, a set of distributions over 
+the states of $v$ \citep{levi80book}, for each $v\in\bV$ and each 
+configuration $\pi$ of its parents $\Pa(v)$ in $D$. We consider non-empty local 
+credal sets that are polytopes (closed and convex with finitely many 
+vertices, e.g.\ probability intervals). Let $\mathcal P_{\mathrm{SE}}$ denote the set of 
+joint distributions that factorize along $D$ with every row chosen, separately 
+for each $v$ and $\pi$, from its local credal set:
 \begin{equation}\label{eq:pse}
     \mathcal P_{\mathrm{SE}}=\Bigl\{\textstyle\prod_{v\in\bV} \theta_v(v\mid \Pa(v))~:~ \theta_{v,\pi} \in K_{v,\pi}\ \forall v,\pi\Bigr\},
 \end{equation}
-where $\theta_{v,\pi}=\theta_v(\cdot\mid\Pa(v){=}\pi)$ is the row of the table $\theta_v$ at $\pi$. The \emph{strong extension} of the credal network is its convex hull \citep{cozman2000credal,maua2020ijar},
+where $\theta_{v,\pi}=\theta_v(\cdot\mid\Pa(v){=}\pi)$ is the row of 
+the table $\theta_v$ at $\pi$. The \emph{strong extension} of the credal network is 
+its convex hull \citep{cozman2000credal,maua2020ijar},
 \begin{equation}\label{eq:se}
     \DSE=\textrm{CH}\bigl(\mathcal P_{\mathrm{SE}}\bigr),
 \end{equation}
-a polytope whose extreme points are among the products of local vertices. $\DSE$ may contain mixtures violating the independences of $D$, but both sets have the same lower and upper probabilities, for marginals and conditionals (Lemma~\ref{lem:hull}); set-level results below concern $\mathcal P_{\mathrm{SE}}$.
+a polytope whose extreme points are among the products of local vertices. $\DSE$ may 
+contain mixtures violating the independences of $D$, but both sets have the same lower 
+and upper probabilities, for marginals and conditionals (Lemma~\ref{lem:hull}).%; set-level 
+%results below concern $\mathcal P_{\mathrm{SE}}$.
 
 \subsection{Logical Credal Networks}
 \label{sec-lcn}
-Credal networks attach credal sets to the families of a fixed DAG. A \emph{Logical Credal Network} (LCN) \citep{marinescu2022neurips} instead attaches probability bounds to arbitrary propositional formulas, and derives its independences from the formulas. An LCN consists of binary variables (propositions, or atoms) $\bX = \{X_1, \dots, X_n \}$ and a set $\cS$ of probabilistic sentences. A sentence $s \in \cS$ has the Type-2 form $\ell_s \leq P(\varphi_s\mid \psi_s) \leq u_s$ over propositional formulas, or the Type-1 form $\ell_s \leq P(\varphi_s) \leq u_s$ (i.e.\ $\psi_s=\top$); $\atoms(s)$ is the set of atoms of $\varphi_s$ and $\psi_s$, and a flag $\tau_s\in\{\mathrm{True},\mathrm{False}\}$ declares whether the atoms of $\varphi_s$ are mutually dependent. A ratio is undefined when $P(\psi_s)=0$, so we use the \emph{cleared} form (Remark~\ref{rem:cleared}),
+Credal networks attach credal sets to the families of a fixed DAG. 
+A \emph{Logical Credal Network} (LCN) \citep{marinescu2022neurips} instead attaches 
+probability bounds to arbitrary propositional formulas, and derives its independences 
+from the formulas. An LCN consists of binary variables (propositions, or atoms) $\bX = \{X_1, \dots, X_n \}$ 
+and a set $\cS$ of probabilistic sentences. A sentence $s \in \cS$ has the 
+Type-2 form $\ell_s \leq P(\varphi_s\mid \psi_s) \leq u_s$ over propositional formulas, 
+or the Type-1 form $\ell_s \leq P(\varphi_s) \leq u_s$ (i.e.\ $\psi_s=\top$); $\atoms(s)$ is 
+the set of atoms of $\varphi_s$ and $\psi_s$, and a flag $\tau_s\in\{\mathrm{True},\mathrm{False}\}$ declares 
+whether the atoms of $\varphi_s$ are mutually dependent. A ratio is undefined 
+when $P(\psi_s)=0$, so we use the \emph{cleared} form (Remark~\ref{rem:cleared}),
 \begin{equation}\label{eq:cleared}
   \begin{aligned}
     c_s^-(p)&=P(\varphi_s\wedge\psi_s)-\ell_s P(\psi_s)\;\ge\;0,\\
@@ -204,12 +231,30 @@ Credal networks attach credal sets to the families of a fixed DAG. A \emph{Logic
 \end{equation}
 which is defined for every distribution $p$ and linear in $p$.
 
-The \emph{primal graph} $G_P$ of an LCN has a \emph{proposition node} per atom and a \emph{formula node} $v_\varphi$ per occurrence of a formula $\varphi$ in a sentence (identical formulas in different sentences get distinct nodes), a single positive literal being identified with its atom's node ($v_X=X$) and self-loops omitted (Fig.~\ref{fig:primal}). A Type-1 sentence $s$ adds the edges $v_{\varphi_s}\to X$, and a Type-2 sentence the edges $X'\to v_{\psi_s}$, $v_{\psi_s}\to v_{\varphi_s}$ and $v_{\varphi_s}\to X$, for all $X\in\atoms(\varphi_s)$, $X'\in\atoms(\psi_s)$; if $\tau_s=\mathrm{True}$, the edges between $v_{\varphi_s}$ and its atoms are bi-directed \citep{marinescu2022neurips}. The \emph{structure} of the LCN is the mixed graph over $\bX$ obtained as follows \citep{cozman23a}: (i) for each sentence with $\tau_s=\mathrm{True}$, place an undirected edge between any two atoms of $\varphi_s$; (ii) for each Type-2 sentence, add a directed edge from each atom of $\psi_s$ to each atom of $\varphi_s$; (iii) replace every pair of edges $A \leftrightarrows B$ by an undirected edge; (iv) remove duplicate edges. With $\tau_s=\mathrm{False}$ the atoms of $\varphi_s$ are thus not linked to each other.
+The \emph{primal graph} $G_P$ of an LCN has a \emph{proposition node} per atom 
+and a \emph{formula node} $v_\varphi$ per occurrence of a formula $\varphi$ in a sentence 
+(identical formulas in different sentences get distinct nodes), a single positive 
+literal being identified with its atom's node ($v_X=X$) and self-loops omitted (Fig.~\ref{fig:primal}). 
+A Type-1 sentence $s$ adds the edges $v_{\varphi_s}\to X$, and a Type-2 sentence the 
+edges $X'\to v_{\psi_s}$, $v_{\psi_s}\to v_{\varphi_s}$ and $v_{\varphi_s}\to X$, for 
+all $X\in\atoms(\varphi_s)$, $X'\in\atoms(\psi_s)$; if $\tau_s=\mathrm{True}$, the edges 
+between $v_{\varphi_s}$ and its atoms are bi-directed \citep{marinescu2022neurips}. 
+The \emph{structure} of the LCN is the mixed graph over $\bX$ obtained as follows \citep{cozman23a}: 
+(i) for each sentence with $\tau_s=\mathrm{True}$, place an undirected edge between any two 
+atoms of $\varphi_s$; (ii) for each Type-2 sentence, add a directed edge from each atom 
+of $\psi_s$ to each atom of $\varphi_s$; (iii) replace every pair of 
+edges $A \leftrightarrows B$ by an undirected edge; (iv) remove duplicate edges. 
+With $\tau_s=\mathrm{False}$ the atoms of $\varphi_s$ are thus not linked to each other.
 
-The parents $\pa_P(X)$ of an atom $X$ in $G_P$ are the atoms that reach $X$ via a directed path whose intermediate nodes (if any) are formula nodes, and its descendants $\mathrm{de}_P(X)$ are the atoms $Y\neq X$ reached from $X$ by a directed path of $G_P$ none of whose intermediate nodes is in $\pa_P(X)$ (Appendix~\ref{sec:prelim-dlcn}).
+The parents $\pa_P(X)$ of an atom $X$ in $G_P$ are the atoms that reach $X$ via 
+a directed path whose intermediate nodes (if any) are formula nodes, and its 
+descendants $\mathrm{de}_P(X)$ are the atoms $Y\neq X$ reached from $X$ by a directed 
+path of $G_P$ none of whose intermediate nodes is in $\pa_P(X)$.
 
 \begin{definition}[LMC(LCN)]\label{def:lmc-lcn}
-    Given an LCN $\cL$ with primal graph $G_P$, every atom $X$ is independent of its non-parent non-descendants $\bN_X=\bX\setminus(\{X\}\cup\pa_P(X)\cup\mathrm{de}_P(X))$ given $\pa_P(X)$: the assertion $(X\indep\bN_X\mid\pa_P(X))$, for each $X$ with $\bN_X\neq\varnothing$.
+    Given an LCN $\cL$ with primal graph $G_P$, every atom $X$ is independent of 
+    its non-parent non-descendants $\bN_X=\bX\setminus(\{X\}\cup\pa_P(X)\cup\mathrm{de}_P(X))$ 
+    given $\pa_P(X)$: the assertion $(X\indep\bN_X\mid\pa_P(X))$, for each $X$ with $\bN_X\neq\varnothing$.
 \end{definition}
 
 An assertion $(X \indep \bY \mid \bZ)$ holds in $p$ if $p(x,\by,\bz)\,p(\bz)=p(x,\bz)\,p(\by,\bz)$ for \emph{all} configurations $(x,\by,\bz)$ of $\{X\}\cup\bY\cup\bZ$ (Definition~\ref{def:ci}). The \emph{LCN distribution set}, a compact subset of the simplex $\Delta(2^{\bX})$ of joint distributions of the $2^n$ truth assignments to $\bX$, is
