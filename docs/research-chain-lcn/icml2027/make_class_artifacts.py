@@ -776,7 +776,9 @@ def table_bn(E, meta, solved, ref_by_key, bn, path_stem):
 
 ENGINES = {"ev0": ["cjt_scip", "cjt_couenne", "exact_scip", "exact_scip_ord",
                    "exact_couenne"],
-           "evid": ["cjt_scip", "cjt_scip_cut", "exact_scip"]}
+           # Under evidence the 2^n program is not run, and Couenne never
+           # certifies a conditional query (global_solvers).
+           "evid": ["cjt_scip", "cjt_scip_cut"]}
 ENGINE_NAME = {"cjt_scip": "CJT (SCIP)", "cjt_couenne": "CJT (Couenne)",
                "cjt_scip_cut": "CJT (SCIP, CVE cut)",
                "exact_scip": "Exact (SCIP)",

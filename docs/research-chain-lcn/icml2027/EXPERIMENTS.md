@@ -250,6 +250,14 @@ done
 
 After the runs (done 2026-12-03): the frozen archive now holds Phase 1-3 (`data/results_2026-12-02.tar.xz`, replacing `results_2026-12-01.tar.xz`; SHA-256 in `data/unpack_results.sh`), and the tables are regenerated: `make_class_artifacts.py` already files `nr_<topology>*` under its base topology, so the new sets fill the NR subclass of Polytrees and $k$-Trees (Tables 2, 3, 9, 10, the NR class tables and Figure 12) without further changes.
 
+## Evidence fixes (2026-12-03/04)
+
+A cross-check of every certified engine under evidence on the realizable sets, against CDVE (whose bounds are attained) and CVE (exact there), found two faults; commit 02d5ea3 fixes both (details in the commit and in `results/README.md`):
+- **Couenne** certified bounds tighter than attainable under evidence (10 of about 13,300 endpoints; worst min P(x2 | e) = 0.217 on `tree_fr_n20_9`, true 0), non-deterministically. Couenne now never certifies a conditional query (`global_solvers.COUENNE_EVIDENCE_UNTRUSTED`). Its duals at exactly 0 or 1 are no longer dropped (`cjt._clamp_unit`).
+- **The 2^n program** posed conditional queries as a ratio with P(e) >= 1e-6 and certified loose values (34 of 906 `exact_scip` evidence endpoints; min 0 instead of 0.684 on `tree_fr_n5_3`). It now uses CJT's Charnes-Cooper form, which is correct but SCIP rarely solves it (dual bound stuck at 0, LP Error -6, already on 5 atoms).
+
+Runs: `slurm/rerun_couenne_evidence.txt` (queue `queue_couenne_evidence.txt`, 6,018 tasks, 2026-12-03 14:10 to 2026-12-04 03:10): every `cjt_couenne` evidence run, now never certified (4,859 watchdog kills at the hour, as before the fix; 37 memory errors on the same instances). The 2^n program is **not run under evidence**: prior work evaluated it only without evidence, and `slurm/dropped_exact_evidence.txt` lists the 6,650 records removed from `results/`. Tables: `make_class_artifacts.py` lists only CJT (SCIP), with and without the cut, in the evidence engine table. Archive: `data/results_2026-12-04.tar.xz` (106,360 records).
+
 ## Size and schedule
 
 | Block | Lines | Tasks |
