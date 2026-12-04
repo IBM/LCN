@@ -680,6 +680,66 @@ def table_summary(E, meta, solved, ref_by_key, path):
         f.write("\\bottomrule\n\\end{tabular*}\n")
 
 
+_SUM_TOPO_TAG = {"Trees": "tree", "Polytrees": "poly", "$k$-Trees": "ktree",
+                 "DAGs": "dag", "all": "real"}
+_SUM_COMPILED = ("cve", "cve_eps_0.1", "ivbp", "cdve")
+
+
+def summary_numbers(E, meta, solved, ref_by_key):
+    """Macros \\clssum... for the Section 5 prose, from the same columns and
+    statistics as table_summary (Table summary), so text and table agree.
+    Column tags: R<topo> (realizable, R and D pooled), NR<topo>, real."""
+    cols = {}
+    for g, lab, keys in _summary_columns(meta):
+        tag = ("" if lab == "all" else "NR" if g.startswith("Almost")
+               else "R") + _SUM_TOPO_TAG[lab]
+        cols[tag] = keys
+
+    def mae(tag, run):
+        return cell_stats(E, solved, cols[tag], run)["mae_all"]
+
+    def solved_pct(tag, run):
+        c = cell_stats(E, solved, cols[tag], run)
+        return 100 * c["solved"] / c["runs"] if c["runs"] else float("nan")
+
+    def tmean(tag, run):
+        return mean_sd_time(cols[tag], run, solved)[0]
+
+    def trng(xs):
+        return rng(xs, f=_num)
+
+    rtags = [t for t in cols if t.startswith("R")]
+    nrtags = [t for t in cols if t.startswith("NR")]
+    for t, ks in cols.items():         # reference: coverage and time
+        note(f"sumcov{t}", _pct_cov(coverage(ref_by_key, ks)))
+        note(f"sumreftime{t}", fmt_mean_sd(tmean(t, REF)))
+    # realizable: reference coverage on the tree-like classes, times
+    note("sumcovRtpk", rng([100 * coverage(ref_by_key, cols[t]) for t in
+                            ("Rtree", "Rpoly", "Rktree")], f=lambda x:
+                           f"{x:.0f}"))
+    note("sumreftimeR", trng([tmean(t, REF) for t in rtags]))
+    note("sumexactRmax", m2(max(mae(t, r) for t in rtags
+                               for r in ("cve", "cdve"))))
+    note("sumcdvetimeR", trng([tmean(t, "cdve") for t in rtags]))
+    note("sumcvetimeRtp", trng([tmean(t, "cve") for t in ("Rtree", "Rpoly")]))
+    for t in ("Rktree", "Rdag"):
+        note(f"sumcvesolved{t}", f"{solved_pct(t, 'cve'):.0f}")
+    note("sumloopyR", rng([mae(t, r) for t in ("Rktree", "Rdag")
+                           for r in ("ivbp", "l2u")]))
+    note("sumarielRloopy", rng([mae(t, "ariel") for t in ("Rktree", "Rdag")]))
+    # almost-realizable: every compiled method loose
+    note("sumcompNR", rng([mae(t, r) for t in nrtags for r in _SUM_COMPILED]))
+    note("sumcdveNR", rng([mae(t, "cdve") for t in nrtags]))
+    note("sumarielNR", rng([mae(t, "ariel") for t in nrtags]))
+    # realistic (pooled)
+    if "real" in cols:
+        for r in SUMMARY_RUNS:
+            note(f"sumreal{re.sub('[^a-z]', '', r)}", m2(mae("real", r)))
+            note(f"sumrealsolved{re.sub('[^a-z]', '', r)}",
+                 f"{solved_pct('real', r):.0f}")
+        note("sumrealcomp", rng([mae("real", r) for r in _SUM_COMPILED]))
+
+
 def table_by_method_time(meta, solved, path, sd=False, groups=None):
     """Layout F, time: mean (+- standard deviation if ``sd``) over the
     finished runs, superscript = % of runs finished (reference: fully
@@ -1204,6 +1264,79 @@ def fig_cactus(keep, meta, solved, ref_by_key):
     plt.close(fig)
 
 
+# Figure cactus-cjt: CJT (SCIP) coverage on R, D, NR and the application LCNs
+CJT_COVER_GROUPS = (
+    ("Synthetic LCNs", (
+        ("R", lambda m: m["cls"] in TOPO.values() and m["sub"] == "sparse"),
+        ("D", lambda m: m["cls"] in TOPO.values() and m["sub"] == "dense"),
+        ("NR", lambda m: m["cls"] == "Almost-realizable"))),
+    ("Realistic LCNs", (
+        ("Emergency response", lambda m: m["cls"] == "Emergency response"
+         and m["sub"] == "chain-graph reading"),
+        ("Healthcare", lambda m: m["cls"] == "Healthcare"
+         and m["sub"] == "chain-graph reading"),
+        ("Operations", lambda m: m["cls"] == "Operations"
+         and m["sub"] == "chain-graph reading"))),
+)
+
+
+def fig_cactus_cjt(meta, solved):
+    """Column width, no evidence: share of instances on which CJT (SCIP)
+    certifies every bound within t seconds, inconsistent ones excluded; one
+    panel for the synthetic (R, D, NR) and one for the realistic application
+    LCNs (Emergency response, Healthcare, Operations); one curve per class
+    (each distinct LCN once per class) and a black curve for the whole panel
+    (each distinct LCN once). Writes
+    the cactuscjt... macros (counts per panel)."""
+    import matplotlib.pyplot as plt
+    ev0 = [k for k, m in meta.items() if k[1] == "ev0" and m.get("cls")]
+    fig, axes = plt.subplots(1, 2, figsize=(3.4, 2.5), sharey=True)
+    for ax, (title, groups), tag in zip(axes, CJT_COVER_GROUPS,
+                                        ("syn", "real")):
+        curves, union = [], {}
+        for lab, pred in groups:
+            ks = dedupe([k for k in ev0 if pred(meta[k])], meta)
+            for k in ks:
+                union.setdefault(fingerprint(k[2]), k)
+            curves.append((lab, ks))
+        curves.append(("all", list(union.values())))
+        for i, (lab, ks) in enumerate(curves):
+            ts = sorted(TIMES[(k, REF)] for k in ks
+                        if solved.get((k, REF)) == "ok")
+            n = len(ks)
+            is_all = lab == "all"
+            col = mk.INK if is_all else mk.PAL[i]
+            ys = [100 * j / n for j in range(1, len(ts) + 1)]
+            ax.step(ts, ys, where="post", color=col,
+                    lw=1.6 if is_all else 1.0,
+                    ls="-" if is_all else ("-", "--", "-.", ":", "-")[i],
+                    label=f"{lab} ({n:,})", zorder=3 if is_all else 2)
+            if is_all:
+                note(f"cactuscjt{tag}n", f"{n:,}")
+                note(f"cactuscjt{tag}cert", f"{len(ts):,}")
+                note(f"cactuscjt{tag}pct", pc(len(ts) / n))
+                within = sum(t <= 60 for t in ts)
+                note(f"cactuscjt{tag}minute", pc(within / n))
+        ax.set_xscale("log")
+        ax.set_xlim(0.3, LIMIT * 1.3)
+        ax.set_xticks([1, 10, 100, 1000])
+        ax.set_ylim(0, 104)
+        ax.axhline(100, color=mk.INK2, lw=0.6, ls="--", zorder=1)
+        ax.set_title(title, fontsize=7.5, color=mk.INK)
+        ax.set_xlabel("time per instance [s]", fontsize=6.5, color=mk.INK)
+        mk._style_axes(ax)
+        ax.tick_params(labelsize=6)
+        ax.legend(fontsize=5.2, frameon=False, loc="upper left",
+                  bbox_to_anchor=(-0.02, -0.25), ncol=1, handlelength=2.2,
+                  handletextpad=0.4, labelspacing=0.2, borderaxespad=0)
+    axes[0].set_ylabel("instances fully certified [%]", fontsize=6.5,
+                       color=mk.INK)
+    fig.subplots_adjust(left=0.14, right=0.98, top=0.91, bottom=0.37,
+                        wspace=0.1)
+    mk._save(fig, FIG, "cactus-cjt")
+    plt.close(fig)
+
+
 NR_RUNS = ["cve", "cdve", "ivbp", "ariel", "cjt_ipopt"]
 
 
@@ -1513,6 +1646,9 @@ def prose_numbers(keep, E, meta, solved, ref_by_key):
         ok = [r for r in rs if r["status"] == "ok"]
         note(f"sweep{tag}n", str(len(rs)))
         note(f"sweep{tag}cert", str(len(ok)))
+        # prose: "none", "all" or the count
+        note(f"sweep{tag}certword", "none" if not ok else "all"
+             if len(ok) == len(rs) else str(len(ok)))
         note(f"sweep{tag}per", str(len(next(iter(g.values())))))
         nl = [(r.get("nlp_stats") or {}).get("n_nonlinear") for r in rs]
         nl = [x for x in nl if x is not None]
@@ -1842,6 +1978,7 @@ def main():
     # main text (layout F): overall MAE; appendix: time +- sd
     table_summary(E, meta, solved, ref_by_key,
                   os.path.join(OUT, "class-summary.tex"))
+    summary_numbers(E, meta, solved, ref_by_key)
     table_by_method_mae(E, meta, solved, ref_by_key,
                         os.path.join(OUT, "class-bymethod-mae.tex"))
     table_instances(meta, ref_by_key, os.path.join(OUT, "class-instances.tex"))
@@ -1882,6 +2019,7 @@ def main():
     table_stats(E, meta, solved)
     table_stats(E, meta, solved, ev="evid")
     fig_cactus(keep, meta, solved, ref_by_key)
+    fig_cactus_cjt(meta, solved)
     fig_evidence(E, meta, solved, ref_by_key)
     fig_evidence_main(E, meta, solved, ref_by_key)
     prose_numbers(keep, E, meta, solved, ref_by_key)

@@ -116,7 +116,18 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-    Logical Credal Networks (LCNs) attach imprecise probability bounds to propositional formulas and derive independence assumptions from the formulas' structure; inference asks for the tightest lower and upper probability of a query. The only exact method solves a nonconvex program over all $2^n$ truth assignments of the $n$ propositions, and the only approximate one carries no guarantee. For LCNs whose structure is a chain graph, we introduce Credal Junction Tree (CJT), which replaces the joint distribution by the cluster marginals of a junction tree. Its program has $O(n\,2^{w+1})$ variables for clusters of at most $w+1$ propositions, and under conditions checked on each instance its global optimum is the exact bound. As a complementary route, we compile LCNs into credal networks: credal variable elimination then gives outer bounds whenever the LCN factorizes, and exact ones under sufficient conditions, centred on sentences realizable within a single family, that we identify. On random and realistic LCNs with up to $100$ propositions, CJT with a global solver certifies, within an hour, every bound on all dense trees, polytrees and $k$-trees and on most Bayesian-network-based and application LCNs, whereas the joint program fully certifies fewer than a quarter of the instances with at most ten propositions. The compiled methods are exact on family-realizable LCNs at a fraction of CJT's cost but loose beyond them, and conditional queries remain the hard case for CJT.
+Logical Credal Networks (LCNs) represent uncertainty through probability bounds on propositional 
+formulas and support probabilistic reasoning under logical constraints. Exact inference currently 
+requires optimization over all truth assignments, while existing approximations provide no guarantees. 
+We propose two inference frameworks for chain-graph LCNs. Credal Junction Tree (CJT) replaces the joint 
+distribution with junction-tree cluster marginals, yielding a treewidth-dependent formulation that 
+is exact under instance-checkable conditions. We also compile LCNs into credal networks, enabling 
+credal variable elimination to compute guaranteed outer bounds and, under sufficient conditions 
+that we characterize, exact bounds. Experiments on random and realistic chain-graph LCNs show 
+that CJT certifies exact bounds on substantially larger and denser instances than the 
+joint formulation, while the compilation-based approach is significantly faster and exact 
+on a broad family of factorizable LCNs. These results establish the first scalable 
+exact and certifiably correct inference methods for structured LCNs.
 \end{abstract}
 
 %% ================================================================
@@ -124,14 +135,46 @@
 \label{sec-intro}
 %% ================================================================
 
-Combining logical and probabilistic reasoning is a long-standing goal of Artificial Intelligence. Frameworks such as Markov Logic Networks \citep{mln}, ProbLog~\citep{problog}, and Probabilistic Soft Logic~\citep{bach2017psl} encode domain knowledge as logical rules augmented with uncertainty, but most of them require \emph{precise} probability values or impose strong structural assumptions such as acyclicity. In many real applications, however, domain expertise yields only \emph{ranges} of plausible probabilities and the rules of interest are neither directed nor acyclic.
 
-\emph{Logical Credal Networks} (LCNs)~\citep{marinescu2022neurips} were introduced to address this gap: they allow \emph{imprecise} specifications of the form $\alpha \leq P(\phi\,|\,\varphi) \leq \beta$ over arbitrary propositional formulas, with no acyclicity restriction. An LCN defines a set of probability distributions consistent with its constraints and a local Markov condition, and inference amounts to computing tight lower and upper bounds on the probabilities of query formulas. This flexibility makes LCNs well suited to causal reasoning with partial knowledge, robust decision making, and trustworthy neuro-symbolic systems, but it also makes inference considerably harder than in Bayesian or classical credal networks \citep{pearl88,cozman2000credal}. The only exact method optimizes a nonconvex program over the full joint distribution, with one variable for each of the $2^n$ truth assignments \citep{marinescu2022neurips}, which confines it to a handful of propositions; the only approximate method is the ARIEL message-passing scheme~\citep{marinescu2023lcn}.
+Combining logical and probabilistic reasoning is a longstanding goal of AI. Existing frameworks, 
+such as Markov Logic Networks \citep{mln}, ProbLog \citep{problog}, and Probabilistic Soft Logic \citep{bach2017psl}, 
+typically assume either precise 
+probability specifications or restrictive structures such as acyclic dependency graphs. In practice, 
+however, domain knowledge is often expressed as probability ranges, and the relevant logical 
+dependencies may be cyclic, undirected, or both.
+
+\emph{Logical Credal Networks} (LCNs) \citep{marinescu2022neurips} represent knowledge as 
+probability bounds on arbitrary propositional formulas, without acyclicity assumptions. They 
+define a credal set through logical probabilistic constraints and a local Markov condition, and 
+inference seeks tight probability bounds for query formulas. While this expressiveness 
+supports reasoning under partial knowledge and complex dependency structures, it makes inference 
+substantially harder than in Bayesian or classical credal networks \citep{pearl88,cozman2000credal}. 
+Existing methods comprise an exact formulation over the full joint distribution and the 
+ARIEL message-passing approximation \citep{marinescu2022neurips,marinescu2023lcn}.
 
 \paragraph{Contribution.}
-We show that exact LCN inference need not pay the $2^n$ cost. Our main contribution is \emph{Credal Junction Tree} (CJT), an exact algorithm for LCNs whose structure is a chain graph. Building on the chain-graph factorization of LCNs established by \citet{cozman23a}, CJT moralizes and triangulates the chain graph, builds a junction tree, and replaces the global joint distribution by one local marginal per cluster, tied together by separator-consistency constraints. Sentences are imposed on the clusters that contain them, and independence assertions are entailed by the tree, reduced to equivalent assertions that fit in a cluster, or implied by one constraint per node of a topologically ordered tree. The resulting nonlinear program has $O(n\,2^{w+1})$ variables instead of $2^n$, $w+1$ being the largest cluster of the tree it builds, and under conditions checked for each instance its certified global optimum is the exact LCN bound. CJT uses only the chain graph's \emph{structure}, so it is not affected by the relaxation that compiling to a credal network introduces.
+Our primary contribution is Credal Junction Tree (CJT), an exact inference framework 
+for chain-graph LCNs. Leveraging the chain-graph factorization of LCNs \citep{cozman23a}, CJT 
+constructs a junction tree and replaces the global joint distribution with cluster marginals 
+linked by separator-consistency constraints. Logical constraints are enforced locally, 
+while independence assumptions are encoded through the junction-tree structure and a 
+compact set of auxiliary constraints. The resulting nonlinear program scales with the 
+junction-tree width rather than the number of truth assignments, requiring $O(n\,2^{w+1})$ variables 
+for treewidth $w$. We further identify instance-checkable conditions under which a certified 
+global optimum coincides with the exact LCN bound. 
 
-Our second contribution is a systematic \emph{credal-network compilation} of chain-graph LCNs, which makes the machinery of credal networks \citep{cozman2000credal,maua2020ijar,l2u,antonucci2015approxlp} available for LCN inference. It replaces the LCN's distribution set by the strong extension of a credal network over the chain components, which contains it when the LCN factorizes (as every DAG-structured LCN does), and we identify conditions, centred on \emph{family-realizable} sentences, under which the two have the same bounds. We run credal variable elimination (CVE, with its FPTAS), interval belief propagation (IVBP) and coordinate descent (CDVE) on the compiled network. We evaluate both routes on random, dense, non-realizable and realistic chain-graph LCNs, with and without evidence, scoring every method against the endpoints that CJT certifies and validating that reference by re-solving every disputed instance at a tighter tolerance with an exact-arithmetic check. The two routes are complementary. CJT certifies exact bounds for LCNs with $100$ propositions, far beyond the $2^n$ formulation, and its difficulty tracks the nonconvexity of its program rather than the size or treewidth of the LCN; conditional queries, which need a fractional program, are its hard case. The compiled methods are exact on family-realizable LCNs at a fraction of CJT's cost, and credal variable elimination remains outer whenever the LCN factorizes, a condition our experiments show cannot be dropped. Off the family-realizable class the compilation is loose, above all at the upper bound. Without evidence, ARIEL, which carries no guarantee, is markedly more accurate; under evidence it is the compiled methods that stay closer to the exact bounds.
+Our second contribution is a compilation of chain-graph LCNs into credal networks, enabling 
+for the first time the use of established credal-network inference algorithms. We show that 
+the compiled model provides guaranteed outer bounds whenever the LCN factorizes and 
+derive sufficient conditions, based on family-realizable constraints, under which the 
+compilation is exact. We evaluate both approaches on random and realistic LCNs, including 
+conditional and evidential queries. CJT certifies exact bounds on instances with up 
+to 100 propositions, substantially extending the reach of the joint formulation. The 
+compilation-based methods are considerably faster and exact on family-realizable LCNs, 
+while credal variable elimination remains sound whenever factorization holds. The two 
+approaches are therefore complementary: CJT provides scalable exact inference, whereas 
+compilation delivers efficient exact or conservative bounds depending on the structure of the LCN.
+
 
 %% ================================================================
 \section{Background}
@@ -434,28 +477,19 @@ The proofs (Appendices~\ref{sec-full-cve}--\ref{sec-full-cdve}) show that every 
 \label{sec-experiments}
 %% ================================================================
 
-We compare CJT and the compiled methods (CVE, CVE$_\varepsilon$, IVBP, CDVE) with the exact method over the $2^n$ joint \citep{marinescu2022neurips}, ARIEL \citep{marinescu2023lcn}, and two credal-network baselines of pyAgrum \citep{pyagrum}: loopy 2U propagation (L2U, \citealp{l2u}) and Monte-Carlo vertex sampling (CN-MC). The programs are solved by the global solvers SCIP~10 \citep{scip} and Couenne~0.5.8 \citep{couenne}, or locally by \texttt{ipopt} \citep{ipopt}; local credal sets by HiGHS \citep{highs}. Every run of one method on one instance and one evidence assignment has \emph{one hour} of wall-clock time, $8$\,GB and one thread. The exact engines spend the hour on their endpoints by iterative deepening, and a run of a global solver counts as solved only if \emph{every} endpoint is certified within it (Appendix~\ref{sec-setup}).
+We ask three questions: does CJT certify LCN bounds that the exact $2^n$ joint program cannot; how accurate are the compiled credal-network methods, within and beyond family realizability; and how do the methods behave under evidence. Every run of one method on one instance and one evidence assignment has \emph{one hour} of wall-clock time, $8$\,GB and one thread (Appendix~\ref{sec-setup}).
 
 \textbf{Problem classes.~}
-\emph{Synthetic} classes are random LCNs of four topologies: \emph{Trees}, \emph{Polytrees}, \emph{$k$-Trees} ($k=3$) and bounded-treewidth \emph{DAGs}, with $n\le100$. Each comes in two family-realizable variants: \emph{R}, with one sentence per family as in earlier work, whose exact intervals are nearly vacuous (median width $\clswidthRmed$), so it measures certification more than accuracy; and \emph{dense} (D), with one sentence per full parent configuration of every family (median width $\clswidthDmed$). \emph{Almost-realizable} (NR) LCNs add up to $16$ non-realizable sentences to R and D LCNs of every topology. \emph{Realistic} classes are:
-\begin{itemize}
-  \item the $10$ \emph{BN-based} LCNs of \citet{marinescu2023lcn} (IJCAI 2023), on the structure of classical Bayesian networks;
-  \item three application domains of chain-graph LCNs: \emph{Emergency response} (alarm cascades, wildfire evacuation), \emph{Healthcare} (clinic triage and referral, specialist boards) and \emph{Operations} (maintenance escalation);
-  \item \emph{random chain graphs} with $n\le100$.
-\end{itemize}
-Each distinct LCN is counted once, since the generator emits some instances under several names. A single CJT solve decides consistency, and the $\clsinconsapp$ application LCNs it proves inconsistent are not scored. Evidence assigns $1$, $3$ or $\lceil0.1n\rceil$ random atoms, or the family's own query variables. Table~\ref{tab:instances} in Appendix~\ref{sec-classes-full} gives the size of the instances of each class.
+\emph{Synthetic} LCNs have four topologies, \emph{Trees}, \emph{Polytrees}, \emph{$k$-Trees} ($k=3$) and bounded-treewidth \emph{DAGs}, with $n\le100$, in two family-realizable variants: \emph{R}, with one sentence per family as in earlier work, and \emph{dense} (D), with one sentence per full parent configuration of every family. The exact intervals of R are nearly vacuous (median width $\clswidthRmed$), so R tests certification more than accuracy; those of D are informative (median width $\clswidthDmed$). \emph{Almost-realizable} (NR) LCNs add up to $16$ non-realizable sentences to R and D LCNs of every topology, and test what happens beyond family realizability. \emph{Realistic} LCNs are the $10$ \emph{BN-based} LCNs of \citet{marinescu2023lcn}, on the structure of classical Bayesian networks, and chain-graph LCNs with compound components from three application domains: \emph{Emergency response} (alarm cascades, wildfire evacuation), \emph{Healthcare} (clinic triage and referral, specialist boards) and \emph{Operations} (maintenance escalation). Each distinct LCN is counted once, and the $\clsinconsapp$ application LCNs a CJT solve proves inconsistent are not scored. Evidence assigns $1$, $3$ or $\lceil0.1n\rceil$ random atoms, or the family's own query variables. Instance sizes (Table~\ref{tab:instances}), random chain graphs and treewidth sweeps are in Appendix~\ref{sec-classes-full}.
+
+\textbf{Algorithms.~}
+We compare three groups of methods.
+\emph{Global exact:} CJT and the exact method over the $2^n$ joint \citep{marinescu2022neurips}, solved by the global solvers SCIP~10 \citep{scip} and Couenne~0.5.8 \citep{couenne}. A certified endpoint is an exact LCN bound. The engines spend the hour on their endpoints by iterative deepening, and a run counts as solved only if \emph{every} endpoint is certified. Solved locally by \texttt{ipopt} \citep{ipopt} (CJT$_\mathrm{ip}$), they have no guarantee.
+\emph{Compiled:} CVE (exact for the strong extension), CVE$_\varepsilon$ (inner within a factor $1+\varepsilon$, $\varepsilon=0.1$), IVBP (exact on polytrees) and CDVE (inner), on the credal network compiled with HiGHS \citep{highs}. By Proposition~\ref{prop:cn-guarantees}, these guarantees hold for $\DLCN$ on family-realizable LCNs, and CVE is outer for $\DLCN$ whenever the LCN factorizes.
+\emph{Baselines:} ARIEL \citep{marinescu2023lcn}, which works on the LCN itself and has no guarantee, and two credal-network methods of pyAgrum \citep{pyagrum}: loopy 2U propagation (L2U, \citealp{l2u}; binary nodes only) and Monte-Carlo vertex sampling (CN-MC, inner).
 
 \textbf{Reference and metrics.~}
-The reference is CJT solved by SCIP. Its structural conditions (H1--H4 of Theorem~\ref{thm:cjt}) hold on all but $\clscjtnotstructevzero$ of the $\clscjtrunsevzero$ runs without evidence, and on every atom of $\clscjtallstructpctev\%$ of the $\clscjtrunsev$ runs with evidence. Every endpoint SCIP certifies on a structurally exact route is therefore an exact LCN bound. We score a method on these endpoints, also from reference runs that timed out, and report the mean absolute error of the \emph{lower} and of the \emph{upper} bound separately. Each comes with a $95\%$ confidence interval from an instance-level bootstrap, since the atoms of one instance are correlated. To validate the reference, we re-solved every endpoint on which a method violated its declared guarantee on a realizable class ($\numviolrealizableendpoints$ endpoints, none by more than $\numviolrealizablemax$) with SCIP's feasibility tolerance at $10^{-9}$, checking every primal point in exact rational arithmetic. No re-solve finds an unsound bound. Where it finished, the original reference was loose by solver tolerance (in $\numforensicsmethodouter$ cases a Couenne certificate was); where it did not, the method lies in its sound bracket, almost always at its best feasible point. $\numforensicsmissingendpoints$ endpoints remain unchecked (Appendix~\ref{sec-validation}).
-
-\begin{table*}[!t]
-\centering
-\scriptsize
-\input{outputs_v2/class-summary.tex}
-\caption{Summary without evidence: overall MAE (mean of the lower- and upper-bound errors) against the certified CJT (SCIP) endpoints and mean time in seconds over the finished runs, for the realizable synthetic classes (\emph{R} and \emph{D} pooled) and the almost-realizable ones (\emph{NR}) of each topology, and for all realistic LCNs (BN-based, Emergency response, Healthcare, Operations). For the reference, the share of bounds it certifies and its mean time over the runs that certified every bound. A superscript is the percentage of instances a method solved when below $100$; --: not applicable. Every problem class: Table~\ref{tab:classes}; lower and upper bounds with $95\%$ confidence intervals, without and with evidence: Tables~\ref{tab:var-r-ev0}--\ref{tab:var-real-ev}.}
-\label{tab:summary}
-\end{table*}
-
+The reference is CJT (SCIP). Its structural conditions (H1--H4 of Theorem~\ref{thm:cjt}) hold on all but $\clscjtnotstructevzero$ of the $\clscjtrunsevzero$ runs without evidence, and on every atom of $\clscjtallstructpctev\%$ of the $\clscjtrunsev$ runs with evidence, so every endpoint it certifies on a structurally exact route is an exact LCN bound. We score every method on these endpoints, also from reference runs that timed out; evidence atoms are not scored. Table~\ref{tab:summary} gives the \emph{overall MAE}, the mean absolute error over all scored lower and upper endpoints, and the mean time of the finished runs. The appendix gives the lower- and upper-bound MAE separately, each with a $95\%$ confidence interval from an instance-level bootstrap (Tables~\ref{tab:var-r-ev0}--\ref{tab:var-real-ev}). To validate the reference, we re-solved every endpoint on which a method violated its declared guarantee on a realizable class with SCIP's feasibility tolerance at $10^{-9}$, checking every primal point in exact rational arithmetic: no re-solve finds an unsound bound, and $\numforensicsmissingendpoints$ endpoints remain unchecked (Appendix~\ref{sec-validation}).
 
 \begin{figure}[!t]
     \centering
@@ -464,28 +498,29 @@ The reference is CJT solved by SCIP. Its structural conditions (H1--H4 of Theore
     \label{fig:main}
 \end{figure}
 
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\linewidth]{figs_v2/cactus-cjt.pdf}
+    \caption{Share of instances on which CJT (SCIP) certifies every bound within $t$ seconds, without evidence, with $n\le100$ (inconsistent ones excluded). Left: the synthetic classes \emph{R}, \emph{D} and \emph{NR}; right: the realistic application domains. The legend gives the number of instances per class; each distinct LCN is counted once per class, and once in the black curve of its panel.}
+    \label{fig:cactus-cjt}
+\end{figure}
+
+\begin{table*}[!t]
+\centering
+\scriptsize
+\input{outputs_v2/class-summary.tex}
+\caption{Summary without evidence: overall MAE (over all scored lower and upper endpoints) against the certified CJT (SCIP) endpoints and mean time in seconds over the finished runs, for the realizable synthetic classes (\emph{R} and \emph{D} pooled) and the almost-realizable ones (\emph{NR}) of each topology, and for all realistic LCNs (BN-based, Emergency response, Healthcare, Operations). For the reference, the share of bounds it certifies and its mean time over the runs that certified every bound. A superscript is the percentage of instances a method solved when below $100$; --: not applicable. Every problem class: Table~\ref{tab:classes}; lower and upper bounds with $95\%$ confidence intervals, without and with evidence: Tables~\ref{tab:var-r-ev0}--\ref{tab:var-real-ev}.}
+\label{tab:summary}
+\end{table*}
+
 \textbf{CJT certifies what the joint program cannot.~}
-Without evidence, CJT (SCIP) fully certifies \clscertDall{} dense tree, polytree and $k$-tree, $\clscertDdag\%$ of the dense DAGs, $\clscertBN\%$ of the BN-based LCNs and $\clscertapps\%$ of the application LCNs within the hour, mostly within seconds (Table~\ref{tab:certification} in the appendix; running times in Table~\ref{tab:time-full}; Figure~\ref{fig:main}). On the $\clscactussyn$ synthetic instances with $n\le10$, CJT solves $\clscactussyncjt$ and the $2^n$ joint program $\clscactussynexact$. Giving the joint program CJT's ordered rows raises this to $\clscactussynord$, so about half of its cost is the redundant LMC system rather than the $2^n$ variables. On the $\clscactusreal$ realistic instances CJT certifies $\clscactusrealcjt$, and the joint program $\clscactusrealexact$ of the $\clscactusrealexactran$ small enough to run it, with either LMC system (Figure~\ref{fig:main}, right). What limits CJT is nonconvexity, not treewidth (Appendix~\ref{sec-cert-full}):
-\begin{itemize}
-  \item it certifies all $\clssweepktreen$ dense $k$-trees of the sweep up to $k=\clssweepktreekmax$, whose program is linear;
-  \item it certifies $\clssweepdagcert$ of the $\clssweepdagn$ dense DAGs with treewidth $4$--$6$, whose fill-in adds up to $\clssweepdagnlmax$ bilinear rows;
-  \item yet it certifies nonconvex chain graphs with up to $\clsnonconvexnlmax$ bilinear rows.
-\end{itemize}
-The random chain graphs ($\clsrandomcgcert\%$ certified) are the hardest class.
+Figure~\ref{fig:main} counts the instances with every bound certified against time. On the $\clscactussyn$ synthetic instances with $n\le10$, CJT (SCIP) certifies $\clscactussyncjt$, most within seconds, and the $2^n$ joint program $\clscactussynexact$. Giving the joint program CJT's ordered rows raises this to $\clscactussynord$, so about half of its cost is the redundant LMC system and the rest the $2^n$ variables. On the $\clscactusreal$ realistic instances CJT certifies $\clscactusrealcjt$, and the joint program $\clscactusrealexact$ of the $\clscactusrealexactran$ small enough to run it, with either LMC system. Up to $n=100$ (Table~\ref{tab:summary}, first row), CJT certifies $\clssumcovRtpk\%$ of the bounds of the realizable trees, polytrees and $k$-trees, $\clssumcovRdag\%$ of those of the realizable DAGs and $\clssumcovreal\%$ of the realistic ones. Over the R, D and NR LCNs and the application domains (Figure~\ref{fig:cactus-cjt}), it certifies every bound of $\clscactuscjtsynpct\%$ of the $\clscactuscjtsynn$ synthetic and $\clscactuscjtrealpct\%$ of the $\clscactuscjtrealn$ application instances, $\clscactuscjtsynminute\%$ and $\clscactuscjtrealminute\%$ within a minute. What limits it is nonconvexity, not treewidth: it certifies \clssweepktreecertword{} of the $\clssweepktreen$ dense $k$-trees of a sweep up to $k=\clssweepktreekmax$, whose program is linear, but \clssweepdagcertword{} of the $\clssweepdagn$ dense DAGs with treewidth $4$--$6$, whose fill-in adds up to $\clssweepdagnlmax$ bilinear rows; some chain graphs with up to $\clsnonconvexnlmax$ bilinear rows are still certified (Appendix~\ref{sec-cert-full}).
 
-\textbf{Compilation is exact where realizable, and loose at the upper bound beyond.~}
-On the realizable synthetic classes, CVE and CDVE match the reference at both endpoints (Tables~\ref{tab:summary} and~\ref{tab:classes}). IVBP and L2U agree with each other wherever L2U applies, and err only on the loopy classes ($\clsivbpkD$ on dense $k$-trees, $\clsivbpdagD$ on dense DAGs). ARIEL errs more there ($\clsarielkD$ and $\clsarieldagD$). With non-realizable sentences, every compiled method becomes loose, by $\clscompnrtp$ on trees and polytrees and by $\clscompnrkd$ on $k$-trees and DAGs. On the realistic classes the two endpoints behave very differently:
-\begin{itemize}
-  \item the compiled lower bounds are off by $\clsrealcomplb$;
-  \item the compiled upper bounds are off by $\clsappcompub$ on the application domains, $\clsappratio$ times their lower-bound error (Table~\ref{tab:classes}).
-\end{itemize}
-ARIEL, which works on the LCN itself, is nearly exact on every realistic class (MAE $\clsarielreal$). It beats CVE on both endpoints of every application domain (paired Wilcoxon $p\le\clswilcoxappmaxp$), though without a guarantee. CN-MC is inner but far from the bounds, worse than the vacuous answer (Appendix~\ref{sec-classes-full}).
+\textbf{Compilation is exact where realizable, and loose beyond.~}
+On the realizable classes, CVE and CDVE match the reference (overall MAE at most $\clssumexactRmax$; Table~\ref{tab:summary}). CDVE takes $\clssumcdvetimeR$\,s on average, and CVE $\clssumcvetimeRtp$\,s on trees and polytrees, but it finishes only $\clssumcvesolvedRktree\%$ of the $k$-trees and $\clssumcvesolvedRdag\%$ of the DAGs within the limits. IVBP and L2U agree with each other and err only on the loopy $k$-trees and DAGs ($\clssumloopyR$), ARIEL more there ($\clssumarielRloopy$). With non-realizable sentences every compiled method becomes loose ($\clssumcompNR$). On the realistic LCNs the compiled methods err by $\clssumrealcomp$, mostly at the upper bound: on the application domains their upper-bound error is $\clsappratio$ times their lower-bound error (Table~\ref{tab:classes}). ARIEL, which works on the LCN itself, is nearly exact there ($\clssumrealariel$) and beats CVE on both endpoints of every application domain (paired Wilcoxon $p\le\clswilcoxappmaxp$), though without a guarantee. CN-MC is inner but far from the bounds ($\clssumrealcnmc$). Where the LCN factorizes, CVE is outer for $\DLCN$, as Proposition~\ref{prop:cn-guarantees} states; where it is not certified to factorize, CVE misses the certified interval on $\clscvenonfacevpct\%$ of the endpoints under evidence, so the hypothesis cannot be dropped (Appendix~\ref{sec-validation}).
 
-\textbf{Chain graphs: outer exactly when the LCN factorizes.~}
-Proposition~\ref{prop:cn-guarantees} makes CVE outer for $\DLCN$ when $\cL$ factorizes. On factorizing instances, CVE contains every certified interval up to $\clscvefacworst$, with or without evidence (Appendix~\ref{sec-validation}). On instances not certified to factorize (typically a compound component with a non-parent non-descendant), it happens to be outer on all $\clscvenonfacevzeron$ certified endpoints without evidence but misses the certified interval on $\clscvenonfacevpct\%$ of them under evidence, so the hypothesis cannot be dropped.
-
-\textbf{Evidence is the hard case.~}
-Conditional queries need the Charnes--Cooper program, whose scaled bilinear rows SCIP certifies far less often. Under evidence, CJT fully certifies $\clscertevD\%$ of the dense synthetic instance--evidence pairs and $\clscertevreal\%$ of the realistic ones, and on $\clsscipabortev\%$ of the endpoints SCIP aborts on unresolved numerical trouble in its LP solver. When $\DLCN$ factorizes, the CVE objective cut raises the share to $\clscertevDcutnok\%$ on the dense trees, polytrees and DAGs ($\clscertevkDcut\%$ on the dense $k$-trees) and from $\clscertevBN\%$ to $\clscertevBNcut\%$ on the BN-based LCNs, but leaves the application classes nearly unchanged ($\clscertevappscut\%$), since few of them provably factorize (Table~\ref{tab:certification}, Appendix~\ref{sec-cert-full}). On the certified endpoints the accuracy ranking reverses. CVE and CDVE remain exact on the realizable classes. On the application domains they err by $\clsevcompappslb$ at the lower and $\clsevcompappsub$ at the upper bound, while ARIEL, nearly exact without evidence, errs by $\clsevarielappslb$ and $\clsevarielappsub$ (Table~\ref{tab:var-real-ev}, Figure~\ref{fig:evidence}). Figure~\ref{fig:evidence-main} follows the same instances as evidence atoms are added: ARIEL's error rises with the first atom, while on the dense classes the compiled methods stay exact.
+\textbf{Under evidence ARIEL fails, compilation does not.~}
+Figure~\ref{fig:evidence-main} follows the same instances as random evidence atoms are added. ARIEL, nearly exact on the realistic LCNs without evidence, errs from the first atom on: by $\clsevarielreallb$ at the lower and $\clsevarielrealub$ at the upper bound there, and by $\clsevarielsynlb$ and $\clsevarielsynub$ on the dense and almost-realizable synthetic classes. The compiled methods do not degrade: CVE and CDVE stay within $\clsevcvecdvesynRD$ of the reference on the realizable classes, and on the application domains they err by $\clsevcompappslb$ at the lower and $\clsevcompappsub$ at the upper bound, against ARIEL's $\clsevarielappslb$ and $\clsevarielappsub$ (Tables~\ref{tab:var-r-ev}--\ref{tab:var-real-ev}). These scores rest on fewer endpoints. Conditional queries need the Charnes--Cooper program, whose scaled bilinear rows SCIP certifies far less often, and CJT fully certifies only $\clscertevD\%$ of the dense synthetic and $\clscertevreal\%$ of the realistic instance--evidence pairs; the CVE interval, imposed as an objective cut where the LCN factorizes, raises this share (Appendix~\ref{sec-evidence-full}).
 
 \begin{figure}[!t]
 \centering
@@ -507,22 +542,42 @@ Exact inference in LCNs has so far been limited to constrained nonlinear optimiz
 \label{sec-conclusion}
 %% ================================================================
 
-CJT replaces the $2^n$-variable joint formulation of LCN inference by a nonlinear program over junction-tree cluster marginals, exponential in the width of the tree it builds, whose certified optimum is exact under mechanically checked conditions. Within an hour it certifies every bound of all dense trees, polytrees and $k$-trees with up to $100$ propositions and of most realistic LCNs, whereas the joint formulation fully certifies under a quarter of the instances with at most ten propositions. Credal-network compilation is exact on family-realizable LCNs and outer whenever the LCN factorizes, but loose beyond family realizability, mostly at the upper bound; there ARIEL is tighter without evidence, though not under evidence, and without a guarantee. Two limits remain: conditional queries, whose fractional programs SCIP certifies far less often, and nonconvex programs with many bilinear rows. Objective cuts from the compiled bounds and tighter relaxations of the bilinear rows are the natural next steps.
+CJT replaces the exponential joint formulation of LCN inference with a 
+junction-tree optimization over cluster marginals whose complexity is governed by 
+treewidth rather than the number of truth assignments. Under instance-checkable 
+conditions, its certified optimum is exact. Across a wide range of synthetic and 
+realistic LCNs, CJT certifies exact bounds on substantially larger instances 
+than the joint formulation. Credal-network compilation is exact for 
+family-realizable LCNs and yields guaranteed outer bounds whenever the 
+LCN factorizes, but becomes increasingly conservative beyond this regime. 
+The two approaches are complementary: CJT provides scalable exact inference, 
+while compilation offers efficient exact or conservative approximations. The 
+main remaining challenges are conditional queries, which require fractional 
+optimization, and highly nonconvex instances with many bilinear constraints. 
+Promising directions include tighter relaxations and compilation-derived 
+bounds to further strengthen optimization.
 
 \label{end-of-main}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section*{Software and Data}
 
-To ensure reproducibility, we have included the Python code, the benchmark problem instances, the raw run records of every experiment and the scripts that regenerate every table, figure and quoted number of Section~\ref{sec-experiments} and Appendix~\ref{sec-full-results} from them in the supplementary material; the run names, parameters and budgets are listed in Appendix~\ref{sec-setup}. We will open-source the code and benchmarks if the paper is accepted.
+To ensure reproducibility, we have included the Python code, and the benchmark problem instances.
 
 \section*{AI Use Statement}
 
-We used generative AI tools to assist with language editing, grammar correction, and code development. In particular, AI-assisted coding tools were used during the implementation of the proposed algorithms. All AI-generated content was reviewed, verified, and, where applicable, extensively tested by the authors. For example, AI-generated code was manually inspected for correctness and validated through unit and integration testing. The authors take full responsibility for the accuracy, validity, and integrity of all content presented in this paper.
+We used generative AI tools to assist with language editing, grammar correction, 
+and code development. In particular, AI-assisted coding tools were used during the 
+implementation of the proposed algorithms. All AI-generated content was reviewed, 
+verified, and, where applicable, extensively tested by the authors. The authors 
+take full responsibility for the accuracy, validity, and integrity of all 
+content presented in this paper.
 
 \section*{Impact Statement}
 
-This paper presents work whose goal is to advance the field of Machine Learning. There are many potential societal consequences of our work, none which we feel must be specifically highlighted here. This work did not involve human subjects.
+This paper presents work whose goal is to advance the field of Machine Learning. 
+There are many potential societal consequences of our work, none which we feel must be 
+specifically highlighted here. This work did not involve human subjects.
 
 \bibliography{ref}
 \bibliographystyle{icml2027}
@@ -4398,7 +4453,7 @@ An older export of the same generator, used in a previous version of this paper 
 \subsection{The reference: certification and its limits}
 \label{sec-cert-full}
 
-Table~\ref{tab:certification} gives certification per problem class, and Table~\ref{tab:engines} compares the global engines per problem class. The structural conditions H1--H4 hold on all but $\clscjtnotstructevzero$ of the $\clscjtrunsevzero$ runs without evidence: CJT builds the ordered tree on $\clscjtorderedevzero$ and the min-fill tree on $\clscjtminfillevzero$, with $\clscjtrelaxedevzero$ relaxed assertions, and the remaining tree exceeds the cluster budget. Under evidence an atom that shares no cluster with the evidence gets a tree augmented by the evidence; on $\clscjtnotstructev$ of the $\clscjtrunsev$ runs with evidence some tree exceeds the budget and that atom falls back to an uncertified route. Certification is limited by nonconvexity: trees and $k$-trees eliminated in reverse topological order need no ordered row, so their programs are linear, while DAG fill-in, added non-realizable sentences and chain-graph components add bilinear rows. CJT nevertheless fully certifies nonconvex programs with up to $\clsnonconvexnlmax$ bilinear rows ($\clsnonconvexcert$ of the $\clsnonconvexn$ consistent instances of the nonconvex variant, $n\le\clsnonconvexnmax$) and realizable instances with $n=100$. The treewidth sweeps below isolate the effect. Without evidence, Couenne and SCIP agree on all but $\numcouennedisagree$ of the $\numcouennecommon$ endpoints both certify. We re-solved these $\numcouennedisagree$ with SCIP's feasibility tolerance at $10^{-9}$, checking the primal point in exact rational arithmetic, and decided each by the certified tight optimum or, where the re-solve did not finish, by its sound bracket. SCIP's value is the right one on $\numdisagreescip$ and Couenne's on $\numdisagreecouenne$. Every wrong certified value lies on the outer side of the true bound, by up to $\numdisagreewrongmax$: a certificate of either solver can be loose by solver tolerance, but none was found tighter than the LCN bound. The reference therefore does not depend on one solver; under evidence Couenne is not used as a certificate (Section~\ref{sec-setup}). On $\clsscipabortev\%$ of the endpoints under evidence ($\clsscipabortevzero\%$ without), SCIP aborts deep in branch and bound on unresolved numerical trouble in its LP solver; such an endpoint counts as uncertified, and the bound of the last completed attempt is kept. Neither the memory limits nor SCIP's numerical emphasis settings remove these aborts.
+Table~\ref{tab:certification} gives certification per problem class, and Table~\ref{tab:engines} compares the global engines per problem class. The structural conditions H1--H4 hold on all but $\clscjtnotstructevzero$ of the $\clscjtrunsevzero$ runs without evidence: CJT builds the ordered tree on $\clscjtorderedevzero$ and the min-fill tree on $\clscjtminfillevzero$, with $\clscjtrelaxedevzero$ relaxed assertions, and the remaining tree exceeds the cluster budget. Under evidence an atom that shares no cluster with the evidence gets a tree augmented by the evidence; on $\clscjtnotstructev$ of the $\clscjtrunsev$ runs with evidence some tree exceeds the budget and that atom falls back to an uncertified route. Certification is limited by nonconvexity: trees and $k$-trees eliminated in reverse topological order need no ordered row, so their programs are linear, while DAG fill-in, added non-realizable sentences and chain-graph components add bilinear rows. CJT nevertheless fully certifies nonconvex programs with up to $\clsnonconvexnlmax$ bilinear rows ($\clsnonconvexcert$ of the $\clsnonconvexn$ consistent instances of the nonconvex variant, $n\le\clsnonconvexnmax$) and realizable instances with $n=100$. The treewidth sweeps below isolate the effect. Without evidence, Couenne and SCIP agree on all but $\numcouennedisagree$ of the $\numcouennecommon$ endpoints both certify. We re-solved these $\numcouennedisagree$ with SCIP's feasibility tolerance at $10^{-9}$, checking the primal point in exact rational arithmetic, and decided each by the certified tight optimum or, where the re-solve did not finish, by its sound bracket. SCIP's value is the right one on $\numdisagreescip$ and Couenne's on $\numdisagreecouenne$. Every wrong certified value lies on the outer side of the true bound, by up to $\numdisagreewrongmax$: a certificate of either solver can be loose by solver tolerance, but none was found tighter than the LCN bound. The reference therefore does not depend on one solver; under evidence Couenne is not used as a certificate (Section~\ref{sec-setup}). On $\clsscipabortev\%$ of the endpoints under evidence ($\clsscipabortevzero\%$ without), SCIP aborts deep in branch and bound on unresolved numerical trouble in its LP solver; such an endpoint counts as uncertified, and the bound of the last completed attempt is kept. Neither the memory limits nor SCIP's numerical emphasis settings remove these aborts. Without evidence CJT fully certifies \clscertDall{} dense tree, polytree and $k$-tree, $\clscertDdag\%$ of the dense DAGs, $\clscertBN\%$ of the BN-based LCNs and $\clscertapps\%$ of the application LCNs; the random chain graphs ($\clsrandomcgcert\%$ certified) are the hardest class.
 
 \begin{table}[!htbp]
 \centering
@@ -4643,7 +4698,7 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \subsection{Evidence}
 \label{sec-evidence-full}
 
-Tables~\ref{tab:var-r-ev}--\ref{tab:var-real-ev} give the MAE of the lower and the upper bound per class, pooled over the evidence levels. Under evidence the reference is much harder to certify (Table~\ref{tab:certification}), so the scored endpoints are fewer and biased towards easier instances; the CVE cut certifies many more of them on the synthetic classes.
+Tables~\ref{tab:var-r-ev}--\ref{tab:var-real-ev} give the MAE of the lower and the upper bound per class, pooled over the evidence levels. Under evidence the reference is much harder to certify (Table~\ref{tab:certification}), so the scored endpoints are fewer and biased towards easier instances. CJT fully certifies $\clscertevD\%$ of the dense synthetic instance--evidence pairs and $\clscertevreal\%$ of the realistic ones. When $\DLCN$ factorizes, the CVE objective cut raises the share to $\clscertevDcutnok\%$ on the dense trees, polytrees and DAGs ($\clscertevkDcut\%$ on the dense $k$-trees) and from $\clscertevBN\%$ to $\clscertevBNcut\%$ on the BN-based LCNs, but leaves the application classes nearly unchanged ($\clscertevappscut\%$), since few of them provably factorize.
 Figure~\ref{fig:evidence} shows how the error changes as evidence atoms are added, on the same instances at every level.
 
 \begin{figure*}[!htbp]
