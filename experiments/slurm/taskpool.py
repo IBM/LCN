@@ -43,7 +43,8 @@ nothing.
 Evidence token of a manifest line: ``0`` / ``K`` (K random atoms, ev<K>), ``q``
 (the instance's own query evidence, evq), ``p<NN>`` (ceil(NN/100 * n) atoms,
 evp<NN>), ``a<K>`` (K aligned child atoms = 1, eva<K>). Further tokens are
-passed to run_experiment.py verbatim (e.g. ``--time-limit 7200``).
+passed to run_experiment.py verbatim (e.g. ``--time-limit 7200``), except
+``--use-cache``, which drops the default ``--no-cache``.
 """
 import argparse
 import glob
@@ -100,7 +101,22 @@ def make(manifests, out, out_dir="results", exact_threshold=EXACT_THRESHOLD,
                 continue
             d, run = toks[0], toks[1]
             ev = toks[2] if len(toks) > 2 else "0"
-            extra = " ".join(shlex.quote(t) for t in toks[3:])
+            # --use-cache (manifest-only token): load the instance's compiled
+            # .cn / .vtx instead of passing --no-cache (treewidth sweep: the
+            # cells whose compilation alone exceeds the hour are compiled
+            # offline by tw_compile.sh; their records go to another
+            # --output-dir)
+            rest = list(toks[3:])
+            use_cache = "--use-cache" in rest
+            rest = [t for t in rest if t != "--use-cache"]
+            # a per-line --output-dir REPLACES the default (one --output-dir
+            # per command: sweep_global.py reads the first)
+            line_out = out_dir
+            if "--output-dir" in rest:
+                j = rest.index("--output-dir")
+                line_out = rest[j + 1]
+                del rest[j:j + 2]
+            extra = " ".join(shlex.quote(t) for t in rest)
             algo, _ = parse_run(run)
             files = sorted(glob.glob(os.path.join(REPO, "benchmarks", d, "**",
                                                   "*.lcn"), recursive=True))
@@ -114,9 +130,9 @@ def make(manifests, out, out_dir="results", exact_threshold=EXACT_THRESHOLD,
             counts.append((d, run, ev, n))
             base = (f"{PY} experiments/run_experiment.py --input-dir "
                     f"benchmarks/{d} --benchmark {d} --runs {run} "
-                    f"--output-dir {out_dir} {_ev_args(ev)} "
+                    f"--output-dir {line_out} {_ev_args(ev)} "
                     f"--time-limit {time_limit} --memory-limit {MEM_GB} "
-                    f"--num-threads 1 --no-cache "
+                    f"--num-threads 1 {'' if use_cache else '--no-cache '}"
                     f"--exact-threshold {exact_threshold} --verbosity 1")
             if extra:
                 base += " " + extra

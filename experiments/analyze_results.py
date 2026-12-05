@@ -78,7 +78,29 @@ DEFAULT_TOL = 1e-4
 # Tolerance of the CVE_eps vs CVE check (same engine, exact arithmetic).
 _EPS_TOL = 1e-9
 _GROUP_FIELDS = ("benchmark", "evidence", "type", "size", "instance",
-                 "nr_kind", "nr_m", "nr_delta")
+                 "nr_kind", "nr_m", "nr_delta", "tw")
+
+# Exact moral treewidth per instance (treewidth sweep): the TREEWIDTH.csv
+# that tools/gen_tw_sweep.py writes next to the instances; -1 if unknown.
+_TW_CACHE = {}
+
+
+def _treewidth(rec):
+    inst = rec.get("instance", "")
+    d = os.path.dirname(inst)
+    if d not in _TW_CACHE:
+        table = {}
+        path = os.path.join(d, "TREEWIDTH.csv")
+        if not os.path.isabs(path):
+            path = os.path.join(os.path.dirname(os.path.dirname(
+                os.path.abspath(__file__))), path)
+        if os.path.exists(path):
+            with open(path) as f:
+                for row in csv.DictReader(f):
+                    table[row["file"]] = int(row["tw"]) if row["tw"] not in (
+                        "", "None") else -1
+        _TW_CACHE[d] = table
+    return _TW_CACHE[d].get(os.path.basename(inst), -1)
 
 # Perturbed instances (lcn/benchmarks/gen_nonrealizable.py):
 # {topology}_nr{kind}_m{m}_d{100*delta}_n{n}_{i}.lcn
@@ -201,7 +223,8 @@ def _group_key(rec, fields):
             "instance": base,
             "nr_kind": nr[1] if nr else "-",
             "nr_m": nr[2] if nr else 0,
-            "nr_delta": nr[3] if nr else 0.0}
+            "nr_delta": nr[3] if nr else 0.0,
+            "tw": _treewidth(rec) if "tw" in fields else None}
     return tuple(vals[f] for f in fields)
 
 
@@ -259,7 +282,12 @@ def _cert(rec, atom):
         else None
     if cert is None:
         return True, True
-    return cert.get(atom, (False, False))
+    lo, hi = cert.get(atom, (False, False))
+    pinned = rec.get("_pinned")
+    if pinned:
+        lo = lo or (atom, "min") in pinned
+        hi = hi or (atom, "max") in pinned
+    return lo, hi
 
 
 def reference_bracket(ref, atom, sense):
@@ -299,6 +327,59 @@ def reference_bracket(ref, atom, sense):
     if lo > hi:                          # numerical noise: keep it sound
         lo, hi = min(lo, hi), max(lo, hi)
     return lo, hi
+
+
+# ----------------------------------------------------------------------
+# The sandwich reference (treewidth sweep, TREEWIDTH_SWEEP_PLAN.md Sec. 4)
+# ----------------------------------------------------------------------
+
+# Sets on which an inner engine for the strong extension (CDVE) is inner for
+# D_LCN: fully realizable and DAG-structured (Prop. prop:suff), i.e. the
+# random family-realizable sets and the treewidth sweeps. NOT the nr_* sets
+# and not the chain-graph / realistic sets.
+SANDWICH_SETS = re.compile(r"^(?!nr_).*_fr(_ar)?(_e3)?$")
+
+
+def apply_sandwich(ref, inner, tol=DEFAULT_TOL):
+    """Copy of the CJT reference ``ref`` in which every uncertified endpoint
+    that the reference's sound bracket and the attained value of ``inner``
+    pin to within ``tol`` counts as known: for a min, true in [dual, v] with
+    v = min(inner lower, CJT incumbent); for a max, true in [v, dual]. The
+    reference interval takes the attained value v, and the pinned endpoints
+    are listed in ``_pinned`` (read by ``_cert``). Sound only where ``inner``
+    is inner for D_LCN (``SANDWICH_SETS``); the caller checks the set. An
+    inner value outside the bracket is a violation, never a pin."""
+    out = dict(ref)
+    out["marginals"] = {a: {"lower": list(m["lower"]),
+                            "upper": list(m["upper"])}
+                        for a, m in (ref.get("marginals") or {}).items()}
+    pinned = set()
+    ev = set(ref.get("evidence") or {})
+    for atom, m in out["marginals"].items():
+        if atom in ev:
+            continue
+        c = _interval(inner, atom)
+        if c is None:
+            continue
+        lo_ok, hi_ok = _cert(ref, atom)
+        for sense, ok, v_in in (("min", lo_ok, c[0]), ("max", hi_ok, c[1])):
+            if ok:
+                continue
+            b = reference_bracket(ref, atom, sense)
+            if b is None:
+                continue
+            if sense == "min":
+                v = min(v_in, b[1])
+                if b[0] - tol <= v <= b[0] + tol:
+                    m["lower"][1] = v
+                    pinned.add((atom, "min"))
+            else:
+                v = max(v_in, b[0])
+                if b[1] - tol <= v <= b[1] + tol:
+                    m["upper"][1] = v
+                    pinned.add((atom, "max"))
+    out["_pinned"] = pinned
+    return out
 
 
 def _bracket_err(a, b):
@@ -410,7 +491,7 @@ def _median(xs):
 
 def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
             tol=DEFAULT_TOL, runs=None, verbose=True, vacuous=False,
-            common=False):
+            common=False, sandwich=None):
     """Score every run against ``reference``. Returns (rows, violations):
     rows are dicts (one per group and run, registry order), violations
     (benchmark, K, instance, run, atom, endpoint, value, bound) tuples.
@@ -423,7 +504,11 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
     sound brackets (``reference_bracket``): bracket violations and the
     bounds mae_all_lo / mae_all_hi on the error over all endpoints. Scored
     runs need an ok record. ``common``: score only instances on which every
-    scored run has an ok record (the same instances for every method)."""
+    scored run has an ok record (the same instances for every method).
+    ``sandwich`` (a run name, e.g. "cdve"): on the ``SANDWICH_SETS``, pin
+    uncertified reference endpoints by that inner run (``apply_sandwich``);
+    the run itself is not scored on the endpoints it pinned. ``ref_cov``
+    then counts pinned endpoints, ``ref_cov_solver`` only certified ones."""
     parse_run(reference)                       # validates the name
     fields = list(group_by or ("benchmark", "evidence", "size"))
     for f in fields:
@@ -445,7 +530,7 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
                    else {r["run"] for r in records if r["run"] != reference})
     # reference coverage per group: certified endpoints / all endpoints, and
     # instances fully certified
-    cov = defaultdict(lambda: [0, 0, 0, 0])
+    cov = defaultdict(lambda: [0, 0, 0, 0, 0, 0])
 
     stats = defaultdict(_new_stats)
     ref_times = defaultdict(list)
@@ -458,6 +543,12 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
             continue
         gk = _group_key(ref, fields)
         ev_ref = set(ref.get("evidence") or {})
+        n_solver = sum(int(c) for atom in ref.get("marginals", {})
+                       if atom not in ev_ref for c in _cert(ref, atom))
+        if sandwich and recs.get(sandwich) is not None \
+                and SANDWICH_SETS.match(bench):
+            ref = apply_sandwich(ref, recs[sandwich], tol)
+        pinned = ref.get("_pinned") or set()
         n_end = n_cert = 0
         for atom in ref.get("marginals", {}):
             if atom in ev_ref:
@@ -470,6 +561,8 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
         c4[1] += n_end
         c4[2] += int(n_cert == n_end)
         c4[3] += 1
+        c4[4] += n_solver
+        c4[5] += len(pinned)
         ref_times[gk].append(ref.get("total_time", 0.0))
         evidence = set(ref.get("evidence") or {})
         cve_rec = recs.get("cve")
@@ -499,6 +592,10 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
                     continue
                 s["atoms"] += 1
                 lo_ok, hi_ok = _cert(ref, atom)
+                if name == sandwich:
+                    # an endpoint this run pinned is not a test of it
+                    lo_ok = lo_ok and (atom, "min") not in pinned
+                    hi_ok = hi_ok and (atom, "max") not in pinned
                 if lo_ok:
                     s["lb"].append(abs(r[0] - a[0]))
                     s["inst_err"][inst].append(abs(r[0] - a[0]))
@@ -605,6 +702,9 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
                         else float("nan")),
             "ref_full": (cov[gk][2] / cov[gk][3] if cov[gk][3]
                          else float("nan")),
+            "ref_cov_solver": (cov[gk][4] / cov[gk][1] if cov[gk][1]
+                               else float("nan")),
+            "n_pinned": cov[gk][5],
             "n_bracketed": s["bracketed"],
             "mae_all_lo": _mean(s["err_all_lo"]),
             "mae_all_hi": _mean(s["err_all_hi"]),
@@ -874,6 +974,13 @@ def main():
     p.add_argument("--distrust-cuts", action="store_true",
                    help="do not count endpoints certified only through a CVE "
                         "objective cut (cut_binding) as certified")
+    p.add_argument("--sandwich-inner", default=None, metavar="RUN",
+                   help="pin uncertified reference endpoints where the "
+                        "reference's sound bracket and RUN's attained value "
+                        "(an inner run, e.g. cdve) meet within --tol; only on "
+                        "the fully realizable DAG sets (SANDWICH_SETS), where "
+                        "RUN is inner for D_LCN. Adds ref_cov_solver and "
+                        "n_pinned")
     p.add_argument("--check-duals", action="store_true",
                    help="on the fully realizable *_fr sets, check every CJT "
                         "endpoint against exact CVE: certified ones must "
@@ -931,9 +1038,11 @@ def main():
         print(f"[note] skipped {skipped} record(s) without a 'run' field "
               f"(pre-revision logs)\n")
     fields = [f.strip() for f in args.group_by.split(",") if f.strip()]
+    if args.sandwich_inner:
+        parse_run(args.sandwich_inner)
     rows, viol = analyze(records, reference=args.reference, group_by=fields,
                          tol=args.tol, runs=args.runs, vacuous=args.vacuous,
-                         common=args.common)
+                         common=args.common, sandwich=args.sandwich_inner)
     if not rows:
         print(f"No instance has a successful '{args.reference}' record.")
         return

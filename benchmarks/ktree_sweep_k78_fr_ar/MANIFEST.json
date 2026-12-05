@@ -1,0 +1,10 @@
+{
+  "sweep": "A",
+  "commands": [
+    "python -m lcn.benchmarks.gen_benchmarks --types ktree-fr --k 7 --sizes 20 50 --num-instances 10 --epsilon 0.1 --all-rows --seed 42",
+    "python -m lcn.benchmarks.gen_benchmarks --types ktree-fr --k 8 --sizes 20 50 --num-instances 10 --epsilon 0.1 --all-rows --seed 42"
+  ],
+  "recipe": "same as ktree_sweep_fr_ar (verified to reproduce its files at k = 2)",
+  "commit": "443893925746dfa6ee2a11622b59e88cd976ec17",
+  "created": "2026-12-05 10:13"
+}

@@ -257,6 +257,20 @@ def _set_memory_limit(memory_limit_gb):
         print(f"[warn] could not set memory limit ({memory_limit_gb} GB): {e}")
 
 
+def _maxrss_mb(who="self"):
+    """Peak resident set size in MiB of this process (``self``) or of its
+    waited-for children (``children``, e.g. the ipopt/SCIP subprocesses, or
+    the worker as seen from run_single). None where unavailable."""
+    try:
+        import resource
+        r = resource.getrusage(resource.RUSAGE_SELF if who == "self"
+                               else resource.RUSAGE_CHILDREN).ru_maxrss
+    except (ImportError, ValueError, OSError):
+        return None
+    # ru_maxrss is in KiB on Linux, in bytes on macOS
+    return round(r / (2**20 if sys.platform == "darwin" else 2**10), 1)
+
+
 def _run_single_worker(queue, lcn_file, algorithm, evidence, verbosity, kwargs,
                        memory_limit_gb=None):
     """Worker function for multiprocessing time/memory limit enforcement."""
@@ -276,6 +290,11 @@ def _run_single_worker(queue, lcn_file, algorithm, evidence, verbosity, kwargs,
             "marginals": {},
             "error": f"Memory limit exceeded ({memory_limit_gb} GB)",
         }
+    # Peak memory of the run (treewidth sweep: memory-outs get a growth
+    # curve, not just a failure): the worker itself, and its solver
+    # subprocesses (ipopt / SCIP / the LRS worker) that it waited for.
+    result["max_rss_mb"] = _maxrss_mb("self")
+    result["max_rss_children_mb"] = _maxrss_mb("children")
     queue.put(result)
 
 
@@ -433,7 +452,7 @@ def run_single(lcn_file, algorithm, evidence=None, verbosity=0,
         if proc.is_alive():
             proc.kill()
             proc.join()
-        return {
+        return _with_child_rss({
             **identity(algorithm, kwargs),
             "build_time": 0.0,
             "run_time": 0.0,
@@ -443,7 +462,7 @@ def run_single(lcn_file, algorithm, evidence=None, verbosity=0,
             "marginals": {},
             "error": (f"Time limit exceeded ({time_limit}s)"
                       if time_limit else "Time limit exceeded"),
-        }
+        })
 
     if not queue.empty():
         return queue.get_nowait()
@@ -457,7 +476,7 @@ def run_single(lcn_file, algorithm, evidence=None, verbosity=0,
     oom_signals = {-signal.SIGKILL, -signal.SIGSEGV, -signal.SIGABRT}
     if memory_limit_gb is not None and killed_by_signal \
             and exitcode in oom_signals:
-        return {
+        return _with_child_rss({
             **identity(algorithm, kwargs),
             "build_time": 0.0,
             "run_time": 0.0,
@@ -467,11 +486,11 @@ def run_single(lcn_file, algorithm, evidence=None, verbosity=0,
             "marginals": {},
             "error": (f"Memory limit exceeded ({memory_limit_gb} GB); "
                       f"worker killed by signal {-exitcode}"),
-        }
+        })
 
     sig_note = (f" (killed by signal {-exitcode})" if killed_by_signal
                 else f" (exit code {exitcode})")
-    return {
+    return _with_child_rss({
         **identity(algorithm, kwargs),
         "build_time": 0.0,
         "run_time": 0.0,
@@ -480,7 +499,15 @@ def run_single(lcn_file, algorithm, evidence=None, verbosity=0,
         "status": "error",
         "marginals": {},
         "error": f"Worker process exited without result{sig_note}",
-    }
+    })
+
+
+def _with_child_rss(result):
+    """Records written by the parent (the worker died or was killed): the peak
+    RSS of the waited-for children, an upper bound on the worker's (exact in
+    a task, which runs one instance per process)."""
+    result["max_rss_mb"] = _maxrss_mb("children")
+    return result
 
 
 def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):

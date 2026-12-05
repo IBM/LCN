@@ -26,6 +26,7 @@
 # (m, *cards(scope)), so every operation (product, sum-out, evidence masking,
 # pruning) is a vectorized numpy call rather than a Python loop over pairs.
 
+import math
 from typing import Dict, List, Sequence
 
 import numpy as np
@@ -37,6 +38,9 @@ import numpy as np
 # tree_fr_n100_1 gave P(e) ~ 1e-32 and made every answer vacuous). Underflow is
 # avoided instead by rescaling query-free pairs (``normalize``).
 _ZERO_TOL = 0.0
+# Largest dense CPT potential build_cpt_pairs attempts (beyond: MemoryError
+# before any allocation; 64 GiB is above every memory limit used).
+_MAX_CPT_BYTES = 64 * 2**30
 # Rows compared per numpy call in the dominance test (bounds memory use).
 _BLOCK_ELEMS = 2_000_000
 
@@ -583,11 +587,26 @@ def build_cpt_pairs(child: str, parents: List[str], cards: Dict[str, int],
                              f"{dict(zip(parents, pc))}.")
         vert_lists.append(np.asarray(vs, dtype=float))   # (n_pc, kc)
     counts = [len(v) for v in vert_lists]
-    m = int(np.prod(counts))
-    # combo index -> chosen vertex per configuration (mixed radix)
-    idx = np.indices(counts).reshape(len(counts), -1).T if counts else \
-        np.zeros((1, 0), dtype=int)
     shape = tuple(cards[v] for v in scope)
+    # Exact Python-int size: np.prod overflows int64 at 2^64 functions (a
+    # binary family with 6 parents and 64 interval rows), and np.indices
+    # cannot take more than 64 axes, which used to surface as "maximum
+    # supported dimension for an ndarray is currently 64" instead of the
+    # memory limit it is.
+    m = math.prod(counts)
+    nbytes = m * math.prod(shape) * 8
+    if nbytes > _MAX_CPT_BYTES:
+        raise MemoryError(
+            f"CPT potential of {child}: {m} functions (one vertex per parent "
+            f"configuration, {len(counts)} configurations) x "
+            f"{math.prod(shape)} entries = {nbytes / 2**30:.3g} GiB")
+    # combo index -> chosen vertex per configuration (mixed radix, last
+    # configuration fastest, as np.indices(counts) in C order)
+    idx = np.zeros((m, len(counts)), dtype=np.int64)
+    combo = np.arange(m, dtype=np.int64)
+    for c in range(len(counts) - 1, -1, -1):
+        idx[:, c] = combo % counts[c]
+        combo //= counts[c]
     F = np.zeros((m,) + shape)
     for c, pc in enumerate(configs):
         sel = (slice(None), slice(None)) + tuple(pc)

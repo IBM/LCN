@@ -1,0 +1,46 @@
+{
+  "sweep": "B",
+  "commands": [
+    "python -m lcn.benchmarks.gen_benchmarks --types lattice-fr --rows 1 --sizes 30 60 --num-instances 10 --epsilon 0.1 --all-rows --seed 42",
+    "python -m lcn.benchmarks.gen_benchmarks --types lattice-fr --rows 2 --sizes 30 60 --num-instances 10 --epsilon 0.1 --all-rows --seed 42",
+    "python -m lcn.benchmarks.gen_benchmarks --types lattice-fr --rows 3 --sizes 30 60 --num-instances 10 --epsilon 0.1 --all-rows --seed 42",
+    "python -m lcn.benchmarks.gen_benchmarks --types lattice-fr --rows 4 --sizes 32 60 --num-instances 10 --epsilon 0.1 --all-rows --seed 42",
+    "python -m lcn.benchmarks.gen_benchmarks --types lattice-fr --rows 5 --sizes 30 60 --num-instances 10 --epsilon 0.1 --all-rows --seed 42",
+    "python -m lcn.benchmarks.gen_benchmarks --types lattice-fr --rows 6 --sizes 60 --num-instances 10 --epsilon 0.1 --all-rows --seed 42",
+    "python -m lcn.benchmarks.gen_benchmarks --types lattice-fr --rows 7 --sizes 63 --num-instances 10 --epsilon 0.1 --all-rows --seed 42",
+    "python -m lcn.benchmarks.gen_benchmarks --types lattice-fr --rows 8 --sizes 64 --num-instances 10 --epsilon 0.1 --all-rows --seed 42"
+  ],
+  "cells": {
+    "1": [
+      30,
+      60
+    ],
+    "2": [
+      30,
+      60
+    ],
+    "3": [
+      30,
+      60
+    ],
+    "4": [
+      32,
+      60
+    ],
+    "5": [
+      30,
+      60
+    ],
+    "6": [
+      60
+    ],
+    "7": [
+      63
+    ],
+    "8": [
+      64
+    ]
+  },
+  "commit": "443893925746dfa6ee2a11622b59e88cd976ec17",
+  "created": "2026-12-05 10:13"
+}

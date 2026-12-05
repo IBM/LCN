@@ -130,6 +130,7 @@ class Generator:
         max_parents: int = 2,
         max_treewidth: int = 4,
         k: int = 2,
+        rows: int = 2,
         consistency_restarts: int = 40,
         consistency_mode: str = "product",
         strategy: str = "linear",
@@ -215,6 +216,13 @@ class Generator:
                 only as a safety net against the min-fill upper bound
                 overshooting. Ignored by every other topology (``ktree`` fixes
                 treewidth exactly via ``k`` instead).
+            rows: Number of lattice rows r (only used when graph_type is
+                "lattice"/"lattice-fr"; see ``_graph_lattice``): an r x c
+                lattice DAG with c = num_vars / r >= r, every atom conditioned
+                on its upper and left neighbours. Its moral treewidth is
+                exactly r at in-degree <= 2, so width can be swept at a fixed
+                family size. Requires num_vars % rows == 0 and
+                num_vars >= rows ** 2.
             k: Treewidth parameter (only used when graph_type="ktree"). Each
                 non-seed atom conditions on exactly ``k`` clique-parents, so the
                 induced junction-tree treewidth is exactly ``k``. Requires
@@ -274,10 +282,12 @@ class Generator:
         """
         assert graph_type in ("random", "dag", "dag-fr", "polytree",
                               "polytree-fr", "tree", "tree-fr", "chain",
-                              "ktree", "ktree-fr", "easy"), \
+                              "ktree", "ktree-fr", "lattice", "lattice-fr",
+                              "easy"), \
             f"Unknown graph_type '{graph_type}'. " \
             f"Use 'random', 'dag', 'dag-fr', 'polytree', 'polytree-fr', " \
-            f"'tree', 'tree-fr', 'chain', 'ktree', 'ktree-fr', or 'easy'."
+            f"'tree', 'tree-fr', 'chain', 'ktree', 'ktree-fr', 'lattice', " \
+            f"'lattice-fr', or 'easy'."
         assert num_vars >= 3, "Need at least 3 variables."
         assert max_component_size >= 1, "max_component_size must be >= 1."
         assert max_parents >= 1, "max_parents must be >= 1."
@@ -285,6 +295,10 @@ class Generator:
         assert k >= 1, "k must be >= 1."
         if graph_type in ("ktree", "ktree-fr"):
             assert num_vars >= k + 1, "ktree needs num_vars >= k + 1."
+        if graph_type in ("lattice", "lattice-fr"):
+            assert rows >= 1 and num_vars % rows == 0 \
+                and num_vars >= rows * rows, \
+                "lattice needs num_vars = rows * c with c >= rows."
         assert consistency_mode in ("product", "full", "structured"), \
             f"Unknown consistency_mode '{consistency_mode}'. " \
             f"Use 'product', 'full', or 'structured'."
@@ -335,7 +349,7 @@ class Generator:
                 scopes, components = self._make_graph(num_vars, graph_type,
                                                       max_component_size,
                                                       max_parents, k,
-                                                      max_treewidth)
+                                                      max_treewidth, rows)
                 # DAG: bound the moralized treewidth by rejection. Resample the
                 # scopes until moralized_treewidth <= max_treewidth (a few inner
                 # tries); if the cap can't be met, fall through to the outer
@@ -367,7 +381,8 @@ class Generator:
                 # The "-fr" classes keep the same topology but place extra
                 # marginals on root atoms only.
                 extras_on_roots_only = graph_type in (
-                    "tree-fr", "polytree-fr", "ktree-fr", "dag-fr")
+                    "tree-fr", "polytree-fr", "ktree-fr", "dag-fr",
+                    "lattice-fr")
                 # ``full_parents`` serves TWO distinct purposes:
                 #   (a) treewidth: k-tree scopes must condition on ALL k
                 #       clique-parents (not a max_vars subsample) or the
@@ -390,7 +405,8 @@ class Generator:
                                       extras_on_roots_only=extras_on_roots_only,
                                       full_parents=graph_type in (
                                           "ktree", "ktree-fr", "dag-fr",
-                                          "polytree-fr"),
+                                          "polytree-fr", "lattice",
+                                          "lattice-fr"),
                                       all_rows=all_rows)
             consistent = (self._all_rows_witness(lcn) if all_rows else False) \
                 or self._check_and_build(lcn, consistency_restarts, verbosity,
@@ -605,7 +621,7 @@ class Generator:
     def _make_graph(self, num_vars: int, graph_type: str,
                     max_component_size: int = 3,
                     max_parents: int = 2, k: int = 2,
-                    max_treewidth: int = 4):
+                    max_treewidth: int = 4, rows: int = 2):
         """
         Generate scopes for the given topology.
 
@@ -639,6 +655,8 @@ class Generator:
             # "ktree-fr": same topology as "ktree"; differs only in restricting
             # extra marginals to root atoms (handled in generate() / _build_lcn).
             return self._graph_ktree(num_vars, k), []
+        elif graph_type in ("lattice", "lattice-fr"):
+            return self._graph_lattice(num_vars, rows), []
         elif graph_type == "chain":
             return self._graph_chain(num_vars, max_component_size)
 
@@ -885,6 +903,36 @@ class Generator:
             parents = [base[j] for j in range(len(base)) if j != drop]
             scopes.append(parents + [v])
             cliques.append(parents + [v])  # the new (k+1)-clique
+        return scopes
+
+    def _graph_lattice(self, n: int, rows: int) -> List[List[int]]:
+        """r x c lattice DAG (r = ``rows``, c = n / r >= r), row-major.
+
+        Atom (i, j) has parents (i-1, j) and (i, j-1) where they exist, so
+        (0, 0) is the only root and every in-degree is <= 2. Moralizing marries
+        the two parents, which gives the triangulated r x c grid. Its
+        treewidth is EXACTLY r for c >= r: it contains the r x r grid
+        (treewidth r) as a subgraph, and eliminating column by column has
+        width r (``lattice_column_order``). This is the treewidth sweep at a
+        fixed family size (a k-tree has in-degree = treewidth). Min-fill does
+        NOT find width r here from r = 5 on (6 at r = 5, 10 at r = 8 for
+        n ~ 60), so the sweep also exposes the engines' ordering heuristics.
+
+        Atom names are a random permutation of the positions (the ordered CJT
+        tree once depended on atom names, REVIEW.md M1). The scopes are
+        listed in row-major (topological) order.
+        """
+        c = n // rows
+        names = self._random_ordering(n)
+        scopes = []
+        for i in range(rows):
+            for j in range(c):
+                parents = []
+                if i > 0:
+                    parents.append(names[(i - 1) * c + j])
+                if j > 0:
+                    parents.append(names[i * c + j - 1])
+                scopes.append(parents + [names[i * c + j]])
         return scopes
 
     def _graph_chain(self, n: int,

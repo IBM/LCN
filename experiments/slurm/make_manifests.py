@@ -147,17 +147,22 @@ EV_TOKENS = ("1", "3", "p10")
 
 
 def _key(line):
-    return tuple((line.split() + ["0"])[:3])
+    """(dir, run, evidence token, output dir): lines with the same key write
+    the same files."""
+    toks = line.split()
+    out = toks[toks.index("--output-dir") + 1] if "--output-dir" in toks \
+        else "results"
+    return tuple((toks + ["0"])[:3]) + (out,)
 
 
-def _earlier():
-    """Keys of every line of the Phase 1 / 2 manifests."""
+def _earlier(before="phase3"):
+    """Keys of every line of the manifests of the phases before ``before``."""
     return {_key(r) for name, fn in MANIFESTS.items()
-            if not name.startswith("phase3") for r in fn()}
+            if name < before for r in fn()}
 
 
-def _missing(rows):
-    done = _earlier()
+def _missing(rows, before="phase3"):
+    done = _earlier(before)
     return [r for r in rows if _key(r) not in done]
 
 
@@ -194,6 +199,46 @@ def phase3d_engines_evidence():
     return _missing(_ev_lines(GRID_SETS, ENGINES_ALT))
 
 
+# ----------------------------------------------------------------------
+# Phase 4: the treewidth sweep (docs/research-chain-lcn/icml2027/
+# TREEWIDTH_SWEEP_PLAN.md). Sets (tools/gen_tw_sweep.py):
+#   A  ktree_sweep_fr_ar (k = 1-6), ktree_sweep_k78_fr_ar (k = 7, 8)
+#   B  lattice_sweep_fr_ar (r x c lattice, in-degree <= 2, tw = r = 1-8)
+#   C  dag_tw_sweep_fr_ar (caps 4-6), dag_tw_sweep2_fr_ar (exact tw 4-8)
+# Every method but Couenne (never certifies under evidence; decided
+# 2026-12-05) and the 2^n program (n >= 20), at ev0 / ev1 / ev3. Each Phase 4
+# manifest is its grid minus every earlier line (phase2b ran 8 runs on the
+# two old sets at ev0, records reused).
+# ----------------------------------------------------------------------
+
+TW_SETS = ["ktree_sweep_fr_ar", "ktree_sweep_k78_fr_ar", "lattice_sweep_fr_ar",
+           "dag_tw_sweep_fr_ar", "dag_tw_sweep2_fr_ar"]
+TW_RUNS = ["cjt_scip", "cjt_ipopt", "cve", "cve_eps_0.1", "cve_eps_1", "ivbp",
+           "cdve", "cdve_r0", "ariel", "l2u", "cnmc"]
+TW_COMPILED = ["cve", "cve_eps_0.1", "cve_eps_1", "ivbp", "cdve", "cdve_r0"]
+# Compiled offline (tw_compile.sh: --stages compile enumerate --n-jobs 32, no
+# time limit), then the compiled methods from the .cn/.vtx cache under the
+# usual hour; records in results_tw_cached/, never in solved counts or MAE.
+TW_OFFLINE = ["ktree_sweep_k78_fr_ar"]
+TW_CACHED_OUT = "results_tw_cached"
+
+
+def phase4a_tw_ev0():
+    return _missing(lines(TW_SETS, TW_RUNS), before="phase4")
+
+
+def phase4b_tw_ev():
+    out = []
+    for tok in ("1", "3"):
+        out += lines(TW_SETS, TW_RUNS, tok)
+    return _missing(out, before="phase4")
+
+
+def phase4c_tw_cached():
+    return [f"{d} {r} 0 --use-cache --output-dir {TW_CACHED_OUT}"
+            for d in TW_OFFLINE for r in TW_COMPILED]
+
+
 MANIFESTS = {
     "phase1.txt": phase1,
     "phase2a_dense.txt": phase2a_dense,
@@ -207,6 +252,9 @@ MANIFESTS = {
     "phase3b_nr_new.txt": phase3b_nr_new,
     "phase3c_methods.txt": phase3c_methods,
     "phase3d_engines_evidence.txt": phase3d_engines_evidence,
+    "phase4a_tw_ev0.txt": phase4a_tw_ev0,
+    "phase4b_tw_ev.txt": phase4b_tw_ev,
+    "phase4c_tw_cached.txt": phase4c_tw_cached,
 }
 
 
@@ -215,7 +263,7 @@ def main():
     seen = {}
     for name, fn in MANIFESTS.items():
         for r in fn():
-            key = tuple((r.split() + ["0"])[:3])
+            key = _key(r)
             if key in seen:
                 raise SystemExit(f"{r!r} is in {seen[key]} and {name}: two "
                                  "task files would share its output files")

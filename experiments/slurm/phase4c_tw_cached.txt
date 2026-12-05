@@ -1,0 +1,6 @@
+ktree_sweep_k78_fr_ar cve 0 --use-cache --output-dir results_tw_cached
+ktree_sweep_k78_fr_ar cve_eps_0.1 0 --use-cache --output-dir results_tw_cached
+ktree_sweep_k78_fr_ar cve_eps_1 0 --use-cache --output-dir results_tw_cached
+ktree_sweep_k78_fr_ar ivbp 0 --use-cache --output-dir results_tw_cached
+ktree_sweep_k78_fr_ar cdve 0 --use-cache --output-dir results_tw_cached
+ktree_sweep_k78_fr_ar cdve_r0 0 --use-cache --output-dir results_tw_cached

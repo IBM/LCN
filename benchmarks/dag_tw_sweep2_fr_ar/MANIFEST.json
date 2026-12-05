@@ -1,0 +1,76 @@
+{
+  "sweep": "C (top-up)",
+  "seed": 43,
+  "graph_type": "dag-fr",
+  "max_parents": 3,
+  "epsilon": 0.1,
+  "num_extras": 2,
+  "all_rows": true,
+  "accept": "exact moral treewidth == cap (treewidth_bounds lower == upper)",
+  "existing_counts": {
+    "tw3_n20": 9,
+    "tw4_n20": 17,
+    "tw4_n50": 13,
+    "tw4_n100": 10,
+    "tw5_n20": 4,
+    "tw5_n50": 12,
+    "tw5_n100": 10,
+    "tw6_n50": 5,
+    "tw6_n100": 10
+  },
+  "cells": [
+    {
+      "tw": 6,
+      "n": 50,
+      "generated": 5,
+      "candidates": 11,
+      "rejected_by_width": {
+        "4": 1,
+        "5": 5
+      }
+    },
+    {
+      "tw": 7,
+      "n": 50,
+      "generated": 10,
+      "candidates": 39,
+      "rejected_by_width": {
+        "5": 4,
+        "6": 24,
+        "None": 1
+      }
+    },
+    {
+      "tw": 7,
+      "n": 100,
+      "generated": 10,
+      "candidates": 11,
+      "rejected_by_width": {
+        "6": 1
+      }
+    },
+    {
+      "tw": 8,
+      "n": 50,
+      "generated": 10,
+      "candidates": 323,
+      "rejected_by_width": {
+        "5": 25,
+        "6": 126,
+        "7": 141,
+        "None": 21
+      }
+    },
+    {
+      "tw": 8,
+      "n": 100,
+      "generated": 10,
+      "candidates": 17,
+      "rejected_by_width": {
+        "7": 7
+      }
+    }
+  ],
+  "commit": "443893925746dfa6ee2a11622b59e88cd976ec17",
+  "created": "2026-12-05 10:13"
+}

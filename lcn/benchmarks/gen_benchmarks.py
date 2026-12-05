@@ -35,7 +35,11 @@ TOPOLOGIES = ["chain", "tree", "polytree", "random", "dag", "ktree"]
 # rejection, which is what makes large bounded-width DAGs generatable.
 # All are available via --types but excluded from the default set.
 # See Generator.generate.
-ALL_TYPES = TOPOLOGIES + ["tree-fr", "polytree-fr", "ktree-fr", "dag-fr", "easy"]
+# "lattice-fr" is the r x c lattice DAG (in-degree <= 2, moral treewidth
+# exactly r = --rows; --sizes must be multiples of r with n >= r^2), the
+# treewidth sweep at a fixed family size.
+ALL_TYPES = TOPOLOGIES + ["tree-fr", "polytree-fr", "ktree-fr", "dag-fr",
+                          "lattice-fr", "easy"]
 
 
 def main():
@@ -96,6 +100,10 @@ examples:
         help="k-tree treewidth parameter: each atom conditions on exactly k "
              "clique-parents so the junction-tree treewidth is exactly k "
              "(default: 2, 'ktree' type only; needs n >= k + 1)")
+    parser.add_argument(
+        "--rows", type=int, default=2,
+        help="lattice rows r ('lattice-fr' only): moral treewidth exactly r; "
+             "every size must be a multiple of r and at least r^2 (default: 2)")
     parser.add_argument(
         "--strategy", type=str, default="linear",
         choices=["linear", "sparse", "bounded", "verified"],
@@ -174,6 +182,7 @@ examples:
                 max_parents=args.max_parents,
                 max_treewidth=args.max_treewidth,
                 k=args.k,
+                rows=args.rows,
                 strategy=args.strategy,
                 coverage=args.coverage,
                 core=args.core,
@@ -195,6 +204,8 @@ examples:
             elif graph_type in ("ktree", "ktree-fr"):
                 # slug is "ktree" or "ktree_fr"; append the k value.
                 prefix = f"{slug}_k{args.k}"
+            elif graph_type == "lattice-fr":
+                prefix = f"{slug}_r{args.rows}"
             elif graph_type == "dag-fr":
                 # Encode the treewidth cap (the discriminating topology param
                 # here, as k is for ktree) so different caps coexist.
