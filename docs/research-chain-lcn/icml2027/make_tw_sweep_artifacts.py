@@ -1,28 +1,29 @@
-"""Treewidth-sweep artifacts without evidence (TREEWIDTH_SWEEP_PLAN.md,
-appendix subsection ``sec-tw-sweep``).
+"""k-tree treewidth-sweep artifacts (appendix subsection ``sec-tw-sweep``).
 
     /proj/guardian/radu/envs/lcn/bin/python \
         docs/research-chain-lcn/icml2027/make_tw_sweep_artifacts.py
 
-Reads only the five sweep sets (ktree_sweep_fr_ar, ktree_sweep_k78_fr_ar,
-lattice_sweep_fr_ar, dag_tw_sweep_fr_ar, dag_tw_sweep2_fr_ar) at ev0, so it
-does not touch the tables of make_class_artifacts.py, and writes
+Reads the dense k-tree sets (ktree_sweep_fr_ar: k = 1..6,
+ktree_sweep_k78_fr_ar: k = 7, 8, ktree_sweep_k910_fr_ar: k = 9, 10; n in
+{20, 50}, 10 instances per (k, n)) at ev0 / ev1 / ev3, so it does not touch
+the tables of make_class_artifacts.py, and writes
 
-    outputs_v2/class-sweep-tw.tex     one row per (sweep, exact treewidth w)
+    outputs_v2/class-sweep-tw.tex     one row per (evidence level, w)
     outputs_v2/csv/class_sweep_tw.csv the same, unrounded
     figs_v2/sweep-tw.pdf (+ png/)     time / solved share / MAE against w
     outputs_v2/numbers_tw.tex         macros \\clstw... quoted in the text
 
-Sweeps: A = dense k-trees (w = k = in-degree), B = lattice DAGs (w = rows,
-in-degree <= 2), C = random DAGs with at most two parents, binned by exact w.
-w is the exact moral treewidth of benchmarks/<set>/TREEWIDTH.csv.
+w = k is the exact moral treewidth (TREEWIDTH.csv, by construction). Rows
+w = 1..WMAX are always written; a cell without records (k = 9, 10 while
+Phase 5 runs) is left blank, and rerunning the script fills it in.
 
-Accuracy: every run against the certified endpoints of CJT (SCIP), plus the
-endpoints the sandwich pins (``--sandwich-inner cdve``: CJT's sound dual
-bound and CDVE's attained value meet within 1e-4; these sets are fully
-realizable and DAG-structured, so CDVE is inner for D_LCN). CDVE is not
-scored on the endpoints it pinned (analyze_results.analyze). "MAE" is the
-mean of the lower- and upper-bound MAE. Solved: status ok (for CJT (SCIP): every bound certified).
+Runs: CJT (SCIP), the reference; CVE; CVE_eps with eps = 1; IVBP; CDVE;
+ARIEL. Solved: status ok (for CJT (SCIP): every bound certified). Time: the
+median end-to-end time (compile + enumeration + inference) of the solved
+runs. Accuracy: every run against the certified endpoints of CJT (SCIP),
+plus those the sandwich pins (``--sandwich-inner cdve``); CDVE is not scored
+on the endpoints it pinned. "MAE" is the mean of the lower- and upper-bound
+MAE.
 """
 import collections
 import glob
@@ -47,19 +48,25 @@ OUT = os.path.join(HERE, "outputs_v2")
 FIG = os.path.join(HERE, "figs_v2")
 CSV = os.path.join(OUT, "csv")
 LIMIT = 3600.0
-SWEEPS = {"A": "$k$-trees", "B": "Lattice DAGs", "C": "Random DAGs"}
-SETS = {s: sw for s, sw in tw.SWEEPS.items()}
-MAE_RUNS = ["ivbp", "l2u", "ariel", "cdve", "cnmc"]
+SETS = [s for s, sw in tw.SWEEPS.items() if sw == "A"]
+WS = list(range(1, 11))
+WMAX = WS[-1]
+LEVELS = {"ev0": "No evidence", "ev1": "One evidence atom",
+          "ev3": "Three evidence atoms"}
+RUNS = ["cjt_scip", "cve", "cve_eps_1", "ivbp", "cdve", "ariel"]
+MAE_RUNS = ["ivbp", "cdve", "ariel"]
 NUMBERS = []
 
-# Figure identities: the paper's STYLE, plus the two runs it lacks.
+# Figure identities: the paper's STYLE; CVE_eps gets a hue of its own.
 STYLE = dict(mk.STYLE)
-STYLE["cve_eps_1"] = (mk.PAL[1], "s", ":")
-STYLE["compile"] = (mk.INK2, "|", "-")
+STYLE["cve_eps_1"] = (mk.PAL[6], "p", "-.")
 LABEL = {"cjt_scip": "CJT (SCIP)", "cve": "CVE",
          "cve_eps_1": "CVE$_\\varepsilon$ ($\\varepsilon$=1)",
-         "ivbp": "IVBP", "cdve": "CDVE", "ariel": "ARIEL", "l2u": "L2U",
-         "cnmc": "CN-MC", "compile": "Compilation (shared)"}
+         "ivbp": "IVBP", "cdve": "CDVE", "ariel": "ARIEL"}
+TEXLABEL = {"cjt_scip": "CJT (SCIP)", "cve": "CVE",
+            "cve_eps_1": "CVE$_\\varepsilon$", "ivbp": "IVBP",
+            "cdve": "CDVE", "ariel": "ARIEL"}
+NAN = float("nan")
 
 
 def note(k, v):
@@ -104,78 +111,77 @@ def _mae(x):
     return f"{x:.3f}" if _ok(x) else "--"
 
 
+def _sci(x):
+    """10^-4-style bound for the text, e.g. 4\\cdot10^{-4}."""
+    e = math.floor(math.log10(x))
+    m = math.ceil(x / 10 ** e)
+    if m == 10:
+        m, e = 1, e + 1
+    return f"{m}\\cdot10^{{{e}}}" if m > 1 else f"10^{{{e}}}"
+
+
 # ----------------------------------------------------------------------
 # data
 # ----------------------------------------------------------------------
 
 def load_cells():
-    """Per (sweep, w): solved shares, CJT program size and times, compile
-    and inference times, from tw_sweep_table's per-record rows (ev0)."""
-    rows = [r for r in tw.load("results", False) if r["level"] == "ev0"]
+    """Per (level, w) and run: solved share, failure classes, the median
+    end-to-end time of the solved runs; CJT program size (ev0)."""
     g = collections.defaultdict(lambda: collections.defaultdict(list))
-    for r in rows:
-        if r["tw"] is None:
+    for r in tw.load("results", False):
+        if r["sweep"] != "A" or r["tw"] is None or r["level"] not in LEVELS \
+                or r["run"] not in RUNS:
             continue
-        g[(r["sweep"], r["tw"])][r["run"]].append(r)
+        g[(r["level"], r["tw"])][r["run"]].append(r)
     cells = {}
-    for key, by_run in sorted(g.items()):
-        c = {"sizes": sorted({r["n"] for r in by_run.get("cjt_scip", [])})}
-        for run, rs in by_run.items():
-            c[f"solved_{run}"] = sum(r["class"] == "ok" for r in rs) / len(rs)
-            c[f"runs_{run}"] = len(rs)
-        cj = by_run.get("cjt_scip", [])
-        c["inst"] = len({r["instance"] for r in cj})
-        for f, src in (("width", "cjt_cluster_atoms"), ("vars", "cjt_variables"),
-                       ("nonlin", "cjt_nonlinear")):
-            v = num(r[src] for r in cj)
-            c[f"cjt_{f}"] = st.mean(v) - (1 if f == "width" else 0) if v \
-                else float("nan")
-        # size bound of thm:cjt-size, m * 2^(w+1), per instance (m = n:
-        # every node of these DAG-structured LCNs is one atom)
-        ratio = [r["cjt_variables"] / (r["n"] * 2 ** r["cjt_cluster_atoms"])
-                 for r in cj if r["cjt_variables"] and r["cjt_cluster_atoms"]]
-        c["cjt_size_ratio"] = st.mean(ratio) if ratio else float("nan")
-        # CJT time: an unfinished run counts at the hour (engine tables)
-        v = num(min(r["total_time"], LIMIT) if r["class"] != "ok" else
-                r["total_time"] for r in cj)
-        c["cjt_time"] = st.mean(v) if v else float("nan")
-        # median times of the solved runs
+    for key, by_run in g.items():
+        c = {"inst": len({r["instance"] for rs in by_run.values()
+                          for r in rs})}
         for run, rs in by_run.items():
             ok = [r for r in rs if r["class"] == "ok"]
+            c[f"runs_{run}"] = len(rs)
+            c[f"solved_{run}"] = len(ok) / len(rs)
+            for cls in ("timeout", "memory", "crash", "error"):
+                c[f"{cls}_{run}"] = sum(r["class"] == cls for r in rs)
             for f in ("total_time", "build_time", "run_time"):
                 v = num(r[f] for r in ok)
-                c[f"{f}_{run}"] = st.median(v) if v else float("nan")
-        # the compilation every credal-network method shares: CDVE's build
-        # (compile + vertex enumeration) on the runs that finished it
+                c[f"{f}_{run}"] = st.median(v) if v else NAN
+        cj = by_run.get("cjt_scip", [])
+        for f, src in (("width", "cjt_cluster_atoms"),
+                       ("vars", "cjt_variables")):
+            v = num(r[src] for r in cj)
+            c[f"cjt_{f}"] = st.mean(v) - (1 if f == "width" else 0) if v \
+                else NAN
+        ratio = [r["cjt_variables"] / (r["n"] * 2 ** r["cjt_cluster_atoms"])
+                 for r in cj if r["cjt_variables"] and r["cjt_cluster_atoms"]]
+        c["cjt_size_ratio"] = st.mean(ratio) if ratio else NAN
         comp = num(r["build_time"] for r in by_run.get("cdve", [])
                    if r["class"] == "ok")
-        c["compile"] = st.median(comp) if comp else float("nan")
+        c["compile"] = st.median(comp) if comp else NAN
         cells[key] = c
     return cells
 
 
 def load_accuracy():
-    """MAE (mean of lower and upper) per (sweep, w, run) and the reference
-    coverage, from analyze_results on the certified CJT (SCIP) endpoints."""
-    acc = {}
-    for sweep in SWEEPS:
+    """Per (level, w): MAE (mean of lower and upper) per run and the
+    reference coverage; per level: the guarantee violations."""
+    acc, viol = {}, {}
+    for lv in LEVELS:
         recs = []
-        for s, sw in SETS.items():
-            if sw != sweep:
-                continue
-            rr, _ = ar.load_records(os.path.join(REPO, "results", s, "ev0"))
-            recs += rr
-        rows, viol = ar.analyze(recs, group_by=["tw"], verbose=False,
-                                sandwich="cdve")
+        for s in SETS:
+            d = os.path.join(REPO, "results", s, lv)
+            if os.path.isdir(d):
+                recs += ar.load_records(d)[0]
+        rows, v = ar.analyze(recs, group_by=["tw"], verbose=False,
+                             sandwich="cdve")
+        viol[lv] = v
         for r in rows:
-            k = (sweep, int(r["tw"]))
+            k = (lv, int(r["tw"]))
             acc.setdefault(k, {})["ref_cov"] = r["ref_cov"]
             acc[k]["ref_cov_solver"] = r["ref_cov_solver"]
             m = [x for x in (r["mae_lb"], r["mae_ub"]) if _ok(x)]
-            acc[k][r["run"]] = st.mean(m) if m else float("nan")
-            acc[k][f"atoms_{r['run']}"] = r["n_atoms"]
-        acc.setdefault("_viol", []).extend(viol)
-    return acc
+            acc[k][r["run"]] = st.mean(m) if m else NAN
+    return acc, viol
 
 
 def load_offline():
@@ -198,63 +204,64 @@ def load_offline():
 # table
 # ----------------------------------------------------------------------
 
+# (run, fields) per column group; "solved" is "cert." for CJT
+GROUPS = [("cjt_scip", ("solved", "time")), ("cve", ("solved", "time")),
+          ("cve_eps_1", ("solved", "time")),
+          ("ivbp", ("solved", "time", "mae")),
+          ("cdve", ("solved", "time", "mae")),
+          ("ariel", ("solved", "time", "mae"))]
+NCOL = 2 + sum(len(f) for _, f in GROUPS)
+
+
+def _cell(c, a, run, field):
+    if f"runs_{run}" not in c:
+        return ""                                  # no records (pending)
+    if field == "solved":
+        return _pct(c[f"solved_{run}"])
+    if field == "time":
+        return _t(c[f"total_time_{run}"])
+    return _mae(a.get(run))
+
+
 def write_table(cells, acc):
-    cols = ["sweep", "w", "inst", "sizes", "cjt_width", "cjt_vars",
-            "cjt_size_ratio", "cjt_nonlin", "cert", "cjt_time", "ref_cov",
-            "cve", "cve_eps_1", "cdve_solved", "compile",
-            "ivbp_run", "cdve_run"] + [f"mae_{r}" for r in MAE_RUNS]
-    raw = []
+    head1, rules, col = ["", ""], [], 3
+    for run, fields in GROUPS:
+        head1.append(f"\\multicolumn{{{len(fields)}}}{{c}}"
+                     f"{{{TEXLABEL[run]}}}")
+        rules.append(f"\\cmidrule(lr){{{col}-{col + len(fields) - 1}}}")
+        col += len(fields)
+    head2 = ["$w$", "cov."]
+    for run, fields in GROUPS:
+        head2 += [{"solved": "cert." if run == "cjt_scip" else "solv.",
+                   "time": "time", "mae": "MAE"}[f] for f in fields]
     lines = ["% generated by make_tw_sweep_artifacts.py -- do not edit",
-             "\\begin{tabular}{l" + "r" * 17 + "}", "\\toprule",
-             (" & & & \\multicolumn{5}{c}{CJT (SCIP)} & "
-              "\\multicolumn{3}{c}{solved (\\%)} & "
-              "\\multicolumn{3}{c}{time (s)} & "
-              "\\multicolumn{4}{c}{MAE} \\\\"),
-             ("\\cmidrule(lr){4-8} \\cmidrule(lr){9-11} "
-              "\\cmidrule(lr){12-14} \\cmidrule(lr){15-18}"),
-             ("$w$ & inst. & cov. & width & vars & bilin. & cert. & time & "
-              "CVE & CVE$_1$ & CDVE & comp. & IVBP & CDVE & "
-              "IVBP & ARIEL & CDVE & CN-MC \\\\"), "\\midrule"]
-    first = True
-    for sweep, name in SWEEPS.items():
-        keys = sorted(k for k in cells if k[0] == sweep)
-        sizes = sorted({n for k in keys for n in cells[k]["sizes"]})
-        if not first:
-            lines.append("\\midrule")
-        first = False
-        ns = (f"$n\\in\\{{{','.join(map(str, sizes))}\\}}$" if len(sizes) <= 3
-              else f"$n={sizes[0]}$--${sizes[-1]}$")
-        lines.append(f"\\multicolumn{{18}}{{l}}{{\\emph{{({sweep}) {name}, "
-                     f"{ns}}}}} \\\\")
-        for k in keys:
-            c, a = cells[k], acc.get(k, {})
-            ok = lambda run, c=c: c.get(f"solved_{run}", float("nan"))
-            row = [str(k[1]), str(c["inst"]), _pct(a.get("ref_cov")),
-                   f"{c['cjt_width']:.1f}", f"{c['cjt_vars']:,.0f}",
-                   f"{c['cjt_nonlin']:,.0f}", _pct(ok("cjt_scip")),
-                   _t(c["cjt_time"]), _pct(ok("cve")), _pct(ok("cve_eps_1")),
-                   _pct(ok("cdve")),
-                   _t(c["compile"]) if _ok(c["compile"])
-                   else "$>$3,600",
-                   _t(c.get("run_time_ivbp")), _t(c.get("run_time_cdve"))]
-            row += [_mae(a.get(r)) for r in ("ivbp", "ariel", "cdve", "cnmc")]
+             "\\begin{tabular}{rr" + "".join(
+                 "@{\\hspace{10pt}}" + "r" * len(f)
+                 for _, f in GROUPS) + "}",
+             "\\toprule", " & ".join(head1) + " \\\\", " ".join(rules),
+             " & ".join(head2) + " \\\\"]
+    raw = []
+    for lv, name in LEVELS.items():
+        lines += ["\\midrule",
+                  f"\\multicolumn{{{NCOL}}}{{l}}{{\\emph{{{name}}}}} \\\\"]
+        for w in WS:
+            c, a = cells.get((lv, w), {}), acc.get((lv, w), {})
+            row = [str(w), _pct(a.get("ref_cov")) if c else ""]
+            rec = {"level": lv, "w": w, "inst": c.get("inst"),
+                   "ref_cov": a.get("ref_cov")}
+            for run, fields in GROUPS:
+                row += [_cell(c, a, run, f) for f in fields]
+                rec[f"solved_{run}"] = c.get(f"solved_{run}")
+                rec[f"time_{run}"] = c.get(f"total_time_{run}")
+                if "mae" in fields:
+                    rec[f"mae_{run}"] = a.get(run)
             lines.append(" & ".join(row) + " \\\\")
-            raw.append({"sweep": sweep, "w": k[1], "inst": c["inst"],
-                        "sizes": "/".join(map(str, c["sizes"])),
-                        "cjt_width": c["cjt_width"], "cjt_vars": c["cjt_vars"],
-                        "cjt_size_ratio": c["cjt_size_ratio"],
-                        "cjt_nonlin": c["cjt_nonlin"], "cert": ok("cjt_scip"),
-                        "cjt_time": c["cjt_time"],
-                        "ref_cov": a.get("ref_cov"), "cve": ok("cve"),
-                        "cve_eps_1": ok("cve_eps_1"),
-                        "cdve_solved": ok("cdve"), "compile": c["compile"],
-                        "ivbp_run": c.get("run_time_ivbp"),
-                        "cdve_run": c.get("run_time_cdve"),
-                        **{f"mae_{r}": a.get(r) for r in MAE_RUNS}})
+            raw.append(rec)
     lines += ["\\bottomrule", "\\end{tabular}"]
     with open(os.path.join(OUT, "class-sweep-tw.tex"), "w") as f:
         f.write("\n".join(lines) + "\n")
     os.makedirs(CSV, exist_ok=True)
+    cols = list(raw[0])
     with open(os.path.join(CSV, "class_sweep_tw.csv"), "w") as f:
         f.write(",".join(cols) + "\n")
         f.writelines(",".join("" if r.get(c) is None else str(r.get(c))
@@ -271,77 +278,81 @@ def _plot(ax, xs, ys, key, open_mask=None, z=3):
     ok = ~np.isnan(ys)
     if not ok.any():
         return
-    ax.plot(xs[ok], ys[ok], color=col, marker=mark, linestyle=ls, lw=1.4,
-            ms=4, mec="white" if key != "compile" else col, mew=0.6,
-            zorder=z, label=LABEL[key])
+    ax.plot(xs[ok], ys[ok], color=col, marker=mark, linestyle=ls, lw=1.5,
+            ms=5, mec="white", mew=0.7, zorder=z, label=LABEL[key])
     if open_mask is not None:
         m = ok & np.asarray(open_mask)
-        ax.plot(xs[m], ys[m], linestyle="none", marker=mark, ms=4,
-                mfc="white", mec=col, mew=0.9, zorder=4)
+        ax.plot(xs[m], ys[m], linestyle="none", marker=mark, ms=5,
+                mfc="white", mec=col, mew=1.0, zorder=z + 1)
 
 
 def write_figure(cells, acc):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    fig, axes = plt.subplots(3, 3, figsize=(6.8, 5.2), sharex="col",
+    fig, axes = plt.subplots(3, 3, figsize=(7.0, 6.2), sharex=True,
                              sharey="row")
-    for c_, (sweep, name) in enumerate(SWEEPS.items()):
-        keys = sorted(k for k in cells if k[0] == sweep)
-        ws = [k[1] for k in keys]
-        C = [cells[k] for k in keys]
-        A = [acc.get(k, {}) for k in keys]
-        half = lambda run, C=C: [c.get(f"solved_{run}", 0) >= 0.5
-                                for c in C]
-        # (1) time of the solved runs, a point only where >= half solved
-        ax = axes[0][c_]
-        ax.axhline(LIMIT, color=mk.INK2, lw=0.7, ls=(0, (1, 2)), zorder=1)
-        series = [("cjt_scip", "total_time_cjt_scip"),
-                  ("compile", "compile"),
-                  ("cve", "run_time_cve"), ("ivbp", "run_time_ivbp"),
-                  ("cdve", "run_time_cdve"), ("ariel", "total_time_ariel")]
-        for key, f in series:
-            run = "cdve" if key == "compile" else key
-            ys = [c.get(f, float("nan")) if h else float("nan")
-                  for c, h in zip(C, half(run))]
-            _plot(ax, ws, ys, key)
+    fs = 8
+    for j, (lv, name) in enumerate(LEVELS.items()):
+        C = [cells.get((lv, w), {}) for w in WS]
+        A = [acc.get((lv, w), {}) for w in WS]
+        # (1) median time of the solved runs, where >= half are solved
+        ax = axes[0][j]
+        ax.axhline(LIMIT, color=mk.INK2, lw=0.8, ls=(0, (1, 2)), zorder=1)
+        for key in RUNS:
+            ys = [c.get(f"total_time_{key}", NAN)
+                  if c.get(f"solved_{key}", 0) >= 0.5 else NAN for c in C]
+            _plot(ax, WS, ys, key, z=5 if key == "cjt_scip" else 3)
         ax.set_yscale("log")
-        ax.set_title(f"({sweep}) {name}", fontsize=7.5, color=mk.INK)
-        # (2) solved share
-        ax = axes[1][c_]
-        for key in ("cve", "cve_eps_1", "cdve", "ariel", "cjt_scip"):
-            _plot(ax, ws, [100 * c.get(f"solved_{key}", float("nan"))
-                           for c in C], key,
-                  z=5 if key == "cjt_scip" else 3)
-        ax.set_ylim(-5, 105)
-        # (3) MAE on certified reference endpoints; open = coverage < 50%
-        ax = axes[2][c_]
-        low = [not (a.get("ref_cov", 0) >= 0.5) for a in A]
-        for key in ("ivbp", "ariel", "cdve"):
-            _plot(ax, ws, [a.get(key, float("nan")) for a in A], key,
-                  open_mask=low)
-        ax.set_xlabel("treewidth $w$", fontsize=7, color=mk.INK)
-        ax.set_xticks(range(1, 9))
+        ax.set_ylim(0.3, 2.5e4)
+        ax.set_title(name, fontsize=fs + 0.5, color=mk.INK)
+        # (2) solved share (CJT: every bound certified)
+        # (methods often tie at 0 or 100 %: offset each a little in w)
+        ax = axes[1][j]
+        for i, key in enumerate(RUNS):
+            dx = 0.1 * (i - (len(RUNS) - 1) / 2)
+            _plot(ax, [w + dx for w in WS],
+                  [100 * c[f"solved_{key}"] if f"solved_{key}" in c else NAN
+                   for c in C], key, z=5 if key == "cjt_scip" else 3)
+        ax.set_ylim(-6, 106)
+        ax.set_yticks([0, 25, 50, 75, 100])
+        # (3) MAE on the known reference endpoints; open: coverage < 50%
+        ax = axes[2][j]
+        low = [(a.get("ref_cov") or 0) < 0.5 for a in A]
+        for key in MAE_RUNS:
+            _plot(ax, WS, [a.get(key, NAN) for a in A], key, open_mask=low)
+        ax.set_ylim(-0.02, 0.6)
+        ax.set_xlabel("treewidth $w=k$", fontsize=fs, color=mk.INK)
+        # cells still running: shaded
+        pend = [w for w, c in zip(WS, C) if not c]
         for r in range(3):
-            mk._style_axes(axes[r][c_])
-            axes[r][c_].tick_params(labelsize=6.5)
-    axes[0][0].set_ylabel("time of solved runs (s)", fontsize=7,
+            a_ = axes[r][j]
+            mk._style_axes(a_)
+            a_.tick_params(labelsize=fs - 0.5)
+            a_.set_xlim(0.5, WMAX + 0.5)
+            a_.set_xticks(WS)
+            if pend:
+                a_.axvspan(min(pend) - 0.5, max(pend) + 0.5, color=mk.GRID,
+                           alpha=0.45, lw=0, zorder=0)
+        if pend and j == 0:
+            axes[1][j].text((min(pend) + max(pend)) / 2, 50, "running",
+                            fontsize=fs - 1, color=mk.INK2, ha="center",
+                            va="center", rotation=90)
+    axes[0][0].set_ylabel("time of solved runs (s)", fontsize=fs,
                           color=mk.INK)
-    axes[1][0].set_ylabel("solved (%)", fontsize=7, color=mk.INK)
-    axes[2][0].set_ylabel("MAE", fontsize=7, color=mk.INK)
-    axes[0][0].text(1, LIMIT * 1.25, "1 h limit", fontsize=6,
+    axes[1][0].set_ylabel("solved (%)", fontsize=fs, color=mk.INK)
+    axes[2][0].set_ylabel("MAE", fontsize=fs, color=mk.INK)
+    axes[0][0].text(1, LIMIT * 1.35, "1 h limit", fontsize=fs - 1,
                     color=mk.INK2)
     seen = {}
     for ax in axes.flat:
         for h, l_ in zip(*ax.get_legend_handles_labels()):
             seen.setdefault(l_, h)
-    order = [LABEL[k] for k in ("cjt_scip", "compile", "cve", "cve_eps_1",
-                                "ivbp", "cdve", "ariel")]
-    hs = [seen[l_] for l_ in order if l_ in seen]
-    fig.legend(hs, [l_ for l_ in order if l_ in seen], fontsize=6.5,
-               frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.035),
-               ncol=len(hs), handlelength=2.4)
-    fig.tight_layout(h_pad=0.5, w_pad=0.6)
+    order = [LABEL[k] for k in RUNS if LABEL[k] in seen]
+    fig.legend([seen[l_] for l_ in order], order, fontsize=fs,
+               frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.04),
+               ncol=len(order), handlelength=2.6, columnspacing=1.4)
+    fig.tight_layout(h_pad=0.8, w_pad=0.8)
     mk._save(fig, FIG, "sweep-tw")
     plt.close(fig)
 
@@ -350,108 +361,115 @@ def write_figure(cells, acc):
 # numbers quoted in the text
 # ----------------------------------------------------------------------
 
-def numbers(cells, acc, offline):
-    for sweep in SWEEPS:
-        keys = sorted(k for k in cells if k[0] == sweep)
-        note(f"{sweep}n", str(sum(cells[k]["inst"] for k in keys)))
-        note(f"{sweep}wmin", str(keys[0][1]))
-        note(f"{sweep}wmax", str(keys[-1][1]))
-        note(f"{sweep}per", str(min(cells[k]["inst"] for k in keys)))
-        nl = [cells[k]["cjt_nonlin"] for k in keys]
-        note(f"{sweep}nlmax", f"{max(nl):,.0f}")
-        # largest w up to which CJT (SCIP) certifies every instance
-        top = None
-        for k in keys:
-            if cells[k].get("solved_cjt_scip", 0) < 0.9995:
-                break
-            top = k[1]
-        note(f"{sweep}certallw", "none" if top is None else str(top))
-        note(f"{sweep}certtop", _pct(cells[keys[-1]].get("solved_cjt_scip")))
-        cov = [acc.get(k, {}).get("ref_cov") for k in keys]
-        cov = [x for x in cov if _ok(x)]
-        note(f"{sweep}covmin", _pct(min(cov)))
-        note(f"{sweep}covmax", _pct(max(cov)))
-        # compile medians (B, C: max over w)
-        comp = [cells[k]["compile"] for k in keys
-                if _ok(cells[k]["compile"])]
-        note(f"{sweep}compilemax", _t(max(comp)) if comp else "--")
-        note(f"{sweep}compilemin", _t(min(comp)) if comp else "--")
-        for run in ("ivbp", "ariel", "cdve", "cnmc"):
-            v = [acc.get(k, {}).get(run) for k in keys]
-            v = [x for x in v if _ok(x)]
-            note(f"{sweep}{run}maemax", _mae(max(v)) if v else "--")
-            note(f"{sweep}{run}maemin", _mae(min(v)) if v else "--")
-        for run in ("ivbp", "cdve"):
-            v = [cells[k].get(f"run_time_{run}") for k in keys]
-            v = [x for x in v if _ok(x)]
-            note(f"{sweep}{run}runmin", _t(min(v)))
-            note(f"{sweep}{run}runmax", _t(max(v)))
-        # CVE: the largest w with any instance solved
-        for run in ("cve", "cve_eps_1"):
-            s = [k[1] for k in keys if cells[k].get(f"solved_{run}", 0) > 0]
-            note(f"{sweep}{run.replace('_', '')}wmax", str(max(s)) if s else "--")
-    # A: CJT time and compile growth, first and last w
-    ka = sorted(k for k in cells if k[0] == "A")
-    note("Acjttimefirst", _t(cells[ka[0]]["cjt_time"]))
-    note("Acjttimelast", _t(cells[ka[-1]]["cjt_time"]))
-    comp = [(k[1], cells[k]["compile"]) for k in ka
-            if _ok(cells[k]["compile"])]
-    note("Acompilelastw", str(comp[-1][0]))
-    note("Acompilefirst", _t(comp[0][1]))
-    note("Acompilelast", _t(comp[-1][1]))
-    for run in ("ivbp", "cdve"):
-        note(f"A{run}runlast", _t(cells[(ka[0][0], comp[-1][0])]
-                                  [f"run_time_{run}"]))
-    # CVE solved at w = 2 on A and B
-    for sweep in ("A", "B"):
-        note(f"{sweep}cvetwo", _pct(cells[(sweep, 2)].get("solved_cve")))
-    # CJT program size against m 2^(w+1)
-    r = [c["cjt_size_ratio"] for c in cells.values()
-         if _ok(c["cjt_size_ratio"])]
+def _last_w(cells, lv, pred):
+    s = [w for w in WS if (lv, w) in cells and pred(cells[(lv, w)])]
+    return max(s) if s else None
+
+
+def numbers(cells, acc, viol, offline):
+    have = [w for w in WS if ("ev0", w) in cells]
+    note("wmax", str(WMAX))
+    note("wdone", str(max(have)))
+    note("per", str(min(cells[("ev0", w)]["inst"] for w in have) // 2))
+    note("total", str(sum(cells[("ev0", w)]["inst"] for w in have)))
+    e0 = lambda w: cells[("ev0", w)]
+    # CJT (SCIP) at ev0
+    top = None
+    for w in have:
+        if e0(w).get("solved_cjt_scip", 0) < 0.9995:
+            break
+        top = w
+    note("certallw", str(top))
+    note("certallwplusone", str(top + 1))
+    note("certlast", _pct(e0(have[-1]).get("solved_cjt_scip")))
+    note("cjttimefirst", _t(e0(have[0]).get("total_time_cjt_scip")))
+    note("cjttimetop", _t(e0(top).get("total_time_cjt_scip")))
+    r = [e0(w)["cjt_size_ratio"] for w in have if _ok(e0(w)["cjt_size_ratio"])]
     note("sizeratiomin", f"{min(r):.2f}")
     note("sizeratiomax", f"{max(r):.2f}")
-    # CJT width = exact w on A and B
-    for sweep in ("A", "B", "C"):
-        d = [cells[k]["cjt_width"] - k[1] for k in cells if k[0] == sweep]
-        note(f"{sweep}widthexcess", f"{max(d):.1f}")
-    # offline compiles (32 threads), hours
+    note("widthexcess", f"{max(e0(w)['cjt_width'] - w for w in have):.1f}")
+    note("covlast", _pct(acc[("ev0", have[-1])]["ref_cov"]))
+    # CJT (SCIP) under evidence: instances certified, endpoint coverage
+    for lv in ("ev1", "ev3"):
+        ks = [(lv, w) for w in WS if (lv, w) in cells]
+        n_ok = sum(round(cells[k]["solved_cjt_scip"]
+                         * cells[k]["runs_cjt_scip"]) for k in ks)
+        n_all = sum(cells[k]["runs_cjt_scip"] for k in ks)
+        note(f"{lv}certinst", str(n_ok))
+        note(f"{lv}inst", str(n_all))
+        cov = [acc[k]["ref_cov"] for k in ks if k in acc]
+        note(f"{lv}covmin", _pct(min(cov)))
+        note(f"{lv}covmax", _pct(max(cov)))
+    # CVE / CVE_eps: the largest w with any instance solved (every level)
+    wmax = {}
+    for run in ("cve", "cve_eps_1"):
+        s = [w for (lv, w), c in cells.items() if c.get(f"solved_{run}", 0)]
+        wmax[run] = max(s)
+        note(f"{run.replace('_', '')}wmax", str(max(s)))
+        note(f"{run.replace('_', '')}wmaxplusone", str(max(s) + 1))
+    note("cvetwo", _pct(e0(2).get("solved_cve")))
+    note("cveepsonetwo", _pct(e0(2).get("solved_cve_eps_1")))
+    v = [a.get(r) for k, a in acc.items() for r in ("cve", "cve_eps_1")]
+    note("cvemaemax", _mae(max(x for x in v if _ok(x))))
+    # endpoints the sandwich pins beyond CJT's own certificates (evidence)
+    pin = [a["ref_cov"] - a["ref_cov_solver"] for k, a in acc.items()
+           if k[0] != "ev0" and _ok(a.get("ref_cov"))]
+    note("evpinmax", _pct(max(pin)))
+    # compiled methods: the last w with a solved CDVE run (ev0) and the
+    # median compile there
+    last = _last_w(cells, "ev0", lambda c: c.get("solved_cdve", 0) > 0)
+    # how exact CVE fails between its last width and the compile limit
+    beyond = [c for (lv, w), c in cells.items()
+              if wmax["cve"] < w <= last and "runs_cve" in c]
+    note("cvememshare", _pct(sum(c["memory_cve"] for c in beyond)
+                             / sum(c["runs_cve"] for c in beyond)))
+    note("compilelastw", str(last))
+    note("compilelastwplusone", str(last + 1))
+    note("compilefirst", _t(e0(1)["compile"]))
+    note("compilelast", _t(e0(last)["compile"]))
+    for run in ("ivbp", "cdve"):
+        note(f"{run}runlast", _t(e0(last).get(f"run_time_{run}")))
+        note(f"{run}solvedlast", _pct(e0(last).get(f"solved_{run}")))
     for (k, n), v in sorted(offline.items()):
         note(f"offk{k}n{n}min", f"{min(v) / 3600:.1f}")
         note(f"offk{k}n{n}max", f"{max(v) / 3600:.1f}")
         note(f"offk{k}n{n}count", str(len(v)))
-    note("total", str(sum(c["inst"] for c in cells.values())))
-    note("viol", str(len(acc.get("_viol", []))))
-    # largest w at which CJT (SCIP) itself certifies any endpoint, per sweep
-    for sweep in SWEEPS:
-        s = [k[1] for k, a in acc.items() if k != "_viol" and k[0] == sweep
-             and (a.get("ref_cov_solver") or 0) > 0]
-        note(f"{sweep}certendwmax", str(max(s)) if s else "--")
-    # the largest w at which exact CVE solves anything, over every sweep
-    s = [k[1] for k, c in cells.items() if c.get("solved_cve", 0) > 0]
-    note("cvewmax", str(max(s)))
-    note("cvewmaxplusone", str(max(s) + 1))
-    # CDVE's largest error over every sweep, and how far L2U is from IVBP
-    v = [a["cdve"] for k, a in acc.items() if k != "_viol" and
-         _ok(a.get("cdve"))]
-    note("cdvemaemax", _mae(max(v)))
-    d = [abs(a["ivbp"] - a["l2u"]) for k, a in acc.items() if k != "_viol"
-         and all(_ok(a.get(r)) for r in ("ivbp", "l2u"))]
-    note("ltwouivbpdiff", f"10^{{{math.ceil(math.log10(max(d)))}}}"
-         if max(d) > 0 else "0")
+    # ARIEL: the last w it solves every instance (ev0), time there
+    al = _last_w(cells, "ev0", lambda c: c.get("solved_ariel", 0) >= 0.9995)
+    note("ariellastw", str(al))
+    note("arieltimelast", _t(e0(al).get("total_time_ariel")))
+    # accuracy per level
+    for lv in LEVELS:
+        for run in MAE_RUNS:
+            v = [acc[(lv, w)].get(run) for w in WS if (lv, w) in acc]
+            v = [x for x in v if _ok(x)]
+            note(f"{lv}{run}maemax", _mae(max(v)) if v else "--")
+        note(f"{lv}viol", str(len(viol[lv])))
+    # every violation is an exact method within ~1e-4 of a certified CJT
+    # endpoint (Charnes-Cooper tolerance under evidence)
+    allv = [v for lv in LEVELS for v in viol[lv]]
+    note("viol", str(len(allv)))
+    v = [a.get("cdve") for a in acc.values()]
+    note("cdvemaemax", _mae(max(x for x in v if _ok(x))))
+    gaps = [abs(v[-2] - v[-1]) for v in allv]
+    note("violgapmax", _sci(max(gaps)) if gaps else "0")
+    note("violruns", " and ".join(sorted({TEXLABEL[v[3]] for v in allv})))
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(FIG, exist_ok=True)
     cells = load_cells()
-    acc = load_accuracy()
+    acc, viol = load_accuracy()
     offline = load_offline()
     write_table(cells, acc)
     write_figure(cells, acc)
-    numbers(cells, acc, offline)
+    numbers(cells, acc, viol, offline)
     write_numbers()
-    print(f"{len(cells)} cells, {len(NUMBERS)} numbers; "
-          f"{len(acc.get('_viol', []))} guarantee violations at ev0")
+    pend = [w for w in WS if ("ev0", w) not in cells]
+    print(f"{len(cells)} cells, {len(NUMBERS)} numbers; violations "
+          + ", ".join(f"{lv} {len(v)}" for lv, v in viol.items())
+          + (f"; pending w = {pend}" if pend else ""))
 
 
 if __name__ == "__main__":

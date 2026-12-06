@@ -1,0 +1,3 @@
+# k-tree treewidth sweep, k = 9, 10 (submit_ktree_sweep.sh), priority order
+experiments/slurm/tasks/phase5a_ktree_ev0.tasks
+experiments/slurm/tasks/phase5b_ktree_ev.tasks

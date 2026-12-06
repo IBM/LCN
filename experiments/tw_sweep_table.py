@@ -24,6 +24,7 @@ from collections import defaultdict
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SWEEPS = {"ktree_sweep_fr_ar": "A", "ktree_sweep_k78_fr_ar": "A",
+          "ktree_sweep_k910_fr_ar": "A",
           "lattice_sweep_fr_ar": "B", "dag_tw_sweep_fr_ar": "C",
           "dag_tw_sweep2_fr_ar": "C"}
 

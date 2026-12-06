@@ -1,0 +1,14 @@
+ktree_sweep_k910_fr_ar cjt_scip 1
+ktree_sweep_k910_fr_ar cjt_ipopt 1
+ktree_sweep_k910_fr_ar ivbp 1
+ktree_sweep_k910_fr_ar cve 1
+ktree_sweep_k910_fr_ar cve_eps_1 1
+ktree_sweep_k910_fr_ar cdve 1
+ktree_sweep_k910_fr_ar ariel 1
+ktree_sweep_k910_fr_ar cjt_scip 3
+ktree_sweep_k910_fr_ar cjt_ipopt 3
+ktree_sweep_k910_fr_ar ivbp 3
+ktree_sweep_k910_fr_ar cve 3
+ktree_sweep_k910_fr_ar cve_eps_1 3
+ktree_sweep_k910_fr_ar cdve 3
+ktree_sweep_k910_fr_ar ariel 3

@@ -195,3 +195,10 @@ python experiments/tw_sweep_table.py --out-dir tw_sweep_out
 - **Runs kept:**
   - `cve_eps_1` and `cdve_r0`: cheap; they show whether a coarse FPTAS or the restarts matter more as w grows;
   - `cjt_ipopt`: the no-guarantee local baseline.
+
+## 10. Phase 5: k-tree-only sweep, k = 1..10 (2026-12-06)
+- The appendix (`sec-tw-sweep`, Table `tab:sweep-tw`, Figure `fig:sweep-tw`) now covers only the dense k-trees, at ev0 / ev1 / ev3, with CJT (SCIP) as the reference and CVE, CVE_ε (ε = 1), IVBP, CDVE and ARIEL. Lattice and random-DAG sweeps, L2U, CN-MC, `cjt_ipopt` in the table, `cve_eps_0.1` and `cdve_r0` are dropped from it (records kept).
+- New set `ktree_sweep_k910_fr_ar` (k = 9, 10, n ∈ {20, 50}, 10 each; `tools/gen_tw_sweep.py --sets ktree910 csv --csv-sets ktree_sweep_k910_fr_ar`, same recipe as k = 7, 8).
+- Only the new configurations run: `make_manifests.py` `phase5a_ktree_ev0` (280 tasks) and `phase5b_ktree_ev` (560), runs `cjt_scip cjt_ipopt ivbp cve cve_eps_1 cdve ariel`; k = 1..8 already has all of them. Driver: `experiments/slurm/submit_ktree_sweep.sh {gen|prepare|feed|status}`, queue `queue_phase5.txt`.
+- `make_tw_sweep_artifacts.py` always writes rows w = 1..10 and leaves a cell blank while it has no records; rerun it after the grid.
+- With evidence, 18 CVE/IVBP endpoints (w ≤ 2, where both are exact) differ from certified CJT endpoints by ≤ 4.2e-4: the Charnes–Cooper certification tolerance, not a method error.

@@ -239,6 +239,31 @@ def phase4c_tw_cached():
             for d in TW_OFFLINE for r in TW_COMPILED]
 
 
+# ----------------------------------------------------------------------
+# Phase 5: the k-tree-only treewidth sweep (2026-12-06), k = 1..10 at
+# n in {20, 50}. The new set ktree_sweep_k910_fr_ar (k = 9, 10;
+# tools/gen_tw_sweep.py --sets ktree910) gets the seven runs of the paper's
+# sweep at ev0 / ev1 / ev3; k = 1..8 already has them (Phase 2b / 4), so
+# _missing() drops those lines. No L2U, CN-MC, cve_eps_0.1 or cdve_r0.
+# ----------------------------------------------------------------------
+
+KT_SETS = ["ktree_sweep_fr_ar", "ktree_sweep_k78_fr_ar",
+           "ktree_sweep_k910_fr_ar"]
+KT_RUNS = ["cjt_scip", "cjt_ipopt", "ivbp", "cve", "cve_eps_1", "cdve",
+           "ariel"]
+
+
+def phase5a_ktree_ev0():
+    return _missing(lines(KT_SETS, KT_RUNS), before="phase5")
+
+
+def phase5b_ktree_ev():
+    out = []
+    for tok in ("1", "3"):
+        out += lines(KT_SETS, KT_RUNS, tok)
+    return _missing(out, before="phase5")
+
+
 MANIFESTS = {
     "phase1.txt": phase1,
     "phase2a_dense.txt": phase2a_dense,
@@ -255,6 +280,8 @@ MANIFESTS = {
     "phase4a_tw_ev0.txt": phase4a_tw_ev0,
     "phase4b_tw_ev.txt": phase4b_tw_ev,
     "phase4c_tw_cached.txt": phase4c_tw_cached,
+    "phase5a_ktree_ev0.txt": phase5a_ktree_ev0,
+    "phase5b_ktree_ev.txt": phase5b_ktree_ev,
 }
 
 

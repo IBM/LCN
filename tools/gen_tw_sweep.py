@@ -7,6 +7,8 @@ two extra bounds on root priors; family-realizable and DAG-structured):
 
   A  ktree_sweep_fr_ar      k = 1..6, n in {20, 50}       (exists, unchanged)
      ktree_sweep_k78_fr_ar  k = 7, 8, n in {20, 50}       (new; same recipe)
+     ktree_sweep_k910_fr_ar k = 9, 10, n in {20, 50}      (k-tree-only sweep,
+                            2026-12-06; same recipe)
   B  lattice_sweep_fr_ar    r x c lattice DAG, in-degree <= 2, tw = r:
                             n ~ 60 for r = 1..8, n ~ 30 for r = 1..5 (new)
   C  dag_tw_sweep_fr_ar     dag-fr, <= 3 parents, caps 4-6 (exists, unchanged)
@@ -19,7 +21,8 @@ change its shard numbering (one shard per instance) and orphan the records
 the sweep reuses. Every set gets a TREEWIDTH.csv (file, n, tw, tw_lower,
 tw_upper, source) and the new ones a MANIFEST.json (commands, seeds, commit).
 
-    python tools/gen_tw_sweep.py [--sets ktree78 lattice dag2 csv] [--dry-run]
+    python tools/gen_tw_sweep.py [--sets ktree78 ktree910 lattice dag2 csv]
+                                 [--csv-sets SET ...] [--dry-run]
 """
 import argparse
 import contextlib
@@ -56,7 +59,7 @@ DAG_N = (50, 100)
 
 def _commit():
     try:
-        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO,
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, check=False,
                               capture_output=True, text=True).stdout.strip()
     except OSError:
         return None
@@ -88,15 +91,21 @@ def _write_manifest(dst_dir, info):
         json.dump(info, f, indent=2)
 
 
-def gen_ktree78(dry):
-    dst = os.path.join(BENCH, "ktree_sweep_k78_fr_ar")
+# k-tree sets beyond the original k = 1..6: name -> k values
+KTREE_SETS = {"ktree78": ("ktree_sweep_k78_fr_ar", (7, 8)),
+              "ktree910": ("ktree_sweep_k910_fr_ar", (9, 10))}
+
+
+def gen_ktree(which, dry):
+    name, ks = KTREE_SETS[which]
+    dst = os.path.join(BENCH, name)
     cmds = []
-    for k in (7, 8):
+    for k in ks:
         args = ["--types", "ktree-fr", "--k", str(k), "--sizes", "20", "50",
                 "--num-instances", str(PER_CELL), "--epsilon", str(EPS),
                 "--all-rows", "--seed", str(SEED)]
         if dry:
-            print("ktree78:", args)
+            print(f"{which}:", args)
             continue
         with tempfile.TemporaryDirectory() as tmp:
             cmds.append(_cli(args, tmp))
@@ -239,7 +248,7 @@ def write_csv(set_name):
 
 
 SWEEP_SETS = ["ktree_sweep_fr_ar", "ktree_sweep_k78_fr_ar",
-              "lattice_sweep_fr_ar", "dag_tw_sweep_fr_ar",
+              "ktree_sweep_k910_fr_ar", "lattice_sweep_fr_ar", "dag_tw_sweep_fr_ar",
               "dag_tw_sweep2_fr_ar"]
 
 
@@ -248,17 +257,21 @@ def main():
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--sets", nargs="+",
                    default=["ktree78", "lattice", "dag2", "csv"],
-                   choices=["ktree78", "lattice", "dag2", "csv"])
+                   choices=["ktree78", "ktree910", "lattice", "dag2", "csv"])
+    p.add_argument("--csv-sets", nargs="+", default=SWEEP_SETS,
+                   choices=SWEEP_SETS,
+                   help="sets whose TREEWIDTH.csv the csv step (re)writes")
     p.add_argument("--dry-run", action="store_true")
     a = p.parse_args()
-    if "ktree78" in a.sets:
-        gen_ktree78(a.dry_run)
+    for which in KTREE_SETS:
+        if which in a.sets:
+            gen_ktree(which, a.dry_run)
     if "lattice" in a.sets:
         gen_lattice(a.dry_run)
     if "dag2" in a.sets:
         gen_dag2(a.dry_run)
     if "csv" in a.sets and not a.dry_run:
-        for s in SWEEP_SETS:
+        for s in a.csv_sets:
             if glob.glob(os.path.join(BENCH, s, "*.lcn")):
                 write_csv(s)
 
