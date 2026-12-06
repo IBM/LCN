@@ -160,6 +160,15 @@ def load_cells():
         comp = num(r["build_time"] for r in by_run.get("cdve", [])
                    if r["class"] == "ok")
         c["compile"] = st.median(comp) if comp else NAN
+        # endpoints of every instance (evidence atoms are not scored), and
+        # of those the reference answered at all: a CJT run killed while
+        # building its program (k = 10, n = 50) records no marginals, and
+        # analyze_results then leaves its endpoints out of ref_cov
+        ev = int(key[0][2:])
+        c["ep_all"] = sum(2 * (r["n"] - ev) for r in cj)
+        c["ep_ref"] = sum(2 * (r["n"] - ev) for r in cj if r["cjt_endpoints"])
+        c["noref"] = [r["n"] for r in cj if not r["cjt_endpoints"]]
+        c["cj_n"] = [r["n"] for r in cj]
         cells[key] = c
     return cells
 
@@ -395,6 +404,14 @@ def numbers(cells, acc, viol, offline):
     note("sizeratiomax", f"{max(r):.2f}")
     note("widthexcess", f"{max(e0(w)['cjt_width'] - w for w in have):.1f}")
     note("covlast", _pct(acc[("ev0", have[-1])]["ref_cov"]))
+    # CJT (SCIP) runs killed before any solve (program not built in time)
+    for lv in LEVELS:
+        nb = [(w, len(cells[(lv, w)]["noref"]), sorted(set(cells[(lv, w)]["noref"])))
+              for w in WS if (lv, w) in cells and cells[(lv, w)]["noref"]]
+        print(lv, "CJT runs without any solve:", nb)
+    c = e0(have[-1])
+    note("nobuildlast", str(len(c["noref"])))
+    note("nobuildlastof", str(len(c["cj_n"])))
     # CJT (SCIP) under evidence: instances certified, endpoint coverage
     for lv in ("ev1", "ev3"):
         ks = [(lv, w) for w in WS if (lv, w) in cells]
@@ -454,6 +471,9 @@ def numbers(cells, acc, viol, offline):
     al = _last_w(cells, "ev0", lambda c: c.get("solved_ariel", 0) >= 0.9995)
     note("ariellastw", str(al))
     note("arieltimelast", _t(e0(al).get("total_time_ariel")))
+    aa = _last_w(cells, "ev0", lambda c: c.get("solved_ariel", 0) > 0)
+    note("arielanylastw", str(aa))
+    note("arielanylastwplusone", str(aa + 1))
     # accuracy per level
     for lv in LEVELS:
         for run in MAE_RUNS:
@@ -477,6 +497,13 @@ def main():
     os.makedirs(FIG, exist_ok=True)
     cells = load_cells()
     acc, viol = load_accuracy()
+    # coverage over every endpoint of the cell (see load_cells)
+    for k, c in cells.items():
+        if c["ep_all"]:
+            a = acc.setdefault(k, {})
+            f = c["ep_ref"] / c["ep_all"]
+            for r in ("ref_cov", "ref_cov_solver"):
+                a[r] = (a.get(r) or 0) * f
     offline = load_offline()
     write_table(cells, acc)
     write_figure(cells, acc)
