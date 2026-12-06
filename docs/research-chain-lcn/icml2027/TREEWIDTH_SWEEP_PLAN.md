@@ -163,7 +163,7 @@ Cluster (`experiments/slurm/`):
 - `make_manifests.py` → `phase4a_tw_ev0.txt`, `phase4b_tw_ev.txt`, `phase4c_tw_cached.txt`. Manifest keys now include the output dir.
 - `taskpool.py make`: the `--use-cache` token, and a per-line `--output-dir` that replaces the default.
 - `tw_compile.sh`: SLURM array for the offline compile.
-- `requeue_records.py`: quarantines matching records and clears their done markers.
+- `requeue_records.py`: quarantines matching records and clears their done markers; `--write-tasks OUT` also writes the matched lines to a fresh task file (`prepare` queues `phase4_requeue_env.tasks` this way: the source `phase2b_scale.tasks` has no pool state, so queueing it would rerun all 4,376 tasks).
 - `submit_tw_sweep.sh {prepare|compile|feed|status|evidence|cached}` drives the whole run:
 
 ```bash

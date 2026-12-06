@@ -13,8 +13,10 @@
 #
 # Queue order (queue_phase4.txt; the feeder rereads it every 5 minutes, so
 # `evidence` and `cached` take effect without a restart):
-#   1. phase2b_scale.tasks   only the tasks `prepare` requeued (the 15
-#                            environmental failures on the old sweep sets)
+#   1. phase4_requeue_env    the 15 environmental failures on the old sweep
+#                            sets, requeued by `prepare` into their own task
+#                            file (their source, phase2b_scale.tasks, has no
+#                            pool state: queueing it would rerun all 4,376)
 #   2. phase4a_tw_ev0        every method at ev0 (2,995 tasks)
 #   3. phase4b_tw_ev         ev1 / ev3 (9,350 tasks)          [evidence]
 #   4. phase4c_tw_cached     compiled methods from the offline .cn/.vtx,
@@ -48,12 +50,20 @@ prepare)
             make_tasks "$m"
         fi
     done
-    "$PY" $SL/requeue_records.py --tag tw_env \
-        --benchmarks ktree_sweep_fr_ar dag_tw_sweep_fr_ar \
-        --error "Worker process exited without result \(exit code 1\)"
+    # once only: the first call moves the records away, so a second one
+    # would match nothing and write an empty task file
+    RQ=$T/phase4_requeue_env.tasks
+    if [ -e "$RQ" ]; then
+        echo "$RQ exists: env failures already requeued"
+    else
+        "$PY" $SL/requeue_records.py --tag tw_env \
+            --benchmarks ktree_sweep_fr_ar dag_tw_sweep_fr_ar \
+            --error "Worker process exited without result \(exit code 1\)" \
+            --write-tasks "$RQ"
+    fi
     {
         echo "# Treewidth sweep (TREEWIDTH_SWEEP_PLAN.md), priority order"
-        echo "$T/phase2b_scale.tasks"
+        echo "$RQ"
         echo "$T/phase4a_tw_ev0.tasks"
     } > "$Q"
     wc -l "$T"/phase4*.tasks

@@ -85,6 +85,7 @@
 % make_artifacts.py (\num...) and make_class_artifacts.py (\cls...).
 \input{outputs_v2/numbers.tex}
 \input{outputs_v2/numbers_class.tex}
+\input{outputs_v2/numbers_tw.tex}
 
 % spacing commands----------------------
 \renewcommand{\tabcolsep}{3pt}
@@ -4468,7 +4469,7 @@ Results are reported per \emph{problem class}: a group of LCNs with the same str
 \end{itemize}
 Each new sentence $s$ gets the bounds $[v_s-\delta,v_s+\delta]$ around its value under a witness of the base, so every instance is consistent by construction. Sparse bases have $n\in\{10,20\}$, $m\in\{0,1,2,4,8\}$, $\delta=0.1$ ($400$ instances, $100$ per topology, plus a $60$-instance ablation by kind on DAGs); dense bases have $n\in\{20,50,100\}$ and $m\in\{0,2,8,16\}$ ($480$, $120$ per topology). The instances for different $m$ are nested.
 
-\emph{Treewidth sweeps.} Dense $k$-trees with $k\in\{1,\dots,6\}$ and $n\in\{20,50\}$, and dense DAGs with treewidth cap $4$--$6$ and $n\in\{20,50,100\}$ ($210$ instances).
+\emph{Treewidth sweeps.} Dense $k$-trees with $k\in\{1,\dots,6\}$ and $n\in\{20,50\}$, and dense DAGs with treewidth cap $4$--$6$ and $n\in\{20,50,100\}$ ($210$ instances). Appendix~\ref{sec-tw-sweep} extends them to $k$-trees with $k\le\clstwAwmax$, lattice DAGs and random DAGs with treewidth up to $\clstwCwmax$, and compares every method on them.
 
 \emph{Realistic classes.}
 \begin{itemize}
@@ -4524,7 +4525,7 @@ The joint program is not a usable reference (Table~\ref{tab:engines}, Figure~\re
 \end{table*}
 
 
-\paragraph{Treewidth.} Two sweeps separate the width of CJT's program from its nonconvexity. On the dense $k$-trees ($k=1,\dots,\clssweepktreekmax$, $n\in\{20,50\}$, $\clssweepktreeper$ instances per $k$), the program is linear, and CJT (SCIP) fully certifies $\clssweepktreecert$ of the $\clssweepktreen$ instances; the mean time grows from $\clssweepktreetimefirst$\,s at $k=1$ to $\clssweepktreetimelast$\,s at $k=\clssweepktreekmax$. On the dense DAGs with treewidth cap $4$--$\clssweepdagkmax$ ($n\in\{20,50,100\}$, $\clssweepdagper$ instances per cap), the fill-in adds $\clssweepdagnlmin$--$\clssweepdagnlmax$ bilinear rows, and CJT (SCIP) fully certifies $\clssweepdagcert$ of the $\clssweepdagn$ instances within the hour, not even at $n=20$. What limits certification is therefore the nonconvexity of the program, not the treewidth.
+\paragraph{Treewidth.} Two sweeps separate the width of CJT's program from its nonconvexity. On the dense $k$-trees ($k=1,\dots,\clssweepktreekmax$, $n\in\{20,50\}$, $\clssweepktreeper$ instances per $k$), the program is linear, and CJT (SCIP) fully certifies $\clssweepktreecert$ of the $\clssweepktreen$ instances; the mean time grows from $\clssweepktreetimefirst$\,s at $k=1$ to $\clssweepktreetimelast$\,s at $k=\clssweepktreekmax$. On the dense DAGs with treewidth cap $4$--$\clssweepdagkmax$ ($n\in\{20,50,100\}$, $\clssweepdagper$ instances per cap), the fill-in adds $\clssweepdagnlmin$--$\clssweepdagnlmax$ bilinear rows, and CJT (SCIP) fully certifies $\clssweepdagcert$ of the $\clssweepdagn$ instances within the hour, not even at $n=20$. What limits certification is therefore the nonconvexity of the program, not the treewidth. Appendix~\ref{sec-tw-sweep} confirms this on lattice DAGs, whose treewidth grows at fixed in-degree.
 
 \subsection{Validation of the reference}
 \label{sec-validation}
@@ -4739,6 +4740,43 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 
 
 
+
+\subsection{Treewidth sweeps}
+\label{sec-tw-sweep}
+
+Three sweeps vary the treewidth $w$ of the moral graph, each with one other factor held fixed. All $\clstwtotal$ LCNs are dense, fully realizable and DAG-structured (one sentence per full parent configuration, half-width $0.1$), and none of these runs has evidence.
+\begin{itemize}
+  \item \emph{(A) $k$-trees}, $k=\clstwAwmin,\dots,\clstwAwmax$, $n\in\{20,50\}$, $\clstwAper$ instances per $k$. Every atom conditions on its $k$ clique parents, so $w=k$ and the in-degree grows with the width.
+  \item \emph{(B) Lattice DAGs} with $r$ rows: atom $(i,j)$ has the parents $(i-1,j)$ and $(i,j-1)$. The in-degree is at most $2$ and $w=r$, with $r=\clstwBwmin,\dots,\clstwBwmax$ and about $30$ or $60$ atoms.
+  \item \emph{(C) Random DAGs} with at most two parents, $n\in\{20,50,100\}$, grouped by their treewidth $w=\clstwCwmin,\dots,\clstwCwmax$.
+\end{itemize}
+$w$ is exact: by construction on A and B, and by matching lower and upper bounds on C. Table~\ref{tab:sweep-tw} gives one row per sweep and width, and Figure~\ref{fig:sweep-tw} plots time, solved share and error against $w$.
+
+\emph{CJT.} The program grows as Theorem~\ref{thm:cjt-size} states. The tree CJT builds has width exactly $w$ on A and B (on C at most $\clstwCwidthexcess$ above it on average), and its program has $\clstwsizeratiomin$--$\clstwsizeratiomax$ times the $m\,2^{w+1}$ variables of the bound: close to it when all clusters are about equally wide (A, B), far below it when few clusters reach the width (C). On A the program is linear, and CJT (SCIP) certifies every bound of every instance up to $w=\clstwAcertallw$ and of $\clstwAcerttop\%$ at $w=\clstwAwmax$; its mean time grows from $\clstwAcjttimefirst$\,s at $w=1$ to $\clstwAcjttimelast$\,s. On B the tree has the same width, but every $w>\clstwBcertallw$ adds bilinear rows (up to $\clstwBnlmax$), and CJT certifies no instance beyond $w=\clstwBcertallw$; on C (up to $\clstwCnlmax$ bilinear rows) it certifies none. At equal width, what stops certification is the bilinear rows.
+
+\emph{CVE.} Exact CVE runs out of memory beyond $w=\clstwcvewmax$ on every sweep: it solves $\clstwAcvetwo\%$ of the $k$-trees and $\clstwBcvetwo\%$ of the lattices with $w=\clstwcvewmax$, and no instance of width $\clstwcvewmaxplusone$ or more. The FPTAS with $\varepsilon=1$ hardly extends this: it also stops at $w=\clstwAcveepsonewmax$ on A and B, and solves a few random DAGs of width up to $\clstwCcveepsonewmax$.
+
+\emph{Compilation and inference.} The other credal-network methods share one compilation, whose cost is exponential in the in-degree rather than in $w$. On A its median grows from $\clstwAcompilefirst$\,s at $w=1$ to $\clstwAcompilelast$\,s at $w=\clstwAcompilelastw$ and exceeds the hour beyond, so no compiled method solves a $k$-tree with $k>\clstwAcompilelastw$. On B and C it takes at most $\clstwBcompilemax$ and $\clstwCcompilemax$\,s at every width. Compiled offline on $32$ threads, a $k$-tree with $k=7$ takes $\clstwoffksevenntwozeromin$--$\clstwoffksevenntwozeromax$\,h at $n=20$ and $\clstwoffksevennfivezeromin$--$\clstwoffksevennfivezeromax$\,h at $n=50$ (the $\clstwoffksevennfivezerocount$ instances that finished within $8$\,h); no $k$-tree with $k=8$ finished within $8$\,h. Inference after the compilation stays cheap. IVBP takes $\clstwBivbprunmin$--$\clstwBivbprunmax$\,s on B at every width, since its updates are local to the families, and $\clstwAivbprunlast$\,s on A at $w=\clstwAcompilelastw$. CDVE takes at most $\clstwAcdverunmax$\,s on A, $\clstwBcdverunmax$\,s on B and $\clstwCcdverunmax$\,s on C.
+
+\emph{Accuracy.} A reference endpoint is known when CJT (SCIP) certifies it or when the sandwich pins it: on these realizable DAG-structured sets CDVE is inner for $\DLCN$ and CJT's dual bound is outer, so an endpoint is pinned where the two meet within $10^{-4}$. CDVE is not scored on the endpoints it pinned. The reference knows every endpoint of A up to $w=\clstwAcertallw$ and $\clstwAcovmin\%$ at $w=\clstwAwmax$. On B beyond $w=\clstwBcertendwmax$ every known endpoint is pinned, and their share falls to $\clstwBcovmin\%$; on C it is $\clstwCcovmin$--$\clstwCcovmax\%$. On B and C the errors are therefore measured on the endpoints where the reference is known, which are the easier ones. No method violates its guarantee on a known endpoint or a bracket ($\clstwviol$ violations). CDVE's MAE rounds to $\clstwcdvemaemax$ on every sweep. IVBP's error grows with $w$ on A, up to $\clstwAivbpmaemax$, and stays at most $\clstwCivbpmaemax$ on C and $\clstwBivbpmaemax$ on B; L2U's coincides with it to within $\clstwltwouivbpdiff$. ARIEL's error grows with $w$ on A, up to $\clstwAarielmaemax$, against at most $\clstwCarielmaemax$ on C and $\clstwBarielmaemax$ on B. CN-MC, inner by construction, is $\clstwCcnmcmaemin$--$\clstwAcnmcmaemax$ from the reference at every width.
+
+Treewidth bounds the size of every exact method, but each one stops for a different reason: bilinear rows stop CJT's certification, pair-potential growth stops CVE at $w=\clstwcvewmax$, and the compilation, exponential in the in-degree, stops the other credal-network methods on the $k$-trees. With in-degree at most two (B, C), CDVE and IVBP answer every instance up to $w=\clstwBwmax$, with a median inference time under a minute.
+
+\begin{table*}[!htbp]
+\centering
+\scriptsize
+\renewcommand{\tabcolsep}{3pt}
+\input{outputs_v2/class-sweep-tw.tex}
+\caption{Treewidth sweeps without evidence, one row per sweep and exact treewidth $w$ (Appendix~\ref{sec-tw-sweep}). \emph{inst.}: instances. \emph{cov.}: share of the reference endpoints that are known, certified by CJT (SCIP) or pinned by the sandwich (\%). \emph{CJT (SCIP)}: width of the tree it builds, number of variables and of bilinear rows of its program (means), instances with every bound certified (\%), and mean time, an unfinished run counting at its recorded time (it stops at $0.95$ of the hour). \emph{solved}: instances answered within the hour and $8$\,GB (\%); CVE$_1$ is CVE$_\varepsilon$ with $\varepsilon=1$. \emph{time}: median, over the solved runs, of the compilation the credal-network methods share (comp.) and of the inference of IVBP and CDVE after it. \emph{MAE}: mean of the lower- and upper-bound MAE on the known reference endpoints; L2U's error equals IVBP's to within $\clstwltwouivbpdiff$. A dash marks a cell without a solved run or without a known endpoint.}
+\label{tab:sweep-tw}
+\end{table*}
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs_v2/sweep-tw.pdf}
+\caption{Treewidth sweeps without evidence (Appendix~\ref{sec-tw-sweep}), (A) $k$-trees, (B) lattice DAGs, (C) random DAGs. Top: median time of the solved runs (log scale), drawn where at least half of the runs are solved. The compilation the credal-network methods share is drawn once, and CVE, IVBP and CDVE by their inference time after it. Middle: instances solved; for CJT (SCIP), instances with every bound certified. Bottom: MAE (mean of lower and upper) on the known reference endpoints, with open markers where fewer than half of the endpoints are known. CN-MC (MAE $\clstwCcnmcmaemin$--$\clstwAcnmcmaemax$) is omitted, and L2U coincides with IVBP.}
+\label{fig:sweep-tw}
+\end{figure*}
 
 \subsection{Evidence}
 \label{sec-evidence-full}

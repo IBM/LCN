@@ -1,0 +1,4 @@
+# Treewidth sweep (TREEWIDTH_SWEEP_PLAN.md), priority order
+experiments/slurm/tasks/phase4_requeue_env.tasks
+experiments/slurm/tasks/phase4a_tw_ev0.tasks
+experiments/slurm/tasks/phase4b_tw_ev.tasks
