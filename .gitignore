@@ -149,6 +149,7 @@ benchmarks/**/*.vtx
 /results/
 /results_iclr_rebuttal/
 /results_forensics/
+/results_tw_cached/
 /results_quarantine_2026-11-28
 /experiments/slurm/manifest.txt
 /experiments/slurm/tasks/
