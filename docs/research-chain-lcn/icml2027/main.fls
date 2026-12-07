@@ -301,6 +301,9 @@ INPUT outputs_v2/numbers.tex
 INPUT ./outputs_v2/numbers_class.tex
 INPUT ./outputs_v2/numbers_class.tex
 INPUT outputs_v2/numbers_class.tex
+INPUT ./outputs_v2/numbers_tw.tex
+INPUT ./outputs_v2/numbers_tw.tex
+INPUT outputs_v2/numbers_tw.tex
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def
 INPUT ./main.aux
@@ -593,6 +596,14 @@ INPUT outputs_v2/class-bn-all-hi.tex
 INPUT ./outputs_v2/class-apps.tex
 INPUT ./outputs_v2/class-apps.tex
 INPUT outputs_v2/class-apps.tex
+INPUT ./outputs_v2/class-sweep-tw.tex
+INPUT ./outputs_v2/class-sweep-tw.tex
+INPUT outputs_v2/class-sweep-tw.tex
+INPUT ./figs_v2/sweep-tw.pdf
+INPUT ./figs_v2/sweep-tw.pdf
+INPUT ./figs_v2/sweep-tw.pdf
+INPUT ./figs_v2/sweep-tw.pdf
+INPUT ./figs_v2/sweep-tw.pdf
 INPUT ./figs_v2/class-evidence.pdf
 INPUT ./figs_v2/class-evidence.pdf
 INPUT ./figs_v2/class-evidence.pdf
