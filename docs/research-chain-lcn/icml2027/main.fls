@@ -435,8 +435,6 @@ INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/psnfss/t1pcr.fd
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/psnfss/t1pcr.fd
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/psnfss/t1pcr.fd
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/courier/pcrr8t.tfm
-INPUT /usr/local/texlive/2026/texmf-dist/fonts/vf/adobe/courier/pcrr8t.vf
-INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/courier/pcrr8r.tfm
 INPUT ./figs_v2/cactus.pdf
 INPUT ./figs_v2/cactus.pdf
 INPUT ./figs_v2/cactus.pdf
@@ -451,6 +449,8 @@ INPUT ./outputs_v2/class-summary.tex
 INPUT ./outputs_v2/class-summary.tex
 INPUT outputs_v2/class-summary.tex
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmri8t.tfm
+INPUT /usr/local/texlive/2026/texmf-dist/fonts/vf/adobe/courier/pcrr8t.vf
+INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/courier/pcrr8r.tfm
 INPUT ./figs_v2/class-evidence-main.pdf
 INPUT ./figs_v2/class-evidence-main.pdf
 INPUT ./figs_v2/class-evidence-main.pdf

@@ -165,18 +165,21 @@ for treewidth $w$. We further identify instance-checkable conditions under which
 global optimum coincides with the exact LCN bound. 
 
 Our second contribution is a compilation of chain-graph LCNs into credal networks, enabling 
-for the first time the use of established credal-network inference algorithms. We show that 
+for the first time the use of established credal-network inference algorithms. In particular, 
+we consider credal variable elimination, a messge-passing scheme we call interval 
+belief propagation, as well as hybrid method that combines coordinate descent 
+optimization with variable elimination. We show that 
 the compiled model provides guaranteed outer bounds whenever the LCN factorizes and 
 derive sufficient conditions, based on family-realizable constraints, under which the 
 compilation is exact. We evaluate both approaches on random and realistic LCNs, including 
 conditional and evidential queries. CJT certifies exact bounds on instances with up 
-to 100 propositions, substantially extending the reach of the joint formulation. The 
+to 100 propositions, substantially extending the reach of the previous joint formulation. The 
 compilation-based methods are considerably faster and exact on family-realizable LCNs, 
-while credal variable elimination remains sound whenever factorization holds. The two 
-approaches are therefore complementary: CJT provides scalable exact inference, whereas 
-compilation delivers efficient exact or conservative bounds depending on the structure of the LCN.
+while credal variable elimination remains sound whenever factorization holds. 
 
-The Appendix contains additional details and results.
+The two approaches are therefore complementary: CJT provides scalable exact inference, whereas 
+compilation delivers efficient exact or conservative bounds depending on the structure of the LCN.
+The Appendix contains additional details and experimental results.
 
 %% ================================================================
 \section{Background}
