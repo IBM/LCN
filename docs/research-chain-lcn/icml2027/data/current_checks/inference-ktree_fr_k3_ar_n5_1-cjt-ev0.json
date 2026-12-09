@@ -1,0 +1,341 @@
+{
+  "instance": "benchmarks/ktree_small_fr_ar/ktree_fr_k3_ar_n5_1.lcn",
+  "kind": "inference",
+  "mode": "cjt",
+  "evidence_level": "ev0",
+  "input_sha256": "fe5c71598d0514d27f32cba3da06d08aea4678131705023134932a7ddcd7a7d1",
+  "run": "cjt_scip",
+  "algorithm": "cjt",
+  "params": {
+    "solver": "scip",
+    "per_solve": null,
+    "cut": false,
+    "feastol": null
+  },
+  "guarantee": "certified",
+  "build_time": 0.0007,
+  "run_time": 0.4328,
+  "total_time": 0.4335,
+  "induced_width": 4,
+  "status": "ok",
+  "marginals": {
+    "x0": {
+      "lower": [
+        0.50140713,
+        0.26086824
+      ],
+      "upper": [
+        0.73913176,
+        0.49859287
+      ]
+    },
+    "x1": {
+      "lower": [
+        0.34537529,
+        0.32032356
+      ],
+      "upper": [
+        0.67967644,
+        0.65462471
+      ]
+    },
+    "x2": {
+      "lower": [
+        0.959395,
+        0.025594
+      ],
+      "upper": [
+        0.974406,
+        0.040605
+      ]
+    },
+    "x3": {
+      "lower": [
+        0.4665332,
+        0.32952947
+      ],
+      "upper": [
+        0.67047053,
+        0.5334668
+      ]
+    },
+    "x4": {
+      "lower": [
+        0.19387272,
+        0.48548156
+      ],
+      "upper": [
+        0.51451844,
+        0.80612728
+      ]
+    }
+  },
+  "error": null,
+  "engine_budget": 28.0,
+  "scheduler": "deepening",
+  "compilation_method": "structure_only",
+  "loaded_from_cache": false,
+  "loaded_vertices_from_cache": false,
+  "enumeration_time": 0.0,
+  "cn_factorizing": true,
+  "nlp_stats": {
+    "n_clusters": 5,
+    "max_cluster_atoms": 4,
+    "n_atoms_total": 5,
+    "n_edges": 4,
+    "n_variables": 46,
+    "n_constraints": 77,
+    "n_simplex": 5,
+    "n_separator": 22,
+    "n_sentence": 50,
+    "n_lmc": 0,
+    "n_nonlinear": 0
+  },
+  "cjt_h3": {
+    "n": 1,
+    "entailed": 0,
+    "implied": 1,
+    "hosted": 0,
+    "relaxed": 0,
+    "dropped": 0,
+    "widened": 0,
+    "holds": true,
+    "mode": "ordered",
+    "ordered_rows": 0,
+    "split": 0,
+    "skipped_rows": 0
+  },
+  "cjt_structurally_exact": true,
+  "cjt_evidence_route": null,
+  "cjt_certified": true,
+  "cjt_exact": true,
+  "cjt_certificate_kind": "numerical_solver_tolerances",
+  "cjt_independently_validated_dual": false,
+  "cjt_atom_guarantees": {
+    "x0": "numerically_exact",
+    "x1": "numerically_exact",
+    "x2": "numerically_exact",
+    "x3": "numerically_exact",
+    "x4": "numerically_exact"
+  },
+  "cjt_atom_structural": {
+    "x0": true,
+    "x1": true,
+    "x2": true,
+    "x3": true,
+    "x4": true
+  },
+  "cjt_solves": [
+    {
+      "atom": "x0",
+      "sense": "min",
+      "value": 0.26086823644452023,
+      "primal": 0.26086823644452,
+      "dual": 0.26086823644452,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.09
+    },
+    {
+      "atom": "x0",
+      "sense": "max",
+      "value": 0.4985928740728832,
+      "primal": 0.498592874072883,
+      "dual": 0.498592874072883,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.04
+    },
+    {
+      "atom": "x1",
+      "sense": "min",
+      "value": 0.3203235598922553,
+      "primal": 0.320323559892255,
+      "dual": 0.320323559892255,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.043
+    },
+    {
+      "atom": "x1",
+      "sense": "max",
+      "value": 0.6546247096836459,
+      "primal": 0.654624709683646,
+      "dual": 0.654624709683646,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.036
+    },
+    {
+      "atom": "x2",
+      "sense": "min",
+      "value": 0.02559400000000001,
+      "primal": 0.025594,
+      "dual": 0.025594,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.037
+    },
+    {
+      "atom": "x2",
+      "sense": "max",
+      "value": 0.04060499999999999,
+      "primal": 0.040605,
+      "dual": 0.040605,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.036
+    },
+    {
+      "atom": "x3",
+      "sense": "min",
+      "value": 0.32952947091999996,
+      "primal": 0.32952947092,
+      "dual": 0.32952947092,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.035
+    },
+    {
+      "atom": "x3",
+      "sense": "max",
+      "value": 0.533466796176,
+      "primal": 0.533466796176,
+      "dual": 0.533466796176,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.037
+    },
+    {
+      "atom": "x4",
+      "sense": "min",
+      "value": 0.4854815625522414,
+      "primal": 0.485481562552241,
+      "dual": 0.485481562552241,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.036
+    },
+    {
+      "atom": "x4",
+      "sense": "max",
+      "value": 0.806127278167704,
+      "primal": 0.806127278167704,
+      "dual": 0.806127278167704,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.034
+    }
+  ],
+  "cjt_schedule": {
+    "passes": 1,
+    "slices": [
+      1.0
+    ]
+  },
+  "requested_atoms": [
+    "x0",
+    "x1",
+    "x2",
+    "x3",
+    "x4"
+  ],
+  "output_validation": {
+    "valid": true,
+    "issues": [],
+    "tolerance": 1e-06
+  },
+  "max_rss_mb": 147.8,
+  "max_rss_children_mb": 20.3,
+  "evidence": {}
+}

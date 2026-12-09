@@ -1,0 +1,341 @@
+{
+  "instance": "benchmarks/tree_small_fr_ar/tree_fr_ar_n5_1.lcn",
+  "kind": "inference",
+  "mode": "cjt",
+  "evidence_level": "ev0",
+  "input_sha256": "076850bc5813b1ae64f599c8c338a1edc3bfcd00b8bd4cdcbd184cc113495ef8",
+  "run": "cjt_scip",
+  "algorithm": "cjt",
+  "params": {
+    "solver": "scip",
+    "per_solve": null,
+    "cut": false,
+    "feastol": null
+  },
+  "guarantee": "certified",
+  "build_time": 0.0005,
+  "run_time": 0.4389,
+  "total_time": 0.4394,
+  "induced_width": 2,
+  "status": "ok",
+  "marginals": {
+    "x0": {
+      "lower": [
+        0.64592502,
+        0.12777197
+      ],
+      "upper": [
+        0.87222803,
+        0.35407498
+      ]
+    },
+    "x1": {
+      "lower": [
+        0.01743217,
+        0.8020339
+      ],
+      "upper": [
+        0.1979661,
+        0.98256783
+      ]
+    },
+    "x2": {
+      "lower": [
+        0.39020178,
+        0.426104
+      ],
+      "upper": [
+        0.573896,
+        0.60979822
+      ]
+    },
+    "x3": {
+      "lower": [
+        0.437342,
+        0.508142
+      ],
+      "upper": [
+        0.491858,
+        0.562658
+      ]
+    },
+    "x4": {
+      "lower": [
+        0.7949434,
+        0.0267011
+      ],
+      "upper": [
+        0.9732989,
+        0.2050566
+      ]
+    }
+  },
+  "error": null,
+  "engine_budget": 28.0,
+  "scheduler": "deepening",
+  "compilation_method": "structure_only",
+  "loaded_from_cache": false,
+  "loaded_vertices_from_cache": false,
+  "enumeration_time": 0.0,
+  "cn_factorizing": true,
+  "nlp_stats": {
+    "n_clusters": 5,
+    "max_cluster_atoms": 2,
+    "n_atoms_total": 5,
+    "n_edges": 4,
+    "n_variables": 18,
+    "n_constraints": 35,
+    "n_simplex": 5,
+    "n_separator": 8,
+    "n_sentence": 22,
+    "n_lmc": 0,
+    "n_nonlinear": 0
+  },
+  "cjt_h3": {
+    "n": 4,
+    "entailed": 0,
+    "implied": 4,
+    "hosted": 0,
+    "relaxed": 0,
+    "dropped": 0,
+    "widened": 0,
+    "holds": true,
+    "mode": "ordered",
+    "ordered_rows": 0,
+    "split": 0,
+    "skipped_rows": 0
+  },
+  "cjt_structurally_exact": true,
+  "cjt_evidence_route": null,
+  "cjt_certified": true,
+  "cjt_exact": true,
+  "cjt_certificate_kind": "numerical_solver_tolerances",
+  "cjt_independently_validated_dual": false,
+  "cjt_atom_guarantees": {
+    "x0": "numerically_exact",
+    "x1": "numerically_exact",
+    "x2": "numerically_exact",
+    "x3": "numerically_exact",
+    "x4": "numerically_exact"
+  },
+  "cjt_atom_structural": {
+    "x0": true,
+    "x1": true,
+    "x2": true,
+    "x3": true,
+    "x4": true
+  },
+  "cjt_solves": [
+    {
+      "atom": "x0",
+      "sense": "min",
+      "value": 0.1277719711020049,
+      "primal": 0.127771971102005,
+      "dual": 0.127771971102005,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.088
+    },
+    {
+      "atom": "x0",
+      "sense": "max",
+      "value": 0.35407498137343707,
+      "primal": 0.354074981373437,
+      "dual": 0.354074981373437,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.041
+    },
+    {
+      "atom": "x1",
+      "sense": "min",
+      "value": 0.8020339008223938,
+      "primal": 0.802033900822394,
+      "dual": 0.802033900822394,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.053
+    },
+    {
+      "atom": "x1",
+      "sense": "max",
+      "value": 0.9825678280515274,
+      "primal": 0.982567828051527,
+      "dual": 0.982567828051527,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.041
+    },
+    {
+      "atom": "x2",
+      "sense": "min",
+      "value": 0.426103998526,
+      "primal": 0.426103998526,
+      "dual": 0.426103998526,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.036
+    },
+    {
+      "atom": "x2",
+      "sense": "max",
+      "value": 0.609798219496,
+      "primal": 0.609798219496,
+      "dual": 0.609798219496,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.036
+    },
+    {
+      "atom": "x3",
+      "sense": "min",
+      "value": 0.508142,
+      "primal": 0.508142,
+      "dual": 0.508142,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.037
+    },
+    {
+      "atom": "x3",
+      "sense": "max",
+      "value": 0.562658,
+      "primal": 0.562658,
+      "dual": 0.562658,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.036
+    },
+    {
+      "atom": "x4",
+      "sense": "min",
+      "value": 0.026701103113999924,
+      "primal": 0.026701103114,
+      "dual": 0.026701103114,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.035
+    },
+    {
+      "atom": "x4",
+      "sense": "max",
+      "value": 0.20505659738999987,
+      "primal": 0.20505659739,
+      "dual": 0.20505659739,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.034
+    }
+  ],
+  "cjt_schedule": {
+    "passes": 1,
+    "slices": [
+      1.0
+    ]
+  },
+  "requested_atoms": [
+    "x0",
+    "x1",
+    "x2",
+    "x3",
+    "x4"
+  ],
+  "output_validation": {
+    "valid": true,
+    "issues": [],
+    "tolerance": 1e-06
+  },
+  "max_rss_mb": 146.4,
+  "max_rss_children_mb": 19.7,
+  "evidence": {}
+}

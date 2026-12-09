@@ -1,4 +1,4 @@
-\begin{thebibliography}{35}
+\begin{thebibliography}{34}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -86,12 +86,6 @@ De~Raedt, L., Kimmig, A., and Toivonen, H.
   discovery.
 \newblock In \emph{Proceedings of the 20th International Joint Conference on
   Artificial Intelligence (IJCAI)}, pp.\  2462--2467, 2007.
-
-\bibitem[Dechter(1996)]{dechter-bucket}
-Dechter, R.
-\newblock Bucket elimination: A unifying framework for probabilistic inference.
-\newblock In \emph{Proceedings of the 12th Conference on Uncertainty in
-  Artificial Intelligence (UAI)}, pp.\  211--219, 1996.
 
 \bibitem[Dechter(2003)]{dechter-book}
 Dechter, R.

@@ -1,0 +1,151 @@
+{
+  "instance": "benchmarks/nr_ktree/ktree_nrmix_m2_d10_n10_1.lcn",
+  "kind": "inference",
+  "mode": "cdve",
+  "evidence_level": "ev1",
+  "input_sha256": "436f7d3f9979269f1954ab2f3647369ebd3514d648ef0ad536ba304d38f1c8c7",
+  "run": "cdve",
+  "algorithm": "cdve",
+  "params": {
+    "n_iters": 50,
+    "n_restarts": 8
+  },
+  "guarantee": "inner",
+  "build_time": 0.3673,
+  "run_time": 0.1662,
+  "total_time": 0.5335,
+  "induced_width": 3,
+  "status": "ok",
+  "marginals": {
+    "x6": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x3": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x1": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x5": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x4": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x8": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x9": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x2": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x7": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x0": {
+      "lower": [
+        0.0,
+        1.0
+      ],
+      "upper": [
+        0.0,
+        1.0
+      ]
+    }
+  },
+  "error": null,
+  "compilation_method": "local_programs",
+  "loaded_from_cache": false,
+  "loaded_vertices_from_cache": false,
+  "enumeration_time": 0.0043,
+  "cn_factorizing": true,
+  "cdve_sweeps": 4,
+  "cdve_eliminations": 2685,
+  "requested_atoms": [
+    "x0",
+    "x1",
+    "x2",
+    "x3",
+    "x4",
+    "x5",
+    "x6",
+    "x7",
+    "x8",
+    "x9"
+  ],
+  "output_validation": {
+    "valid": true,
+    "issues": [],
+    "tolerance": 1e-06
+  },
+  "max_rss_mb": 149.7,
+  "max_rss_children_mb": 0.0,
+  "evidence": {
+    "x0": 1
+  }
+}

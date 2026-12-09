@@ -1,0 +1,548 @@
+{
+  "instance": "benchmarks/nr_ktree/ktree_nrmix_m2_d10_n10_1.lcn",
+  "kind": "inference",
+  "mode": "cjt",
+  "evidence_level": "ev1",
+  "input_sha256": "436f7d3f9979269f1954ab2f3647369ebd3514d648ef0ad536ba304d38f1c8c7",
+  "run": "cjt_scip",
+  "algorithm": "cjt",
+  "params": {
+    "solver": "scip",
+    "per_solve": null,
+    "cut": false,
+    "feastol": null
+  },
+  "guarantee": "certified",
+  "build_time": 0.0012,
+  "run_time": 1.2961,
+  "total_time": 1.2973,
+  "induced_width": 4,
+  "status": "ok",
+  "marginals": {
+    "x1": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x2": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x3": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x4": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x5": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x6": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x7": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x8": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    },
+    "x9": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "error": null,
+  "engine_budget": 28.0,
+  "scheduler": "deepening",
+  "compilation_method": "structure_only",
+  "loaded_from_cache": false,
+  "loaded_vertices_from_cache": false,
+  "enumeration_time": 0.0,
+  "cn_factorizing": true,
+  "nlp_stats": {
+    "n_clusters": 10,
+    "max_cluster_atoms": 4,
+    "n_atoms_total": 10,
+    "n_edges": 9,
+    "n_variables": 126,
+    "n_constraints": 100,
+    "n_simplex": 10,
+    "n_separator": 62,
+    "n_sentence": 28,
+    "n_lmc": 0,
+    "n_nonlinear": 0
+  },
+  "cjt_h3": {
+    "n": 7,
+    "entailed": 0,
+    "implied": 7,
+    "hosted": 0,
+    "relaxed": 0,
+    "dropped": 0,
+    "widened": 0,
+    "holds": true,
+    "mode": "ordered",
+    "ordered_rows": 0,
+    "split": 0,
+    "skipped_rows": 0
+  },
+  "cjt_structurally_exact": true,
+  "cjt_evidence_route": "charnes-cooper",
+  "cjt_certified": true,
+  "cjt_exact": true,
+  "cjt_certificate_kind": "numerical_solver_tolerances",
+  "cjt_independently_validated_dual": false,
+  "cjt_atom_guarantees": {
+    "x1": "numerically_exact",
+    "x2": "numerically_exact",
+    "x3": "numerically_exact",
+    "x4": "numerically_exact",
+    "x5": "numerically_exact",
+    "x6": "numerically_exact",
+    "x7": "numerically_exact",
+    "x8": "numerically_exact",
+    "x9": "numerically_exact"
+  },
+  "cjt_atom_structural": {
+    "x1": true,
+    "x2": true,
+    "x3": true,
+    "x4": true,
+    "x5": true,
+    "x6": true,
+    "x7": true,
+    "x8": true,
+    "x9": true
+  },
+  "cjt_solves": [
+    {
+      "atom": "x1",
+      "sense": "min",
+      "value": -5.059469109698564e-08,
+      "primal": -5.05946910969856e-08,
+      "dual": 0.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.104
+    },
+    {
+      "atom": "x1",
+      "sense": "max",
+      "value": 1.0000000669648614,
+      "primal": 1.00000006696486,
+      "dual": 1.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.07
+    },
+    {
+      "atom": "x2",
+      "sense": "min",
+      "value": 0.0,
+      "primal": 0.0,
+      "dual": 0.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.037
+    },
+    {
+      "atom": "x2",
+      "sense": "max",
+      "value": 1.0,
+      "primal": 1.0,
+      "dual": 1.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.038
+    },
+    {
+      "atom": "x3",
+      "sense": "min",
+      "value": -7.972955564601308e-08,
+      "primal": -7.97295556460131e-08,
+      "dual": 0.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.176
+    },
+    {
+      "atom": "x3",
+      "sense": "max",
+      "value": 1.0000000759845469,
+      "primal": 1.00000007598455,
+      "dual": 1.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.092
+    },
+    {
+      "atom": "x4",
+      "sense": "min",
+      "value": -3.8651330782581687e-08,
+      "primal": -3.86513307825817e-08,
+      "dual": 0.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.103
+    },
+    {
+      "atom": "x4",
+      "sense": "max",
+      "value": 1.0000000722089648,
+      "primal": 1.00000007220896,
+      "dual": 1.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.192
+    },
+    {
+      "atom": "x5",
+      "sense": "min",
+      "value": 0.0,
+      "primal": 0.0,
+      "dual": 0.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.063
+    },
+    {
+      "atom": "x5",
+      "sense": "max",
+      "value": 1.0,
+      "primal": 1.0,
+      "dual": 1.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.05
+    },
+    {
+      "atom": "x6",
+      "sense": "min",
+      "value": 0.0,
+      "primal": 0.0,
+      "dual": 0.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.051
+    },
+    {
+      "atom": "x6",
+      "sense": "max",
+      "value": 1.0,
+      "primal": 1.0,
+      "dual": 1.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.041
+    },
+    {
+      "atom": "x7",
+      "sense": "min",
+      "value": 0.0,
+      "primal": 0.0,
+      "dual": 0.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.038
+    },
+    {
+      "atom": "x7",
+      "sense": "max",
+      "value": 1.0,
+      "primal": 1.0,
+      "dual": 1.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.038
+    },
+    {
+      "atom": "x8",
+      "sense": "min",
+      "value": 0.0,
+      "primal": 0.0,
+      "dual": 0.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.06
+    },
+    {
+      "atom": "x8",
+      "sense": "max",
+      "value": 1.0,
+      "primal": 1.0,
+      "dual": 1.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.045
+    },
+    {
+      "atom": "x9",
+      "sense": "min",
+      "value": 0.0,
+      "primal": 0.0,
+      "dual": 0.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.05
+    },
+    {
+      "atom": "x9",
+      "sense": "max",
+      "value": 1.0,
+      "primal": 1.0,
+      "dual": 1.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.039
+    }
+  ],
+  "cjt_schedule": {
+    "passes": 1,
+    "slices": [
+      1.0
+    ]
+  },
+  "requested_atoms": [
+    "x0",
+    "x1",
+    "x2",
+    "x3",
+    "x4",
+    "x5",
+    "x6",
+    "x7",
+    "x8",
+    "x9"
+  ],
+  "output_validation": {
+    "valid": true,
+    "issues": [],
+    "tolerance": 1e-06
+  },
+  "max_rss_mb": 149.9,
+  "max_rss_children_mb": 31.8,
+  "evidence": {
+    "x0": 1
+  }
+}

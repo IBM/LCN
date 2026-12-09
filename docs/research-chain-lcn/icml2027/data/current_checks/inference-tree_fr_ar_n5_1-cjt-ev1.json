@@ -1,0 +1,295 @@
+{
+  "instance": "benchmarks/tree_small_fr_ar/tree_fr_ar_n5_1.lcn",
+  "kind": "inference",
+  "mode": "cjt",
+  "evidence_level": "ev1",
+  "input_sha256": "076850bc5813b1ae64f599c8c338a1edc3bfcd00b8bd4cdcbd184cc113495ef8",
+  "run": "cjt_scip",
+  "algorithm": "cjt",
+  "params": {
+    "solver": "scip",
+    "per_solve": null,
+    "cut": false,
+    "feastol": null
+  },
+  "guarantee": "certified",
+  "build_time": 0.0005,
+  "run_time": 28.0854,
+  "total_time": 28.0859,
+  "induced_width": 2,
+  "status": "timeout",
+  "marginals": {
+    "x1": {
+      "lower": [
+        0.01846777,
+        0.78463254
+      ],
+      "upper": [
+        0.21536746,
+        0.98153223
+      ]
+    },
+    "x2": {
+      "lower": [
+        0.0,
+        0.63814865
+      ],
+      "upper": [
+        0.36185135,
+        1.0
+      ]
+    },
+    "x3": {
+      "lower": [
+        0.0,
+        0.6595541
+      ],
+      "upper": [
+        0.3404459,
+        1.0
+      ]
+    },
+    "x4": {
+      "lower": [
+        0.7570921,
+        0.03167693
+      ],
+      "upper": [
+        0.96832307,
+        0.2429079
+      ]
+    }
+  },
+  "error": "not every marginal certified within the time limit (deadline)",
+  "engine_budget": 28.0,
+  "scheduler": "deepening",
+  "compilation_method": "structure_only",
+  "loaded_from_cache": false,
+  "loaded_vertices_from_cache": false,
+  "enumeration_time": 0.0,
+  "cn_factorizing": true,
+  "nlp_stats": {
+    "n_clusters": 5,
+    "max_cluster_atoms": 2,
+    "n_atoms_total": 5,
+    "n_edges": 4,
+    "n_variables": 18,
+    "n_constraints": 35,
+    "n_simplex": 5,
+    "n_separator": 8,
+    "n_sentence": 22,
+    "n_lmc": 0,
+    "n_nonlinear": 0
+  },
+  "cjt_h3": {
+    "n": 4,
+    "entailed": 0,
+    "implied": 4,
+    "hosted": 0,
+    "relaxed": 0,
+    "dropped": 0,
+    "widened": 0,
+    "holds": true,
+    "mode": "ordered",
+    "ordered_rows": 0,
+    "split": 0,
+    "skipped_rows": 0
+  },
+  "cjt_structurally_exact": true,
+  "cjt_evidence_route": "charnes-cooper",
+  "cjt_certified": false,
+  "cjt_exact": false,
+  "cjt_certificate_kind": "numerical_solver_tolerances",
+  "cjt_independently_validated_dual": false,
+  "cjt_atom_guarantees": {
+    "x1": "numerical_outer",
+    "x2": "numerically_exact",
+    "x3": "numerically_exact",
+    "x4": "numerically_exact"
+  },
+  "cjt_atom_structural": {
+    "x1": true,
+    "x2": true,
+    "x3": true,
+    "x4": true
+  },
+  "cjt_solves": [
+    {
+      "atom": "x1",
+      "sense": "min",
+      "value": 0.78463254012822,
+      "primal": 0.788222317465406,
+      "dual": 0.78463254012822,
+      "gap": 0.46,
+      "termination": "maxTimeLimit",
+      "certified": false,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 2,
+      "seconds": 9.198
+    },
+    {
+      "atom": "x1",
+      "sense": "max",
+      "value": 0.98153222784598,
+      "primal": 0.981182648649385,
+      "dual": 0.98153222784598,
+      "gap": 0.04,
+      "termination": "maxTimeLimit",
+      "certified": false,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 2,
+      "seconds": 9.156
+    },
+    {
+      "atom": "x2",
+      "sense": "min",
+      "value": 0.6381486455065967,
+      "primal": 0.638148645506597,
+      "dual": 0.638148645506597,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.047
+    },
+    {
+      "atom": "x2",
+      "sense": "max",
+      "value": 1.0,
+      "primal": 1.0,
+      "dual": 1.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.042
+    },
+    {
+      "atom": "x3",
+      "sense": "min",
+      "value": 0.6595540958216322,
+      "primal": 0.659554095821632,
+      "dual": 0.659554095821632,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.168
+    },
+    {
+      "atom": "x3",
+      "sense": "max",
+      "value": 1.0000000099693596,
+      "primal": 1.00000000996936,
+      "dual": 1.0,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.052
+    },
+    {
+      "atom": "x4",
+      "sense": "min",
+      "value": 0.03167692876301833,
+      "primal": 0.0316769287630183,
+      "dual": 0.0316769287630183,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.365
+    },
+    {
+      "atom": "x4",
+      "sense": "max",
+      "value": 0.242907895799755,
+      "primal": 0.242867608894831,
+      "dual": 0.242907895799755,
+      "gap": 0.02,
+      "termination": "maxTimeLimit",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 2,
+      "seconds": 9.055
+    }
+  ],
+  "cjt_schedule": {
+    "passes": 2,
+    "slices": [
+      1.0,
+      8.04
+    ]
+  },
+  "requested_atoms": [
+    "x0",
+    "x1",
+    "x2",
+    "x3",
+    "x4"
+  ],
+  "output_validation": {
+    "valid": true,
+    "issues": [],
+    "tolerance": 1e-06
+  },
+  "timeout_reason": "deadline",
+  "max_rss_mb": 148.0,
+  "max_rss_children_mb": 238.2,
+  "evidence": {
+    "x0": 1
+  }
+}

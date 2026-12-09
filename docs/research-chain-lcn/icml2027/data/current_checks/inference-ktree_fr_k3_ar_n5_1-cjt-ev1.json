@@ -1,0 +1,295 @@
+{
+  "instance": "benchmarks/ktree_small_fr_ar/ktree_fr_k3_ar_n5_1.lcn",
+  "kind": "inference",
+  "mode": "cjt",
+  "evidence_level": "ev1",
+  "input_sha256": "fe5c71598d0514d27f32cba3da06d08aea4678131705023134932a7ddcd7a7d1",
+  "run": "cjt_scip",
+  "algorithm": "cjt",
+  "params": {
+    "solver": "scip",
+    "per_solve": null,
+    "cut": false,
+    "feastol": null
+  },
+  "guarantee": "certified",
+  "build_time": 0.0007,
+  "run_time": 28.0491,
+  "total_time": 28.0498,
+  "induced_width": 4,
+  "status": "timeout",
+  "marginals": {
+    "x1": {
+      "lower": [
+        0.83800608,
+        0.01042391
+      ],
+      "upper": [
+        0.98957609,
+        0.16199392
+      ]
+    },
+    "x2": {
+      "lower": [
+        0.88022452,
+        0.02895218
+      ],
+      "upper": [
+        0.97104782,
+        0.11977548
+      ]
+    },
+    "x3": {
+      "lower": [
+        0.25307289,
+        0.29379208
+      ],
+      "upper": [
+        0.70620792,
+        0.74692711
+      ]
+    },
+    "x4": {
+      "lower": [
+        0.08196492,
+        0.57175672
+      ],
+      "upper": [
+        0.42824328,
+        0.91803508
+      ]
+    }
+  },
+  "error": "not every marginal certified within the time limit (deadline)",
+  "engine_budget": 28.0,
+  "scheduler": "deepening",
+  "compilation_method": "structure_only",
+  "loaded_from_cache": false,
+  "loaded_vertices_from_cache": false,
+  "enumeration_time": 0.0,
+  "cn_factorizing": true,
+  "nlp_stats": {
+    "n_clusters": 5,
+    "max_cluster_atoms": 4,
+    "n_atoms_total": 5,
+    "n_edges": 4,
+    "n_variables": 46,
+    "n_constraints": 77,
+    "n_simplex": 5,
+    "n_separator": 22,
+    "n_sentence": 50,
+    "n_lmc": 0,
+    "n_nonlinear": 0
+  },
+  "cjt_h3": {
+    "n": 1,
+    "entailed": 0,
+    "implied": 1,
+    "hosted": 0,
+    "relaxed": 0,
+    "dropped": 0,
+    "widened": 0,
+    "holds": true,
+    "mode": "ordered",
+    "ordered_rows": 0,
+    "split": 0,
+    "skipped_rows": 0
+  },
+  "cjt_structurally_exact": true,
+  "cjt_evidence_route": "charnes-cooper",
+  "cjt_certified": false,
+  "cjt_exact": false,
+  "cjt_certificate_kind": "numerical_solver_tolerances",
+  "cjt_independently_validated_dual": false,
+  "cjt_atom_guarantees": {
+    "x1": "numerically_exact",
+    "x2": "numerically_exact",
+    "x3": "numerically_exact",
+    "x4": "numerical_outer"
+  },
+  "cjt_atom_structural": {
+    "x1": true,
+    "x2": true,
+    "x3": true,
+    "x4": true
+  },
+  "cjt_solves": [
+    {
+      "atom": "x1",
+      "sense": "min",
+      "value": 0.01042390857936425,
+      "primal": 0.0104239085793643,
+      "dual": 0.0104239085793643,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.087
+    },
+    {
+      "atom": "x1",
+      "sense": "max",
+      "value": 0.16199391603188626,
+      "primal": 0.161993916031886,
+      "dual": 0.161993916031886,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.038
+    },
+    {
+      "atom": "x2",
+      "sense": "min",
+      "value": 0.028952178103911545,
+      "primal": 0.0289521781039115,
+      "dual": 0.0289521781039115,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.037
+    },
+    {
+      "atom": "x2",
+      "sense": "max",
+      "value": 0.11977548201816991,
+      "primal": 0.11977548201817,
+      "dual": 0.11977548201817,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.037
+    },
+    {
+      "atom": "x3",
+      "sense": "min",
+      "value": 0.2937920839727097,
+      "primal": 0.29379208397271,
+      "dual": 0.29379208397271,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.036
+    },
+    {
+      "atom": "x3",
+      "sense": "max",
+      "value": 0.7469271108951319,
+      "primal": 0.746927110895132,
+      "dual": 0.746927110895132,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.036
+    },
+    {
+      "atom": "x4",
+      "sense": "min",
+      "value": 0.571756717692561,
+      "primal": 0.575590178904885,
+      "dual": 0.571756717692561,
+      "gap": 0.67,
+      "termination": "maxTimeLimit",
+      "certified": false,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 2,
+      "seconds": 13.935
+    },
+    {
+      "atom": "x4",
+      "sense": "max",
+      "value": 0.918035080861099,
+      "primal": 0.917826562619684,
+      "dual": 0.918035080861099,
+      "gap": 0.02,
+      "termination": "maxTimeLimit",
+      "certified": false,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 2,
+      "seconds": 13.831
+    }
+  ],
+  "cjt_schedule": {
+    "passes": 2,
+    "slices": [
+      1.0,
+      12.78
+    ]
+  },
+  "requested_atoms": [
+    "x0",
+    "x1",
+    "x2",
+    "x3",
+    "x4"
+  ],
+  "output_validation": {
+    "valid": true,
+    "issues": [],
+    "tolerance": 1e-06
+  },
+  "timeout_reason": "deadline",
+  "max_rss_mb": 148.5,
+  "max_rss_children_mb": 171.6,
+  "evidence": {
+    "x0": 1
+  }
+}

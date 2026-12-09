@@ -1,0 +1,494 @@
+{
+  "instance": "benchmarks/chain_graph_tau/clinic_referral_chain_stages2_team2_seed0001.lcn",
+  "kind": "inference",
+  "mode": "cjt",
+  "evidence_level": "ev0",
+  "input_sha256": "02a847f29c17f01a45bedd941ac5fc4c74d11ba53a262b9e7c257d267020ae37",
+  "run": "cjt_scip",
+  "algorithm": "cjt",
+  "params": {
+    "solver": "scip",
+    "per_solve": null,
+    "cut": false,
+    "feastol": null
+  },
+  "guarantee": "certified",
+  "build_time": 0.0006,
+  "run_time": 0.6432,
+  "total_time": 0.6438,
+  "induced_width": 3,
+  "status": "ok",
+  "marginals": {
+    "Decision_1": {
+      "lower": [
+        0.777,
+        0.049786
+      ],
+      "upper": [
+        0.950214,
+        0.223
+      ]
+    },
+    "Decision_2": {
+      "lower": [
+        0.661,
+        0.233
+      ],
+      "upper": [
+        0.767,
+        0.339
+      ]
+    },
+    "Referral_1": {
+      "lower": [
+        0.716,
+        0.143
+      ],
+      "upper": [
+        0.857,
+        0.284
+      ]
+    },
+    "Referral_2": {
+      "lower": [
+        0.643,
+        0.155
+      ],
+      "upper": [
+        0.845,
+        0.357
+      ]
+    },
+    "Review_1_1": {
+      "lower": [
+        0.862,
+        0.073
+      ],
+      "upper": [
+        0.927,
+        0.138
+      ]
+    },
+    "Review_1_2": {
+      "lower": [
+        0.625,
+        0.237
+      ],
+      "upper": [
+        0.763,
+        0.375
+      ]
+    },
+    "Review_2_1": {
+      "lower": [
+        0.684,
+        0.256
+      ],
+      "upper": [
+        0.744,
+        0.316
+      ]
+    },
+    "Review_2_2": {
+      "lower": [
+        0.705,
+        0.105
+      ],
+      "upper": [
+        0.895,
+        0.295
+      ]
+    }
+  },
+  "error": null,
+  "engine_budget": 28.0,
+  "scheduler": "deepening",
+  "compilation_method": "structure_only",
+  "loaded_from_cache": false,
+  "loaded_vertices_from_cache": false,
+  "enumeration_time": 0.0,
+  "cn_factorizing": null,
+  "nlp_stats": {
+    "n_clusters": 6,
+    "max_cluster_atoms": 3,
+    "n_atoms_total": 8,
+    "n_edges": 5,
+    "n_variables": 38,
+    "n_constraints": 50,
+    "n_simplex": 6,
+    "n_separator": 14,
+    "n_sentence": 30,
+    "n_lmc": 0,
+    "n_nonlinear": 0
+  },
+  "cjt_h3": {
+    "n": 5,
+    "entailed": 0,
+    "implied": 5,
+    "hosted": 0,
+    "relaxed": 0,
+    "dropped": 0,
+    "widened": 0,
+    "holds": true,
+    "mode": "ordered",
+    "ordered_rows": 0,
+    "split": 0,
+    "skipped_rows": 0
+  },
+  "cjt_structurally_exact": true,
+  "cjt_evidence_route": null,
+  "cjt_certified": true,
+  "cjt_exact": true,
+  "cjt_certificate_kind": "numerical_solver_tolerances",
+  "cjt_independently_validated_dual": false,
+  "cjt_atom_guarantees": {
+    "Decision_1": "numerically_exact",
+    "Decision_2": "numerically_exact",
+    "Referral_1": "numerically_exact",
+    "Referral_2": "numerically_exact",
+    "Review_1_1": "numerically_exact",
+    "Review_1_2": "numerically_exact",
+    "Review_2_1": "numerically_exact",
+    "Review_2_2": "numerically_exact"
+  },
+  "cjt_atom_structural": {
+    "Decision_1": true,
+    "Decision_2": true,
+    "Referral_1": true,
+    "Referral_2": true,
+    "Review_1_1": true,
+    "Review_1_2": true,
+    "Review_2_1": true,
+    "Review_2_2": true
+  },
+  "cjt_solves": [
+    {
+      "atom": "Decision_1",
+      "sense": "min",
+      "value": 0.04978600000000005,
+      "primal": 0.049786,
+      "dual": 0.049786,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.094
+    },
+    {
+      "atom": "Decision_1",
+      "sense": "max",
+      "value": 0.22300000000000006,
+      "primal": 0.223,
+      "dual": 0.223,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.039
+    },
+    {
+      "atom": "Decision_2",
+      "sense": "min",
+      "value": 0.233,
+      "primal": 0.233,
+      "dual": 0.233,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.036
+    },
+    {
+      "atom": "Decision_2",
+      "sense": "max",
+      "value": 0.339,
+      "primal": 0.339,
+      "dual": 0.339,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.037
+    },
+    {
+      "atom": "Referral_1",
+      "sense": "min",
+      "value": 0.143,
+      "primal": 0.143,
+      "dual": 0.143,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.038
+    },
+    {
+      "atom": "Referral_1",
+      "sense": "max",
+      "value": 0.284,
+      "primal": 0.284,
+      "dual": 0.284,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.036
+    },
+    {
+      "atom": "Referral_2",
+      "sense": "min",
+      "value": 0.155,
+      "primal": 0.155,
+      "dual": 0.155,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.036
+    },
+    {
+      "atom": "Referral_2",
+      "sense": "max",
+      "value": 0.357,
+      "primal": 0.357,
+      "dual": 0.357,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.034
+    },
+    {
+      "atom": "Review_1_1",
+      "sense": "min",
+      "value": 0.073,
+      "primal": 0.073,
+      "dual": 0.073,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.032
+    },
+    {
+      "atom": "Review_1_1",
+      "sense": "max",
+      "value": 0.138,
+      "primal": 0.138,
+      "dual": 0.138,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.038
+    },
+    {
+      "atom": "Review_1_2",
+      "sense": "min",
+      "value": 0.237,
+      "primal": 0.237,
+      "dual": 0.237,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.036
+    },
+    {
+      "atom": "Review_1_2",
+      "sense": "max",
+      "value": 0.375,
+      "primal": 0.375,
+      "dual": 0.375,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.037
+    },
+    {
+      "atom": "Review_2_1",
+      "sense": "min",
+      "value": 0.256,
+      "primal": 0.256,
+      "dual": 0.256,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.037
+    },
+    {
+      "atom": "Review_2_1",
+      "sense": "max",
+      "value": 0.316,
+      "primal": 0.316,
+      "dual": 0.316,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.037
+    },
+    {
+      "atom": "Review_2_2",
+      "sense": "min",
+      "value": 0.10499999999999998,
+      "primal": 0.105,
+      "dual": 0.105,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.035
+    },
+    {
+      "atom": "Review_2_2",
+      "sense": "max",
+      "value": 0.295,
+      "primal": 0.295,
+      "dual": 0.295,
+      "gap": 0.0,
+      "termination": "optimal",
+      "certified": true,
+      "cut_applied": false,
+      "cut_provenance_schema": "cjt-objective-cut-v1",
+      "cert_tol": 0.0001,
+      "feasibility_tolerance": null,
+      "certificate_kind": "numerical_solver_tolerances",
+      "dual_validated": false,
+      "independent_of_cve": true,
+      "attempts": 1,
+      "seconds": 0.038
+    }
+  ],
+  "cjt_schedule": {
+    "passes": 1,
+    "slices": [
+      1.0
+    ]
+  },
+  "requested_atoms": [
+    "Decision_1",
+    "Decision_2",
+    "Referral_1",
+    "Referral_2",
+    "Review_1_1",
+    "Review_1_2",
+    "Review_2_1",
+    "Review_2_2"
+  ],
+  "output_validation": {
+    "valid": true,
+    "issues": [],
+    "tolerance": 1e-06
+  },
+  "max_rss_mb": 149.0,
+  "max_rss_children_mb": 22.6,
+  "evidence": {}
+}

@@ -17,7 +17,7 @@ It replaces `results_2026-12-04.tar.xz`, `results_2026-12-02.tar.xz` and `result
 
 ## Measured software and the supplied implementation
 
-The reported inference measurements belong to the following historical code revisions,
+The archived grid's inference measurements belong to the following historical code revisions,
 as documented in the archived READMEs and `../EXPERIMENTS.md`:
 
 | Measurement group | Recorded code revision |
@@ -44,7 +44,8 @@ substituted for missing historical provenance.
 The supplied current source additionally contains direct binary-DAG interval
 extraction, revised structural and conditional-query safeguards, and richer
 cut/residual diagnostics. The archived runtimes do **not** measure these changes;
-no speedup for the new compiler path is established by the historical grid. To rerun
+no speedup for the new compiler path is established by the historical grid. The
+separate current checks described below measure that path on selected models. To rerun
 historical inference, use a separate checkout of the relevant revision, its experiment
 plan and manifests, and the recorded settings/environment. Disabling direct extraction
 in today's source alone does not recreate the historical implementation. Missing
@@ -68,11 +69,14 @@ phrases “exact-arithmetic check” and “exactly checked primal point” desc
 of rationalized floating-point residuals, not an exact-feasibility certificate. The
 current paper and audits make this distinction explicit.
 
-Supreme Court instances (`cg_court`) are excluded from headline accuracy aggregates
-but included in the separately labeled attempted-run stress table
-(`outputs_v2/class-court-stress.tex`, with `csv/court_stress.csv`). This supersedes the
-archived README's statement that they are excluded from every paper output. ARIEL and
-the previous full-joint methods remain in the evaluation; L2U and CN-MC are excluded.
+The paper reports R/D/NR trees, polytrees, k-trees and DAGs, the ten BN-derived
+models, the Emergency/Healthcare/Operations application classes, and the dedicated
+width sweeps. Random chain graphs, Supreme Court stress instances, Smokers/Factual
+benchmarks, alternative DAG readings and aligned strong-evidence diagnostics remain
+artifact-only. Their stored results and generated tables are retained for provenance;
+for example, `outputs_v2/class-court-stress.tex` and `csv/court_stress.csv` are not
+included in the revised appendix. ARIEL and the previous full-joint methods remain
+in the paper's evaluation; L2U and CN-MC are excluded.
 
 To rebuild the analysis from the repository root (unpack only if `results/` and
 `results_forensics/` are absent):
@@ -95,6 +99,71 @@ uv run python docs/research-chain-lcn/icml2027/make_class_artifacts.py  # ordina
   `class-support-sensitivity.tex`, and `outputs_v2/numbers_class.tex` (the `\cls…`
   macros). Its audit CSVs include `population_audit.csv`, `common_support.csv`,
   `fixed_evidence_support.csv`, `paired_cut_comparison.csv` and `cut_sensitivity.csv`.
+
+## Review analyses and targeted current checks
+
+`make_review_artifacts.py` produces `class-audited-completion.tex`, paired
+conditional interval-width tables, `numbers_review.tex`, and the corresponding
+`audited_completion.csv` / `interval_informativeness.csv`. The audit table uses
+the exact Figure 2/3 populations. A fully reference-eligible task requires valid
+outputs and both structurally exact, uncut, certified, audit-surviving endpoints
+for **every** requested unobserved atom. Its conditional denominator also retains
+tasks with no reference record. The width tables intersect all six methods on
+complete query intervals, rather than intersecting lower/upper ends separately.
+No vacuous baseline is rendered in the paper's tables.
+
+Figure 2 now restricts all three methods to the same 50 realistic tasks actually
+attempted by all three; failed attempts remain in that population. Figure 3
+continues to show all 171 realistic models. The historical numerical completion
+curves remain distinct from the audit-filtered task counts.
+
+`run_current_checks.py` defines a small, fixed measurement set, stored separately
+in `data/current_checks/`. Each cell uses a fresh subprocess and no shared cache.
+The compiler control switches only `direct_intervals` on the same source and
+seed-1 models at widths 1, 3, 5, 7, 10 and sizes 20, 50. The process limit is
+60 seconds, including imports and parsing; reported parsing and compilation
+times exclude imports and are recorded separately. A timeout is **not** a
+lower bound of 60 seconds on compilation alone. Completed pairs compare every
+row identity and endpoint. Each cell is measured once; these are illustrative
+local controls, not population runtime estimates.
+
+The optimized-width check runs IVBP/CDVE on seed 1 at widths 5, 7, 10 and sizes
+20, 50. The additional class check runs CJT (SCIP), CVE, IVBP and CDVE on the four
+explicit model paths in `MODELS`, with no evidence and with the first atom in
+lexicographic order set to one. Inference has a 30-second task limit (a
+40-second outer watchdog also covers imports and parsing). There is no imposed
+8 GB address-space limit for these local checks. CDVE uses its deterministic
+restart seeds. All failures/timeouts are retained. The compiler records include
+complete row endpoints; inference records include returned intervals, build/run
+timings, structural flags and solver outcomes.
+
+The local machine is an Apple M5 Max. `environment.json` records OS, Python,
+library and SCIP versions and source hashes. BLAS/OpenMP thread environment
+limits are one, with one worker; remaining solver options use their defaults.
+These timings are never pooled with the archived Xeon grid. Current checks
+demonstrate the described configuration on selected cases, not that the entire
+archived experiment has been rerun or its numerical certificates validated.
+
+Reproduction from the repository root (existing measurement files are reused):
+
+```bash
+.venv/bin/python docs/research-chain-lcn/icml2027/run_current_checks.py --cpu 'Apple M5 Max'
+.venv/bin/python docs/research-chain-lcn/icml2027/make_class_artifacts.py
+.venv/bin/python docs/research-chain-lcn/icml2027/make_review_artifacts.py
+.venv/bin/python -m pytest tests/test_icml_review_analysis.py tests/test_icml_artifact_analysis.py tests/test_icml_reference_audit.py tests/test_icml_inference_safeguards.py tests/test_icml_theory_regressions.py tests/test_icml_residual_checks.py -q
+latexmk -pdf -interaction=nonstopmode -halt-on-error -cd docs/research-chain-lcn/icml2027/main.tex
+```
+
+Use the actual CPU label when collecting on another machine. Do not mix new
+measurements with existing files from another environment. To repeat every
+timing, first move the entire `current_checks` directory aside. The paper's
+new tables are derived from these raw records by `make_review_artifacts.py`.
+  `paper_scope_audit.csv` records the selected reference tasks, structural status and
+  endpoint-exclusion counts for the displayed classes. The `\clspaper…` macros
+  also include containment and independent-joint diagnostics. These macros in `numbers_class.tex` use the union of the displayed class
+  columns, with the same no-evidence deduplication and evidence-task selection.
+  Broader diagnostic totals remain available in the artifact and are not substituted
+  for these paper-scoped counts.
 - The dedicated treewidth sweep has its own generator and retained assets. The two
   commands above do not regenerate that sweep.
 

@@ -32,6 +32,36 @@ def record(run="cjt_scip", *, instance="missing_fixture.lcn", status="ok",
     return rec
 
 
+def test_paper_diagnostics_use_only_displayed_classes(tmp_path, monkeypatch):
+    monkeypatch.setattr(mc, "CSV", str(tmp_path))
+    monkeypatch.setattr(mc, "NUMBERS", [])
+    ref = record(instance="paper_model.lcn")
+    method = record("cve", instance="paper_model.lcn",
+                    bounds={"a": (.3, .5), "b": (.4, .6)})
+    method["cn_factorizing"] = True
+    ref["cjt_structurally_exact"] = True
+    excluded = record(instance="extra_model.lcn")
+    excluded["benchmark"] = "cg_random"
+    excluded["reference_audit_excluded"] = {"a:min": "unresolved"}
+    wide = record(instance="dense_wide_model.lcn")
+    wide["benchmark"] = "tree_small_fr_ar_e3"
+    records = [ref, method, excluded, wide]
+    meta = {ar._instance_key(r): mc.classify(r) for r in records}
+    before = list(mc.mk.NUMBERS)
+    mc.paper_scope_numbers(records, meta)
+    numbers = dict(mc.NUMBERS)
+    assert numbers["papercjtrunsevzero"] == "1"
+    assert numbers["papercjtrunsev"] == "0"
+    assert numbers["papercvefacn"] == "4"
+    assert numbers["papercvefacmiss"] == "4"
+    assert numbers["paperreferenceauditexcluded"] == "0"
+    assert mc.mk.NUMBERS == before
+    audit = (tmp_path / "paper_scope_audit.csv").read_text()
+    assert "paper_model.lcn" in audit
+    assert "extra_model.lcn" not in audit
+    assert "dense_wide_model.lcn" not in audit
+
+
 def test_reversed_and_nonfinite_outputs_are_failures_but_raw_values_survive():
     rec = record("cnmc", bounds={"a": (1, 0), "b": (.2, .8)})
     ar._normalize_status(rec)

@@ -1,0 +1,127 @@
+{
+  "instance": "benchmarks/chain_graph_tau/clinic_referral_chain_stages2_team2_seed0001.lcn",
+  "kind": "inference",
+  "mode": "cdve",
+  "evidence_level": "ev0",
+  "input_sha256": "02a847f29c17f01a45bedd941ac5fc4c74d11ba53a262b9e7c257d267020ae37",
+  "run": "cdve",
+  "algorithm": "cdve",
+  "params": {
+    "n_iters": 50,
+    "n_restarts": 8
+  },
+  "guarantee": "inner",
+  "build_time": 0.1832,
+  "run_time": 0.0397,
+  "total_time": 0.2229,
+  "induced_width": 1,
+  "status": "ok",
+  "marginals": {
+    "Referral_1": {
+      "lower": [
+        0.716,
+        0.143
+      ],
+      "upper": [
+        0.857,
+        0.284
+      ]
+    },
+    "Decision_1": {
+      "lower": [
+        0.23178865,
+        0.01345859
+      ],
+      "upper": [
+        0.98654141,
+        0.76821135
+      ]
+    },
+    "Referral_2": {
+      "lower": [
+        0.58211336,
+        0.07952147
+      ],
+      "upper": [
+        0.92047853,
+        0.41788664
+      ]
+    },
+    "Decision_2": {
+      "lower": [
+        0.12064953,
+        0.01098462
+      ],
+      "upper": [
+        0.98901538,
+        0.87935047
+      ]
+    },
+    "Review_1_1": {
+      "lower": [
+        0.68917309,
+        0.019734
+      ],
+      "upper": [
+        0.980266,
+        0.31082691
+      ]
+    },
+    "Review_1_2": {
+      "lower": [
+        0.380192,
+        0.019734
+      ],
+      "upper": [
+        0.980266,
+        0.619808
+      ]
+    },
+    "Review_2_1": {
+      "lower": [
+        0.35065585,
+        0.02883102
+      ],
+      "upper": [
+        0.97116898,
+        0.64934415
+      ]
+    },
+    "Review_2_2": {
+      "lower": [
+        0.36966733,
+        0.02883102
+      ],
+      "upper": [
+        0.97116898,
+        0.63033267
+      ]
+    }
+  },
+  "error": null,
+  "compilation_method": "local_programs",
+  "loaded_from_cache": false,
+  "loaded_vertices_from_cache": false,
+  "enumeration_time": 0.004,
+  "cn_factorizing": null,
+  "cdve_sweeps": 5,
+  "cdve_eliminations": 1327,
+  "requested_atoms": [
+    "Decision_1",
+    "Decision_2",
+    "Referral_1",
+    "Referral_2",
+    "Review_1_1",
+    "Review_1_2",
+    "Review_2_1",
+    "Review_2_2"
+  ],
+  "output_validation": {
+    "valid": true,
+    "issues": [],
+    "tolerance": 1e-06
+  },
+  "max_rss_mb": 149.9,
+  "max_rss_children_mb": 0.0,
+  "evidence": {}
+}

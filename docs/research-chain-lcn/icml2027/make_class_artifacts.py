@@ -713,7 +713,8 @@ def table_variant(E, meta, solved, ref_by_key, variant, ev, path):
             line += [fmt(c["mae_lb"], c["ci_lb"], *sv),
                      fmt(c["mae_ub"], c["ci_ub"])]
             csvrows.append(dict(variant=variant, ev=ev, cls=lab, run=run, **c))
-        body.append(line)
+        if run != ar.VACUOUS:
+            body.append(line)
     body.append("MID")
     count = "instances" if ev == "ev0" else "instances $\\times$ evidence"
     body.append([count] + [f"\\multicolumn{{2}}{{c}}{{{len(k)}}}"
@@ -1539,6 +1540,12 @@ def fig_evidence_main(E, meta, solved, ref_by_key):
 CACTUS_RUNS = ("cjt_scip", "exact_scip_ord", "exact_scip")
 
 
+def matched_realistic_keys(meta, solved):
+    """Identical attempted population for all three Figure 2 methods."""
+    return [k for c in F_REALISTIC for k in main_class_keys(meta, c, "ev0")
+            if all((k, run) in solved for run in CACTUS_RUNS)]
+
+
 def fig_cactus(keep, meta, solved, ref_by_key):
     """Figure 2, column width: instances with every bound certified within t
     seconds, no evidence, CJT (SCIP) against the 2^n joint program with the
@@ -1552,7 +1559,7 @@ def fig_cactus(keep, meta, solved, ref_by_key):
                  if r["run"] == run and r["status"] == "ok"]
            for run in CACTUS_RUNS}
     n_syn = len({r["instance"] for r in sub if r["run"] == REF})
-    keys = [k for c in F_REALISTIC for k in main_class_keys(meta, c, "ev0")]
+    keys = matched_realistic_keys(meta, solved)
     real = {run: [TIMES[(k, run)] for k in keys
                   if solved.get((k, run)) == "ok"] for run in CACTUS_RUNS}
     fig, axes = plt.subplots(1, 2, figsize=(3.4, 1.95))
@@ -1974,7 +1981,7 @@ def prose_numbers(keep, E, meta, solved, ref_by_key):
                      ("exact_scip_ord", "ord")):
         note(f"cactussyn{tag}", str(sum(r["run"] == run and r["status"] == "ok"
                                         for r in sub)))
-    rk = [k for c in F_REALISTIC for k in main_class_keys(meta, c, "ev0")]
+    rk = matched_realistic_keys(meta, solved)
     note("cactusreal", str(len(rk)))
     for run, tag in ((REF, "cjt"), ("exact_scip", "exact"),
                      ("exact_scip_ord", "ord")):
@@ -2293,6 +2300,76 @@ def _nr_curves(E, meta, solved):
 _REC = {}
 
 
+def paper_scope_numbers(keep, meta):
+    """Diagnostics for exactly the class keys used in the paper's tables.
+
+    Wider artifact diagnostics remain available, but must not supply aggregate
+    counts for the paper's narrower experimental population.
+    """
+    keys = {k for ev in ("ev0", "evid")
+            for _group, _sub, group_keys in _layout_f_columns(meta, ev)
+            for k in group_keys}
+    records = [r for r in keep if ar._instance_key(r) in keys]
+    refs = {ar._instance_key(r): r for r in records if r["run"] == REF}
+    cve = {ar._instance_key(r): r for r in records
+           if r["run"] == "cve" and r["status"] == "ok"}
+    audit = []
+    for k, r in refs.items():
+        audit.append(dict(benchmark=k[0], evidence_level=k[1], instance=k[2],
+                          structural=r.get("cjt_structurally_exact"),
+                          excluded_endpoints=len(r.get("reference_audit_excluded") or {})))
+    ar.write_csv(audit, os.path.join(CSV, "paper_scope_audit.csv"))
+    note("paperreferenceauditexcluded", str(sum(r["excluded_endpoints"] for r in audit)))
+    note("paperreferenceauditinstances", str(sum(bool(r["excluded_endpoints"]) for r in audit)))
+    for ev, tag in (("ev0", "evzero"), ("evid", "ev")):
+        selected = [r for k, r in refs.items() if (k[1] == "ev0") == (ev == "ev0")]
+        note(f"papercjtruns{tag}", f"{len(selected):,}")
+        note(f"papercjtnotstruct{tag}", str(sum(
+            not r.get("cjt_structurally_exact") for r in selected)))
+        all_structural = sum(bool(r.get("cjt_atom_structural")) and
+                             all(r["cjt_atom_structural"].values()) for r in selected)
+        note(f"papercjtallstructpct{tag}", pc(all_structural / len(selected))
+             if selected else "--")
+
+    counts = collections.Counter()
+    worst = collections.defaultdict(float)
+    for k, ref in refs.items():
+        rec = cve.get(k)
+        if rec is None:
+            continue
+        factorizing = rec.get("cn_factorizing") is True
+        ev = "evzero" if k[1] == "ev0" else "ev"
+        observed = set(ref.get("evidence") or {})
+        for atom, certified in (ar.certified_endpoints(ref) or {}).items():
+            ri, ci = ar._interval(ref, atom), ar._interval(rec, atom)
+            if atom in observed or ri is None or ci is None:
+                continue
+            for valid, miss in zip(certified, (ci[0] - ri[0], ri[1] - ci[1])):
+                if valid:
+                    counts[(factorizing, ev, "n")] += 1
+                    if miss > 1e-4:
+                        counts[(factorizing, ev, "miss")] += 1
+                        worst[factorizing] = max(worst[factorizing], miss)
+    for fac, tag in ((True, "fac"), (False, "nonfac")):
+        for ev in ("evzero", "ev"):
+            for stat in ("n", "miss"):
+                note(f"papercve{tag}{ev}{stat}", f"{counts[(fac, ev, stat)]:,}")
+        note(f"papercve{tag}worst", mk._sci(worst[fac]))
+    note("papercvenonfacevpct", pc(counts[(False, "ev", "miss")] /
+                                  max(1, counts[(False, "ev", "n")])))
+    for stat in ("n", "miss"):
+        note(f"papercvefac{stat}", f"{sum(counts[(True, ev, stat)] for ev in ('evzero', 'ev')):,}")
+
+    # Reuse the independent joint comparison on this same population.
+    start = len(mk.NUMBERS)
+    try:
+        mk.exact_agreement(records)
+        for name, value in mk.NUMBERS[start:]:
+            note("paper" + name, value)
+    finally:
+        del mk.NUMBERS[start:]
+
+
 def main(argv=None):
     global OUT, FIG, CSV, RESULTS_DIR
     parser = argparse.ArgumentParser(description=__doc__)
@@ -2382,6 +2459,7 @@ def main(argv=None):
     fig_evidence(E, meta, solved, ref_by_key)
     fig_evidence_main(E, meta, solved, ref_by_key)
     prose_numbers(keep, E, meta, solved, ref_by_key)
+    paper_scope_numbers(keep, meta)
     write_numbers()
     print("class tables ->", OUT)
 

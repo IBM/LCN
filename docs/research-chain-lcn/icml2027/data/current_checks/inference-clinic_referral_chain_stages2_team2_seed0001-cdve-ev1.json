@@ -1,0 +1,129 @@
+{
+  "instance": "benchmarks/chain_graph_tau/clinic_referral_chain_stages2_team2_seed0001.lcn",
+  "kind": "inference",
+  "mode": "cdve",
+  "evidence_level": "ev1",
+  "input_sha256": "02a847f29c17f01a45bedd941ac5fc4c74d11ba53a262b9e7c257d267020ae37",
+  "run": "cdve",
+  "algorithm": "cdve",
+  "params": {
+    "n_iters": 50,
+    "n_restarts": 8
+  },
+  "guarantee": "inner",
+  "build_time": 0.1818,
+  "run_time": 0.0384,
+  "total_time": 0.2202,
+  "induced_width": 1,
+  "status": "ok",
+  "marginals": {
+    "Referral_1": {
+      "lower": [
+        0.0,
+        0.02801955
+      ],
+      "upper": [
+        0.97198045,
+        1.0
+      ]
+    },
+    "Decision_1": {
+      "lower": [
+        0.0,
+        1.0
+      ],
+      "upper": [
+        0.0,
+        1.0
+      ]
+    },
+    "Referral_2": {
+      "lower": [
+        0.575,
+        0.227
+      ],
+      "upper": [
+        0.773,
+        0.425
+      ]
+    },
+    "Decision_2": {
+      "lower": [
+        0.12015203,
+        0.01954104
+      ],
+      "upper": [
+        0.98045896,
+        0.87984797
+      ]
+    },
+    "Review_1_1": {
+      "lower": [
+        -0.0,
+        0.02065883
+      ],
+      "upper": [
+        0.97934117,
+        1.0
+      ]
+    },
+    "Review_1_2": {
+      "lower": [
+        0.0,
+        0.0324072
+      ],
+      "upper": [
+        0.9675928,
+        1.0
+      ]
+    },
+    "Review_2_1": {
+      "lower": [
+        0.34637088,
+        0.05128881
+      ],
+      "upper": [
+        0.94871119,
+        0.65362912
+      ]
+    },
+    "Review_2_2": {
+      "lower": [
+        0.36515004,
+        0.05128881
+      ],
+      "upper": [
+        0.94871119,
+        0.63484996
+      ]
+    }
+  },
+  "error": null,
+  "compilation_method": "local_programs",
+  "loaded_from_cache": false,
+  "loaded_vertices_from_cache": false,
+  "enumeration_time": 0.0039,
+  "cn_factorizing": null,
+  "cdve_sweeps": 4,
+  "cdve_eliminations": 1165,
+  "requested_atoms": [
+    "Decision_1",
+    "Decision_2",
+    "Referral_1",
+    "Referral_2",
+    "Review_1_1",
+    "Review_1_2",
+    "Review_2_1",
+    "Review_2_2"
+  ],
+  "output_validation": {
+    "valid": true,
+    "issues": [],
+    "tolerance": 1e-06
+  },
+  "max_rss_mb": 148.7,
+  "max_rss_children_mb": 0.0,
+  "evidence": {
+    "Decision_1": 1
+  }
+}

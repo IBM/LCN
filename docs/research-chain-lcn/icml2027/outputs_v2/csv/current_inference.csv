@@ -1,0 +1,45 @@
+instance,mode,evidence_level,run,status,compilation_method,build_time,compile_time,enumeration_time,run_time,total_time,error,input_sha256
+benchmarks/ktree_sweep_fr_ar/ktree_fr_k5_ar_n20_1.lcn,cdve,ev0,cdve,ok,direct_dag_intervals,0.0224,,0.0111,0.9195,0.9419,,019298dd9178e02361b0dba07b596b0646c842019618eef7c7151b976f9298f1
+benchmarks/tree_small_fr_ar/tree_fr_ar_n5_1.lcn,cdve,ev0,cdve,ok,direct_dag_intervals,0.0039,,0.0033,0.0086,0.0125,,076850bc5813b1ae64f599c8c338a1edc3bfcd00b8bd4cdcbd184cc113495ef8
+benchmarks/chain_graph_tau/clinic_referral_chain_stages2_team2_seed0001.lcn,cve,ev0,cve,ok,local_programs,0.186,,0.0043,2.5879,2.7739,,02a847f29c17f01a45bedd941ac5fc4c74d11ba53a262b9e7c257d267020ae37
+benchmarks/ktree_sweep_k78_fr_ar/ktree_fr_k7_ar_n50_1.lcn,ivbp,ev0,ivbp,timeout,,0.0,,,0.0,30,Time limit exceeded (30s),3190168e2330cece3a7bb385602e12043d647a6c004867761cee189d8369f562
+benchmarks/ktree_sweep_k910_fr_ar/ktree_fr_k10_ar_n50_1.lcn,cdve,ev0,cdve,timeout,,0.0,,,0.0,30,Time limit exceeded (30s),f4c37c42fbdbfee9b26630f6b0d6dfb6324d5f43ad3c32f4d089675874dd055b
+benchmarks/tree_small_fr_ar/tree_fr_ar_n5_1.lcn,cve,ev0,cve,ok,direct_dag_intervals,0.004,,0.0033,0.1747,0.1787,,076850bc5813b1ae64f599c8c338a1edc3bfcd00b8bd4cdcbd184cc113495ef8
+benchmarks/tree_small_fr_ar/tree_fr_ar_n5_1.lcn,cve,ev1,cve,ok,direct_dag_intervals,0.004,,0.0034,0.1851,0.1891,,076850bc5813b1ae64f599c8c338a1edc3bfcd00b8bd4cdcbd184cc113495ef8
+benchmarks/chain_graph_tau/clinic_referral_chain_stages2_team2_seed0001.lcn,cve,ev1,cve,ok,local_programs,0.1855,,0.004,0.6256,0.8111,,02a847f29c17f01a45bedd941ac5fc4c74d11ba53a262b9e7c257d267020ae37
+benchmarks/tree_small_fr_ar/tree_fr_ar_n5_1.lcn,cdve,ev1,cdve,ok,direct_dag_intervals,0.0042,,0.0036,0.0153,0.0195,,076850bc5813b1ae64f599c8c338a1edc3bfcd00b8bd4cdcbd184cc113495ef8
+benchmarks/chain_graph_tau/clinic_referral_chain_stages2_team2_seed0001.lcn,cjt,ev0,cjt_scip,ok,structure_only,0.0006,,0.0,0.6432,0.6438,,02a847f29c17f01a45bedd941ac5fc4c74d11ba53a262b9e7c257d267020ae37
+benchmarks/ktree_sweep_k78_fr_ar/ktree_fr_k7_ar_n20_1.lcn,cdve,ev0,cdve,ok,direct_dag_intervals,0.0797,,0.0329,3.3336,3.4133,,43eeae3ff25598b6d8dcbbc31eb3280340543b3f919d2e7fd2549b21eeccbe47
+benchmarks/ktree_sweep_k910_fr_ar/ktree_fr_k10_ar_n20_1.lcn,ivbp,ev0,ivbp,timeout,,0.0,,,0.0,30,Time limit exceeded (30s),f0015557b33f0c9339c434c2def442d9b1d57d6ec55bd24b9a81b052c52cf794
+benchmarks/ktree_small_fr_ar/ktree_fr_k3_ar_n5_1.lcn,ivbp,ev0,ivbp,ok,direct_dag_intervals,0.0047,,0.0038,0.1866,0.1913,,fe5c71598d0514d27f32cba3da06d08aea4678131705023134932a7ddcd7a7d1
+benchmarks/tree_small_fr_ar/tree_fr_ar_n5_1.lcn,cjt,ev0,cjt_scip,ok,structure_only,0.0005,,0.0,0.4389,0.4394,,076850bc5813b1ae64f599c8c338a1edc3bfcd00b8bd4cdcbd184cc113495ef8
+benchmarks/ktree_sweep_fr_ar/ktree_fr_k5_ar_n50_1.lcn,ivbp,ev0,ivbp,ok,direct_dag_intervals,0.0663,,0.026,11.2574,11.3237,,fae91c8b30abe1542ab98f3216b8e02ef896628f7b9eebfbfd05d28545c9e35a
+benchmarks/chain_graph_tau/clinic_referral_chain_stages2_team2_seed0001.lcn,ivbp,ev0,ivbp,ok,local_programs,0.1953,,0.004,0.1808,0.3761,,02a847f29c17f01a45bedd941ac5fc4c74d11ba53a262b9e7c257d267020ae37
+benchmarks/nr_ktree/ktree_nrmix_m2_d10_n10_1.lcn,cdve,ev1,cdve,ok,local_programs,0.3673,,0.0043,0.1662,0.5335,,436f7d3f9979269f1954ab2f3647369ebd3514d648ef0ad536ba304d38f1c8c7
+benchmarks/nr_ktree/ktree_nrmix_m2_d10_n10_1.lcn,cdve,ev0,cdve,ok,local_programs,0.365,,0.0042,0.0772,0.4422,,436f7d3f9979269f1954ab2f3647369ebd3514d648ef0ad536ba304d38f1c8c7
+benchmarks/chain_graph_tau/clinic_referral_chain_stages2_team2_seed0001.lcn,ivbp,ev1,ivbp,ok,local_programs,0.1933,,0.004,0.1782,0.3715,,02a847f29c17f01a45bedd941ac5fc4c74d11ba53a262b9e7c257d267020ae37
+benchmarks/tree_small_fr_ar/tree_fr_ar_n5_1.lcn,cjt,ev1,cjt_scip,timeout,structure_only,0.0005,,0.0,28.0854,28.0859,not every marginal certified within the time limit (deadline),076850bc5813b1ae64f599c8c338a1edc3bfcd00b8bd4cdcbd184cc113495ef8
+benchmarks/ktree_small_fr_ar/ktree_fr_k3_ar_n5_1.lcn,ivbp,ev1,ivbp,ok,direct_dag_intervals,0.0046,,0.0037,0.2137,0.2183,,fe5c71598d0514d27f32cba3da06d08aea4678131705023134932a7ddcd7a7d1
+benchmarks/chain_graph_tau/clinic_referral_chain_stages2_team2_seed0001.lcn,cjt,ev1,cjt_scip,timeout,structure_only,0.0006,,0.0,28.0527,28.0533,not every marginal certified within the time limit (deadline),02a847f29c17f01a45bedd941ac5fc4c74d11ba53a262b9e7c257d267020ae37
+benchmarks/ktree_small_fr_ar/ktree_fr_k3_ar_n5_1.lcn,cjt,ev0,cjt_scip,ok,structure_only,0.0007,,0.0,0.4328,0.4335,,fe5c71598d0514d27f32cba3da06d08aea4678131705023134932a7ddcd7a7d1
+benchmarks/tree_small_fr_ar/tree_fr_ar_n5_1.lcn,ivbp,ev1,ivbp,ok,direct_dag_intervals,0.0041,,0.0035,0.189,0.1931,,076850bc5813b1ae64f599c8c338a1edc3bfcd00b8bd4cdcbd184cc113495ef8
+benchmarks/nr_ktree/ktree_nrmix_m2_d10_n10_1.lcn,cve,ev0,cve,timeout,,0.0,,,0.0,30,Time limit exceeded (30s),436f7d3f9979269f1954ab2f3647369ebd3514d648ef0ad536ba304d38f1c8c7
+benchmarks/ktree_sweep_k78_fr_ar/ktree_fr_k7_ar_n50_1.lcn,cdve,ev0,cdve,ok,direct_dag_intervals,0.2802,,0.0902,16.4136,16.6938,,3190168e2330cece3a7bb385602e12043d647a6c004867761cee189d8369f562
+benchmarks/ktree_sweep_k910_fr_ar/ktree_fr_k10_ar_n50_1.lcn,ivbp,ev0,ivbp,timeout,,0.0,,,0.0,30,Time limit exceeded (30s),f4c37c42fbdbfee9b26630f6b0d6dfb6324d5f43ad3c32f4d089675874dd055b
+benchmarks/nr_ktree/ktree_nrmix_m2_d10_n10_1.lcn,cve,ev1,cve,timeout,,0.0,,,0.0,30,Time limit exceeded (30s),436f7d3f9979269f1954ab2f3647369ebd3514d648ef0ad536ba304d38f1c8c7
+benchmarks/ktree_sweep_fr_ar/ktree_fr_k5_ar_n20_1.lcn,ivbp,ev0,ivbp,ok,direct_dag_intervals,0.0228,,0.0111,3.8539,3.8767,,019298dd9178e02361b0dba07b596b0646c842019618eef7c7151b976f9298f1
+benchmarks/tree_small_fr_ar/tree_fr_ar_n5_1.lcn,ivbp,ev0,ivbp,ok,direct_dag_intervals,0.0041,,0.0034,0.1723,0.1764,,076850bc5813b1ae64f599c8c338a1edc3bfcd00b8bd4cdcbd184cc113495ef8
+benchmarks/ktree_small_fr_ar/ktree_fr_k3_ar_n5_1.lcn,cjt,ev1,cjt_scip,timeout,structure_only,0.0007,,0.0,28.0491,28.0498,not every marginal certified within the time limit (deadline),fe5c71598d0514d27f32cba3da06d08aea4678131705023134932a7ddcd7a7d1
+benchmarks/ktree_small_fr_ar/ktree_fr_k3_ar_n5_1.lcn,cve,ev0,cve,ok,direct_dag_intervals,0.0048,,0.0039,4.1741,4.1789,,fe5c71598d0514d27f32cba3da06d08aea4678131705023134932a7ddcd7a7d1
+benchmarks/nr_ktree/ktree_nrmix_m2_d10_n10_1.lcn,ivbp,ev0,ivbp,ok,local_programs,0.3812,,0.0043,0.2014,0.5826,,436f7d3f9979269f1954ab2f3647369ebd3514d648ef0ad536ba304d38f1c8c7
+benchmarks/chain_graph_tau/clinic_referral_chain_stages2_team2_seed0001.lcn,cdve,ev1,cdve,ok,local_programs,0.1818,,0.0039,0.0384,0.2202,,02a847f29c17f01a45bedd941ac5fc4c74d11ba53a262b9e7c257d267020ae37
+benchmarks/ktree_small_fr_ar/ktree_fr_k3_ar_n5_1.lcn,cdve,ev1,cdve,ok,direct_dag_intervals,0.0048,,0.0037,0.0235,0.0283,,fe5c71598d0514d27f32cba3da06d08aea4678131705023134932a7ddcd7a7d1
+benchmarks/nr_ktree/ktree_nrmix_m2_d10_n10_1.lcn,cjt,ev0,cjt_scip,ok,structure_only,0.0011,,0.0,0.7984,0.7995,,436f7d3f9979269f1954ab2f3647369ebd3514d648ef0ad536ba304d38f1c8c7
+benchmarks/nr_ktree/ktree_nrmix_m2_d10_n10_1.lcn,cjt,ev1,cjt_scip,ok,structure_only,0.0012,,0.0,1.2961,1.2973,,436f7d3f9979269f1954ab2f3647369ebd3514d648ef0ad536ba304d38f1c8c7
+benchmarks/ktree_small_fr_ar/ktree_fr_k3_ar_n5_1.lcn,cdve,ev0,cdve,ok,direct_dag_intervals,0.0046,,0.0037,0.021,0.0256,,fe5c71598d0514d27f32cba3da06d08aea4678131705023134932a7ddcd7a7d1
+benchmarks/ktree_sweep_fr_ar/ktree_fr_k5_ar_n50_1.lcn,cdve,ev0,cdve,ok,direct_dag_intervals,0.0673,,0.0263,3.3835,3.4508,,fae91c8b30abe1542ab98f3216b8e02ef896628f7b9eebfbfd05d28545c9e35a
+benchmarks/chain_graph_tau/clinic_referral_chain_stages2_team2_seed0001.lcn,cdve,ev0,cdve,ok,local_programs,0.1832,,0.004,0.0397,0.2229,,02a847f29c17f01a45bedd941ac5fc4c74d11ba53a262b9e7c257d267020ae37
+benchmarks/nr_ktree/ktree_nrmix_m2_d10_n10_1.lcn,ivbp,ev1,ivbp,ok,local_programs,0.3781,,0.0044,0.1921,0.5702,,436f7d3f9979269f1954ab2f3647369ebd3514d648ef0ad536ba304d38f1c8c7
+benchmarks/ktree_sweep_k78_fr_ar/ktree_fr_k7_ar_n20_1.lcn,ivbp,ev0,ivbp,timeout,,0.0,,,0.0,30,Time limit exceeded (30s),43eeae3ff25598b6d8dcbbc31eb3280340543b3f919d2e7fd2549b21eeccbe47
+benchmarks/ktree_small_fr_ar/ktree_fr_k3_ar_n5_1.lcn,cve,ev1,cve,ok,direct_dag_intervals,0.0043,,0.0035,4.1451,4.1494,,fe5c71598d0514d27f32cba3da06d08aea4678131705023134932a7ddcd7a7d1
+benchmarks/ktree_sweep_k910_fr_ar/ktree_fr_k10_ar_n20_1.lcn,cdve,ev0,cdve,timeout,,0.0,,,0.0,30,Time limit exceeded (30s),f0015557b33f0c9339c434c2def442d9b1d57d6ec55bd24b9a81b052c52cf794

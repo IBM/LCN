@@ -1,0 +1,53 @@
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & Lower MAE & Upper MAE & Mean width & Width $\ge0.9$ (\%) \\
+\midrule
+\multicolumn{5}{@{}l}{Dense synthetic: 3058 queries, 353 base models; reference mean width 0.267} \\
+CVE & 0.000 & 0.000 & 0.267 & 0.2 \\
+CVE$_\varepsilon$ & 0.000 & 0.000 & 0.267 & 0.2 \\
+CDVE & 0.000 & 0.000 & 0.267 & 0.2 \\
+IVBP & 0.004 & 0.004 & 0.273 & 0.5 \\
+ARIEL & 0.140 & 0.101 & 0.180 & 0.1 \\
+CJT$_\mathrm{ip}$ & 0.015 & 0.013 & 0.296 & 4.0 \\
+\midrule
+\multicolumn{5}{@{}l}{Almost-realizable: 13501 queries, 151 base models; reference mean width 0.867} \\
+CVE & 0.005 & 0.005 & 0.877 & 80.2 \\
+CVE$_\varepsilon$ & 0.005 & 0.005 & 0.877 & 80.2 \\
+CDVE & 0.005 & 0.005 & 0.876 & 80.1 \\
+IVBP & 0.005 & 0.005 & 0.877 & 80.4 \\
+ARIEL & 0.121 & 0.121 & 0.653 & 48.1 \\
+CJT$_\mathrm{ip}$ & 0.007 & 0.006 & 0.858 & 75.9 \\
+\midrule
+\multicolumn{5}{@{}l}{BN-derived: 41 queries, 8 base models; reference mean width 0.511} \\
+CVE & 0.041 & 0.000 & 0.553 & 43.9 \\
+CVE$_\varepsilon$ & 0.041 & 0.000 & 0.553 & 43.9 \\
+CDVE & 0.041 & 0.000 & 0.553 & 43.9 \\
+IVBP & 0.042 & 0.001 & 0.554 & 43.9 \\
+ARIEL & 0.158 & 0.102 & 0.257 & 0.0 \\
+CJT$_\mathrm{ip}$ & 0.002 & 0.072 & 0.585 & 51.2 \\
+\midrule
+\multicolumn{5}{@{}l}{Emergency response: 1190 queries, 49 base models; reference mean width 0.730} \\
+CVE & 0.056 & 0.204 & 0.610 & 16.3 \\
+CVE$_\varepsilon$ & 0.056 & 0.204 & 0.610 & 16.3 \\
+CDVE & 0.057 & 0.205 & 0.609 & 16.1 \\
+IVBP & 0.056 & 0.206 & 0.613 & 17.3 \\
+ARIEL & 0.144 & 0.481 & 0.127 & 0.0 \\
+CJT$_\mathrm{ip}$ & 0.091 & 0.335 & 0.330 & 6.4 \\
+\midrule
+\multicolumn{5}{@{}l}{Healthcare: 803 queries, 38 base models; reference mean width 0.692} \\
+CVE & 0.050 & 0.159 & 0.747 & 39.5 \\
+CVE$_\varepsilon$ & 0.050 & 0.159 & 0.747 & 39.5 \\
+CDVE & 0.050 & 0.160 & 0.746 & 39.4 \\
+IVBP & 0.050 & 0.160 & 0.749 & 40.5 \\
+ARIEL & 0.139 & 0.491 & 0.114 & 0.0 \\
+CJT$_\mathrm{ip}$ & 0.039 & 0.131 & 0.583 & 27.1 \\
+\midrule
+\multicolumn{5}{@{}l}{Operations: 242 queries, 11 base models; reference mean width 0.597} \\
+CVE & 0.041 & 0.219 & 0.769 & 32.2 \\
+CVE$_\varepsilon$ & 0.041 & 0.219 & 0.769 & 32.2 \\
+CDVE & 0.041 & 0.219 & 0.769 & 32.2 \\
+IVBP & 0.041 & 0.219 & 0.769 & 32.2 \\
+ARIEL & 0.161 & 0.368 & 0.111 & 0.0 \\
+CJT$_\mathrm{ip}$ & 0.038 & 0.119 & 0.501 & 18.6 \\
+\bottomrule
+\end{tabular}

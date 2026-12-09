@@ -1,0 +1,10 @@
+{
+  "kind": "compile",
+  "instance": "benchmarks/ktree_sweep_k78_fr_ar/ktree_fr_k7_ar_n20_1.lcn",
+  "mode": "generic",
+  "evidence_level": "ev0",
+  "status": "timeout",
+  "wall_time": 60.005943749973085,
+  "error": "Process wall limit 60s exceeded",
+  "input_sha256": "43eeae3ff25598b6d8dcbbc31eb3280340543b3f919d2e7fd2549b21eeccbe47"
+}
