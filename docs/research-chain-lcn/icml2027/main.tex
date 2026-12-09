@@ -117,18 +117,22 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-Logical Credal Networks (LCNs) represent uncertainty through probability bounds on propositional 
-formulas and support probabilistic reasoning under logical constraints. Exact inference currently 
-requires optimization over all truth assignments, while existing approximations provide no guarantees. 
-We propose two inference frameworks for chain-graph LCNs. Credal Junction Tree (CJT) replaces the joint 
-distribution with junction-tree cluster marginals, yielding a treewidth-dependent formulation that 
-is exact under instance-checkable conditions. We also compile LCNs into credal networks, enabling 
-credal variable elimination to compute guaranteed outer bounds and, under sufficient conditions 
-that we characterize, exact bounds. Experiments on random and realistic chain-graph LCNs show 
-that CJT certifies exact bounds on substantially larger and denser instances than the 
-joint formulation, while the compilation-based approach is significantly faster and exact 
-on a broad family of factorizable LCNs. These results establish the first scalable 
-exact and certifiably correct inference methods for structured LCNs.
+Logical Credal Networks (LCNs) represent uncertainty through probability bounds on
+propositional formulas and support reasoning under logical constraints. The
+existing exact formulation optimizes over all truth assignments. We propose two
+inference frameworks for chain-graph LCNs. Credal Junction Tree (CJT) replaces the
+joint distribution with junction-tree cluster marginals, with formulation size
+exponential in the width of the constructed tree and exactness under checkable
+sufficient conditions. Credal-network compilation yields an outer model when the
+LCN factorizes; additional conditions, including family realizability, make the
+compilation exact. Exact credal inference on the outer model gives outer marginal
+bounds for consistent LCNs and outer conditional bounds when some LCN member
+gives the evidence positive probability. Experiments on random,
+BN-derived and application-inspired synthetic LCNs show that CJT solves larger
+instances than the joint formulation to the stated numerical certification
+tolerances. Compiled inference offers fast alternatives on several evaluated
+classes, with guarantees determined by both the compilation conditions and
+the chosen inference algorithm.
 \end{abstract}
 
 %% ================================================================
@@ -154,31 +158,39 @@ Existing methods comprise an exact formulation over the full joint distribution 
 ARIEL message-passing approximation \citep{marinescu2022neurips,marinescu2023lcn}.
 
 \paragraph{Contribution.}
-Our primary contribution is Credal Junction Tree (CJT), an exact inference framework 
-for chain-graph LCNs. Leveraging the chain-graph factorization of LCNs \citep{cozman23a}, CJT 
+Our primary contribution is Credal Junction Tree (CJT), an inference formulation
+with sufficient exactness conditions for chain-graph LCNs. Using family scopes
+from the chain-graph representation of LCNs \citep{cozman23a}, CJT
 constructs a junction tree and replaces the global joint distribution with cluster marginals 
 linked by separator-consistency constraints. Logical constraints are enforced locally, 
 while independence assumptions are encoded through the junction-tree structure and a 
 compact set of auxiliary constraints. The resulting nonlinear program scales with the 
 junction-tree width rather than the number of truth assignments, requiring $O(n\,2^{w+1})$ variables 
-for treewidth $w$. We further identify instance-checkable conditions under which a certified 
-global optimum coincides with the exact LCN bound. 
+where $w$ is the width of the constructed tree, including any scope augmentation.
+We identify instance-checkable sufficient conditions under which its global
+optimum coincides with the exact LCN bound. The formulation-size bound is
+distinct from the runtime of nonconvex global optimization; numerical solver
+certificates are reported with their tolerances.
 
-Our second contribution is a compilation of chain-graph LCNs into credal networks, enabling 
-for the first time the use of established credal-network inference algorithms. In particular, 
-we consider credal variable elimination, a messge-passing scheme we call interval 
-belief propagation, as well as hybrid method that combines coordinate descent 
-optimization with variable elimination. We show that 
-the compiled model provides guaranteed outer bounds whenever the LCN factorizes and 
-derive sufficient conditions, based on family-realizable constraints, under which the 
-compilation is exact. We evaluate both approaches on random and realistic LCNs, including 
-conditional and evidential queries. CJT certifies exact bounds on instances with up 
-to 100 propositions, substantially extending the reach of the previous joint formulation. The 
-compilation-based methods are considerably faster and exact on family-realizable LCNs, 
-while credal variable elimination remains sound whenever factorization holds. 
+Our second contribution is a compilation of chain-graph LCNs into credal networks
+and an analysis of when it preserves the LCN bounds. We adapt established credal
+variable elimination, set-valued belief propagation, and ApproxLP-style
+coordinate optimization with variable elimination. The compiled model contains
+the LCN distribution set whenever the LCN factorizes. Exact compilation follows
+under additional assumptions: local feasibility, product-Markov structure,
+family realizability, and exact local sets. These hold, for example, for locally
+feasible DAG-structured LCNs with family-realizable sentences and exact row sets.
+Exact inference on an outer compiled model gives outer marginal bounds when
+the LCN is consistent, and outer conditional bounds when some LCN member gives
+the evidence positive probability.
+Coordinate descent instead gives inner bounds for the compiled model, and loopy
+belief propagation has no general bound guarantee.
 
-The two approaches are therefore complementary: CJT provides scalable exact inference, whereas 
-compilation delivers efficient exact or conservative bounds depending on the structure of the LCN.
+The approaches are complementary: CJT targets the LCN constraints directly,
+whereas compilation supports existing credal-network algorithms whose
+guarantees transfer only under the stated conditions. Our implementation is
+evaluated numerically on random, BN-derived and application-inspired synthetic
+LCNs, with both marginal and conditional queries.
 The Appendix contains additional details and experimental results.
 
 %% ================================================================
@@ -309,11 +321,10 @@ $\lo P(a\mid\be)=\inf\{p(a\mid\be): p\in\DLCN,\ p(\be)>0\}$ and $\hi P(a\mid\be)
 Chain graphs \citep{cowell99} generalize both DAGs and undirected graphs. Let $G=(\bX,E)$ be a mixed graph whose nodes are the discrete random variables $\bX$, with a configuration of $\bX$ denoted by $\bx$.
 
 \begin{definition}[chain graph]
-Let $G=(\bX,E)$ be a mixed graph with $E=E_{\to}\cup E_{-}$, where $E_{\to}$ is a set of directed edges and $E_{-}$ is a set of undirected edges. The graph $G$ is a \emph{chain graph} if there exists a partition
-$\bX = \cT_1 \,\dot\cup\, \cT_2 \,\dot\cup\, \cdots \,\dot\cup\, \cT_m$ such that: (i) for each $i$, the subgraph induced by $\cT_i$ contains only undirected edges; (ii) for $i\neq j$, every edge between $\cT_i$ and $\cT_j$ is directed, and all such edges have the same orientation; (iii) the directed graph obtained by contracting each chain component $\cT_i$ into a single node is acyclic. The sets $\cT_1,\ldots,\cT_m$ are called the \emph{chain components} of $G$.
+Let $G=(\bX,E)$ be a mixed graph with $E=E_{\to}\cup E_{-}$, where $E_{\to}$ is a set of directed edges and $E_{-}$ is a set of undirected edges. Let $\cT_1,\ldots,\cT_m$ be the connected components of $(\bX,E_{-})$, including isolated vertices. The graph $G$ is a \emph{chain graph} if no directed edge has both endpoints in one $\cT_i$ and the directed graph obtained by contracting each $\cT_i$ is acyclic. These uniquely determined sets are its \emph{chain components}.
 \end{definition}
 
-A DAG is a chain graph whose components are all singletons, and an undirected graph is a chain graph with a single component. If $A\to B$ in $G$ then $A$ is a \emph{parent} of $B$, and $\pa_G(B)$ denotes the parents of $B$. If $A-B$ then $A$ and $B$ are \emph{neighbors}, and $\mathrm{ne}_G(A)$ denotes the neighbors of $A$. The \emph{boundary} of a node $A$ is $\mathrm{bd}_G(A)=\pa_G(A)\cup \mathrm{ne}_G(A)$, and that of a set $\cB$ of nodes is $\mathrm{bd}_G(\cB) = \bigcup_{A\in \cB} \mathrm{bd}_G(A) \setminus \cB$. A node $B$ is a \emph{descendant} of $A$, $B\in\mathrm{de}_G(A)$, if there is a path from $A$ to $B$ that follows every directed edge in its direction, uses undirected edges in either direction, and contains at least one directed edge. The \emph{Local Markov Condition} LMC(C)\phantomsection\label{def:lmc-cg} states that every node $A$ is independent, given $\mathrm{bd}_G(A)$, of all nodes other than $A$, $\mathrm{de}_G(A)$ and $\mathrm{bd}_G(A)$. For strictly positive distributions the local and global Markov conditions of a chain graph are equivalent \citep{cowell99}, and a strictly positive joint distribution $p$ satisfying LMC(C) factorizes according to $G$ as
+A DAG is a chain graph whose components are all singletons; an undirected graph is a chain graph with one component per connected component. If $A\to B$ in $G$ then $A$ is a \emph{parent} of $B$, and $\pa_G(B)$ denotes the parents of $B$. If $A-B$ then $A$ and $B$ are \emph{neighbors}, and $\mathrm{ne}_G(A)$ denotes the neighbors of $A$. The \emph{boundary} of a node $A$ is $\mathrm{bd}_G(A)=\pa_G(A)\cup \mathrm{ne}_G(A)$, and that of a set $\cB$ of nodes is $\mathrm{bd}_G(\cB) = \bigcup_{A\in \cB} \mathrm{bd}_G(A) \setminus \cB$. A node $B$ is a \emph{descendant} of $A$, $B\in\mathrm{de}_G(A)$, if there is a path from $A$ to $B$ that follows every directed edge in its direction, uses undirected edges in either direction, and contains at least one directed edge. The \emph{Local Markov Condition} LMC(C)\phantomsection\label{def:lmc-cg} states that every node $A$ is independent, given $\mathrm{bd}_G(A)$, of all nodes other than $A$, $\mathrm{de}_G(A)$ and $\mathrm{bd}_G(A)$. For strictly positive distributions the local and global Markov conditions of a chain graph are equivalent \citep{cowell99}, and a strictly positive joint distribution $p$ satisfying LMC(C) factorizes according to $G$ as
 \begin{equation}\label{eq:factorization}
 p(\bx) = \prod_{i=1}^m p(\bx_{\cT_i}\mid\bx_{\mathrm{bd}_G(\cT_i)}),
 \end{equation}
@@ -328,14 +339,15 @@ Contracting each chain component into a single node turns $G$ into the \emph{com
 \label{sec-cjt}
 %% ================================================================
 
-Exact inference in an LCN computes $\lo P(a)=\min_{p \in \DLCN}P_p(a)$ and
+Exact inference in a consistent LCN computes $\lo P(a)=\min_{p \in \DLCN}P_p(a)$ and
 $\hi P(a)=\max_{p \in \DLCN}P_p(a)$ (attained, $\DLCN$ being compact) and, under
 evidence $\be$ on atoms $\bE$, the $\inf$ and $\sup$ of $P_p(a\mid\be)$ over
-$\{p\in\DLCN:p(\be)>0\}$ (Definition~\ref{def:cond}). Optimizing over $\DLCN$
+$\{p\in\DLCN:p(\be)>0\}$. Empty query sets use the $[0,1]$ convention
+of Definition~\ref{def:cond}. Optimizing over $\DLCN$
 directly requires a nonlinear program with one variable per joint state, $2^n$
 in total \citep{marinescu2022neurips}. We introduce \emph{Credal Junction Tree}
-(CJT), which solves the same problem exactly with a program whose size is
-exponential only in the width of a junction tree of the chain graph.
+(CJT), whose formulation is exact under the sufficient conditions below and has
+size exponential in the width of the constructed junction tree.
 
 CJT uses the chain graph only through its family scopes
 (Section~\ref{sec-background}). Bucket elimination over these scopes (and over
@@ -394,7 +406,22 @@ $\{B,E,A\}$ as two bilinear rows. The program has $22$ variables and $24$
 constraints, against $2^5=32$ variables for the joint (Appendix~\ref{sec:cjt-example}).
 \end{example}
 
-The hypotheses H1--H4 below are checked for each instance (H1 by testing that the clusters containing each atom are connected, H2 and H4 by searching for hosts; H3 holds by construction unless an assertion had to be relaxed). When H4 fails for a query, CJT builds a tree augmented by the query and evidence nodes. Each endpoint is solved by spatial branch-and-bound (SCIP) and, if uncertified, reported by its dual bound, so every SCIP interval of the cluster program is outer, and exact when H1--H4 hold and both endpoints are certified (Appendix~\ref{sec:algo-solve}). When a sentence has no host or no tree fits the width budget, CJT falls back to a local solve of the $2^n$ program, which carries no guarantee (Remark~\ref{rem:oracle}).
+Operationally, CJT builds candidate trees, hosts the sentences, and discharges
+each independence assertion by separation or explicit rows. It checks running
+intersection and the sufficient construction checks for H3, and augments the
+tree when the query and evidence have no common host (H4). Spatial
+branch-and-bound then solves each endpoint. The reported value and its
+primal--dual gap describe the numerical optimizer outcome; the structural checks
+describe whether the formulation is exact. A valid dual bound is outer for the
+cluster program, and for the LCN under the outer-bound clause below. Our
+floating-point implementation supplies numerical certificates at the stated
+solver tolerances, rather than validated exact-arithmetic certificates
+(Appendix~\ref{sec:algo-solve}). For a conditional cluster query whose
+structural exactness is not established, the implementation conservatively
+reports $[0,1]$, since the relaxation cannot establish that the original LCN
+admits the evidence. If no tree fits the width budget or a sentence
+has no host, the direct $2^n$ formulation is solved locally and carries no global
+guarantee (Remark~\ref{rem:oracle}).
 
 \begin{theorem}[exactness]\label{thm:cjt}
 Let $\cL$ be a chain-graph LCN with LMC assertions $\Lambda$ and
@@ -411,7 +438,8 @@ common cluster. Then the optima of the CJT program are $\min_{p\in\DLCN}P_p(a)$
 and $\max_{p\in\DLCN}P_p(a)$, and the infimum and supremum of its
 Charnes--Cooper form are $\inf$ and $\sup$ of $P_p(a\mid\be)$ over
 $\{p\in\DLCN:p(\be)>0\}$, the program being infeasible iff that set is empty.
-If only H4 and the first half of H3 hold, these values are still outer bounds.
+If only H4 and the first half of H3 hold, the marginal values are outer bounds;
+the conditional values are outer bounds provided $\hi P_{\DLCN}(\be)>0$.
 \end{theorem}
 
 The proof (Appendix~\ref{sec:theory}) shows two inclusions. Projecting any
@@ -422,13 +450,15 @@ zero separator marginals without positivity), and that joint is in $\DLCN$ by H2
 and H3.
 
 \begin{theorem}[size]\label{thm:cjt-size}
-Let $w+1$ be the number of atoms in the largest cluster of $T$ and $m\le n$ the
+For the CJT construction described above, let $w+1$ be the number of atoms in the largest cluster of $T$ and $m\le n$ the
 number of nodes of $D$; bucket elimination creates one cluster per node, so $T$
 has at most $m$ clusters. The CJT program has $\sum_{C}2^{|C|}\le m\,2^{w+1}$
 variables, at most $(m-1)\,2^{w}$ separator equalities, two rows per sentence,
 and $2^{|\bY|+|\bZ|}\le 2^{w}$ rows per imposed assertion $(X\indep\bY\mid\bZ)$, of
-which $2^{|\bZ|}(2^{|\bY|}-1)$ suffice. When H3 holds at most $n$ assertions are
-imposed, hence $O(n\,2^w)$ independence rows. In Charnes--Cooper form, evidence
+which $2^{|\bZ|}(2^{|\bY|}-1)$ suffice. Without assertion relaxation, the min-fill
+route imposes at most $n$ assertions; the ordered route imposes at most $n$
+atomwise ordered assertions and $|\Lambda|\le n$ residual assertions. Both give
+$O(n\,2^w)$ independence rows. In Charnes--Cooper form, evidence
 adds the scale $r$, the row $\langle A_{\be},y_C\rangle=1$, the bound $r\ge1$ and
 the $\sum_C2^{|C|}$ bounds $y\le r$.
 \end{theorem}
@@ -455,7 +485,7 @@ For the LCN of Figure~\ref{fig:alarm}, the induced credal network has the nodes 
 Against the true bounds of a query, an estimated interval is \emph{exact} if equal to them, \emph{outer} if it encloses them, \emph{inner} if enclosed by them, and \emph{unreliable} otherwise. Can compiling lose an LCN member?
 
 \begin{proposition}[inclusion]\label{prop:inclusion}
-  For any factorizing chain-graph LCN, $\DLCN \subseteq \mathcal P_{\mathrm{SE}}\subseteq\DSE$. Consequently, any inference algorithm that is \emph{exact} or \emph{outer} for $\DSE$ computes valid \emph{outer bounds} for $\DLCN$, for every marginal and every conditional query with $\hi P_{\DLCN}(\be)>0$ (Definition~\ref{def:cond}).
+  For any factorizing chain-graph LCN, $\DLCN \subseteq \mathcal P_{\mathrm{SE}}\subseteq\DSE$, including when $\DLCN=\varnothing$. Any inference algorithm that is \emph{exact} or \emph{outer} for $\DSE$ computes valid \emph{outer bounds} for $\DLCN$ for every marginal query if $\DLCN\ne\varnothing$, and for every conditional query if $\{p\in\DLCN:p(\be)>0\}\ne\varnothing$ (Definition~\ref{def:cond}).
 \end{proposition}
 
 \subsection{Family-realizable Sentences}
@@ -465,7 +495,8 @@ The approximation has two looseness gaps. First, each $K_{v,\pi}$ is computed pe
 
 \begin{definition}[family-realizable sentence]\label{def:realizable}
 Let $\mathcal L$ be a chain-graph LCN with families $\{(\ch_v,\pa_v)\}$, and let $s$ be a sentence
-with functional $g_s$. Say $s$ is \emph{family-realizable in family $v$} if it is attached to $v$\footnote{A sentence can be attached to several families while being realizable in only one of them.} and the value $g_s(p)$ is determined by the conditional table
+with functional $g_s(p)=P_p(\varphi_s)$ for Type-1 and
+$g_s(p)=P_p(\varphi_s\mid\psi_s)$ where defined for Type-2. Say $s$ is \emph{family-realizable in family $v$} if it is attached to $v$\footnote{A sentence can be attached to several families while being realizable in only one of them.} and the value $g_s(p)$ is determined by the conditional table
 $P(\ch_v\mid\pa_v)$ \emph{alone}: for any two joints $p,p'$ whose rows agree on every $\pi$ with $p(\pi),p'(\pi)>0$, $g_s(p)=g_s(p')$ (for a Type-2 sentence, whenever
 $P(\psi)>0$ and $P'(\psi)>0$), whatever the parents' marginals
 $P(\pa_v)$ and $P'(\pa_v)$ may be. In particular, $s$ is family-realizable in $v$ if it has one of
@@ -489,33 +520,33 @@ Let $\mathcal L$ be a consistent chain-graph LCN with exact local sets (no box f
 \end{proposition}
 
 
-Under these hypotheses every row of a local set enforces the sentences realizable at it (Lemma~\ref{lem:noGapA}), and a product $q$ of tables has family marginal $q(\pi)\,\theta_{v,\pi}$ (Lemma~\ref{lem:marg}), so every sentence holds at $q$, which satisfies the LMC by (iii). When (iii) fails, CJT is the exact method; Appendix~\ref{sec:fr-counter} shows that the hypotheses and exact polytopes are needed.
+Under these hypotheses every row of a local set enforces the sentences realizable at it (Lemma~\ref{lem:noGapA}), and a product $q$ of tables has family marginal $q(\pi)\,\theta_{v,\pi}$ (Lemma~\ref{lem:marg}), so every sentence holds at $q$, which satisfies the LMC by (iii). When (iii) fails, CJT can still be exact under H1--H4; Appendix~\ref{sec:fr-counter} shows why the compilation assumptions cannot simply be dropped from the proposition.
 
 \subsection{Credal-Network Algorithms}
 \label{sec-cn-algos}\label{sec-cve}\label{sec-ibp}\label{sec-cdve}
 
-The compiled network can be queried with any credal-network algorithm. We adapt three of them, which extend existing methods; their full descriptions, worked examples, complexity results and proofs are in Appendices~\ref{sec-full-cve}--\ref{sec-full-cdve}, and their guarantees are summarized in Table~\ref{tab:cn-algos} and Proposition~\ref{prop:cn-guarantees}.
+The compiled network can be queried with any credal-network algorithm. We adapt three of them, which extend existing methods; their full descriptions, worked examples, complexity results and proofs are in Appendices~\ref{sec-full-cve}--\ref{sec-full-cdve}, and their guarantees are summarized in Table~\ref{tab:cn-algos} and Proposition~\ref{prop:cn-guarantees}. These guarantees concern exact arithmetic and exact local-set representations; numerical hull operations and capped optimization steps are qualified in the appendix.
 \emph{Credal Variable Elimination} (CVE) extends variable elimination \citep{zhang-poole96,dechter-book} to credal networks by propagating finite sets of \emph{pairs} of non-negative functions \citep{maua2012ijar,maua2020ijar}: the query potential $\{(1-t,t)\}$, $t$ the indicator of $a$, splits each product of vertices into $p_\theta(\neg a,\be)$ and $p_\theta(a,\be)$, and the bounds are the extrema of $q/(p+q)$ over the final pairs. The query node is eliminated last, and every query-free potential is reduced to the pairs whose normalized functions are vertices of the convex hull of the set, which preserves both extrema since the ratio is linear-fractional in each function (Lemma~\ref{lem:hull}). Its variant CVE$_\varepsilon$ adds the $\alpha$-quotient of the FPTAS of \citet{maua2012ijar}. \emph{Interval Belief Propagation} (IVBP) runs the sum-product algorithm \citep{kschischang2001factor} on the factor graph of the credal network with \emph{credal messages}, the vertices of the convex hull of the normalized message vectors (for binary nodes an interval, as in 2U \citep{2u}); every update is projective in each input, so the hulls propagate without loss on a polytree. \emph{Coordinate Descent with Variable Elimination} (CDVE) follows ApproxLP \citep{antonucci2015approxlp}: it optimizes one family's rows at a time, each step a linear-fractional program over the product of the rows' credal sets whose coefficients are computed by variable elimination and which Dinkelbach's method solves exactly, with $R=8$ random restarts. All three report $[0,1]$ when $\overline P(\be)=0$.
 
 
 \begin{table}[t]
-\centering\small
-\caption{Guarantees (for $\DSE$, any evidence, in exact arithmetic) and cost of the credal-network algorithms. $m$: nodes; $d$: maximum domain size; $w^*$: induced width; $C$: maximum number of pairs of a (reduced) potential, polynomial in $1/\varepsilon$ for CVE$_\varepsilon$ when $w^*$ and $d$ are bounded \citep{maua2012ijar}. Costs: Theorems~\ref{thm:cve-cplx} and~\ref{thm:cdve-cplx}. The same guarantees hold for $\DLCN$ under Proposition~\ref{prop:suff}.}
+\centering\footnotesize
+\caption{Guarantees for $\DSE$ (any evidence, exact arithmetic) and arithmetic time bounds. $m$: nodes; $d$: maximum domain size; $w^*$: induced width; $C$: maximum pair-set size; $A_Z$: queried atoms in node $Z$. CVE's bound excludes reduction costs (Theorem~\ref{thm:cve-cplx}); for CVE$_\varepsilon$, $C$ is polynomial in network size and $1/\varepsilon$ at bounded $w^*,d$ \citep{maua2012ijar}. The same guarantees hold for $\DLCN$ under Proposition~\ref{prop:suff}.}
 \label{tab:cn-algos}
-\begin{tabular}{lll}
+\begin{tabular}{@{}lp{.38\linewidth}p{.40\linewidth}@{}}
 \toprule
-Method & guarantee & cost \\
+Method & guarantee & time (scope stated) \\
 \midrule
-CVE & exact (Thm.~\ref{thm:cve}) & $O(m\,C^2 d^{w^*+1})$ per node \\
-CVE$_\varepsilon$ & inner, $1{+}\varepsilon$ (Prop.~\ref{prop:cve-fptas}) & as CVE \\
-IVBP & exact, polytrees (Thm.~\ref{thm:ibp}) & per sweep (Thm.~\ref{thm:ibp-cplx}) \\
-CDVE & inner & $O(m\,d^{w^*+1})$ space \\
+CVE & exact (Thm.~\ref{thm:cve}) & $O(m C^2 d^{w^*+1}$ $+ A_Z C d)$ per query node \\
+CVE$_\varepsilon$ & inner, $1{+}\varepsilon$ (Prop.~\ref{prop:cve-fptas}) & as CVE, per query node \\
+IVBP & exact on polytrees (Thm.~\ref{thm:ibp}) & per sweep: Thm.~\ref{thm:ibp-cplx} \\
+CDVE & inner & all atoms/restarts: Thm.~\ref{thm:cdve-cplx} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{proposition}[guarantees]\label{prop:cn-guarantees}
-Let $\cL$ be a chain-graph LCN, $a$ an atom and $\be$ evidence with $\overline P_{\DSE}(\be)>0$. In exact arithmetic, CVE computes the infimum and supremum of $p(a\mid\be)$ over $\{p\in\DSE:p(\be)>0\}$ for the compiled local sets, with or without evidence and for compound nodes; IVBP computes the same bounds when the compiled credal network is a polytree; CVE$_\varepsilon$ and CDVE return inner bounds for $\DSE$, CVE$_\varepsilon$ within a factor $1+\varepsilon$. Under the hypotheses of Proposition~\ref{prop:suff} these statements hold with $\DLCN$ in place of $\DSE$. For a factorizing $\cL$ with $\overline P_{\DLCN}(\be)>0$, the exact ones are outer bounds for $\DLCN$ (Proposition~\ref{prop:inclusion}). Otherwise, the inner bounds of CVE$_\varepsilon$ and CDVE have no determined relation to the LCN interval.
+Let $\cL$ be a chain-graph LCN, $a$ an atom and $\be$ evidence with $\overline P_{\DSE}(\be)>0$. In exact arithmetic, CVE computes the infimum and supremum of $p(a\mid\be)$ over $\{p\in\DSE:p(\be)>0\}$ for the compiled local sets, with or without evidence and for compound nodes; IVBP computes the same bounds when the compiled credal network is a polytree; CVE$_\varepsilon$ and CDVE return inner bounds for $\DSE$, CVE$_\varepsilon$ within a factor $1+\varepsilon$. Under the hypotheses of Proposition~\ref{prop:suff} these statements hold with $\DLCN$ in place of $\DSE$. For a factorizing $\cL$ with $\{p\in\DLCN:p(\be)>0\}\ne\varnothing$, the exact ones are outer bounds for $\DLCN$ (Proposition~\ref{prop:inclusion}); for marginal queries this condition is consistency. Otherwise, the inner bounds of CVE$_\varepsilon$ and CDVE have no determined relation to the LCN interval.
 \end{proposition}
 
 The proofs (Appendices~\ref{sec-full-cve}--\ref{sec-full-cdve}) show that every reduction keeps an element at least as good for each bound (Lemma~\ref{lem:cover}), and that on a polytree the inputs of every IVBP update depend on disjoint rows (Lemma~\ref{lem:proj}). On loopy networks IVBP has no guarantee in either direction, and with multi-valued nodes its vertex sets can grow exponentially \citep{maua2014jair}.
@@ -526,19 +557,19 @@ The proofs (Appendices~\ref{sec-full-cve}--\ref{sec-full-cdve}) show that every 
 \label{sec-experiments}
 %% ================================================================
 
-We ask three questions: does CJT certify LCN bounds that the exact $2^n$ joint program cannot; how accurate are the compiled credal-network methods, within and beyond family realizability; and how do the methods behave under evidence. Every run of one method on one instance and one evidence assignment has \emph{one hour} of wall-clock time, $8$\,GB and one thread (Appendix~\ref{sec-setup}).
+We ask three questions: does CJT obtain numerical certificates on instances that the exact $2^n$ joint program does not solve within the budget; how accurate are the compiled credal-network methods, within and beyond family realizability; and how do the methods behave under evidence. Every run of one method on one instance and one evidence assignment has \emph{one hour} of wall-clock time, $8$\,GB and one thread (Appendix~\ref{sec-setup}).
 
 \textbf{Problem classes.~}
-\emph{Synthetic} LCNs have four topologies, \emph{Trees}, \emph{Polytrees}, \emph{$k$-Trees} ($k=3$) and bounded-treewidth \emph{DAGs}, with $n\le100$, in two family-realizable variants: \emph{R}, with one sentence per family as in earlier work, and \emph{dense} (D), with one sentence per full parent configuration of every family. The exact intervals of R are nearly vacuous (median width $\clswidthRmed$), so R tests certification more than accuracy; those of D are informative (median width $\clswidthDmed$). \emph{Almost-realizable} (NR) LCNs add up to $16$ non-realizable sentences to R and D LCNs of every topology, and test what happens beyond family realizability. \emph{Realistic} LCNs are the $10$ \emph{BN-based} LCNs of \citet{marinescu2023lcn}, on the structure of classical Bayesian networks, and chain-graph LCNs with compound components from three application domains: \emph{Emergency response} (alarm cascades, wildfire evacuation), \emph{Healthcare} (clinic triage and referral, specialist boards) and \emph{Operations} (maintenance escalation). Each distinct LCN is counted once, and the $\clsinconsapp$ application LCNs a CJT solve proves inconsistent are not scored. Evidence assigns $1$, $3$ or $\lceil0.1n\rceil$ random atoms, or the family's own query variables. Instance sizes (Table~\ref{tab:instances}), random chain graphs and treewidth sweeps are in Appendix~\ref{sec-classes-full}.
+\emph{Synthetic} LCNs have four topologies, \emph{Trees}, \emph{Polytrees}, \emph{$k$-Trees} ($k=3$) and bounded-treewidth \emph{DAGs}, with $n\le100$, in two family-realizable variants: \emph{R}, with one sentence per family as in earlier work, and \emph{dense} (D), with one sentence per full parent configuration of every family. The exact intervals of R are nearly vacuous (median width $\clswidthRmed$), so R tests certification more than accuracy; those of D are informative (median width $\clswidthDmed$). \emph{Almost-realizable} (NR) LCNs add up to $16$ non-realizable sentences to R and D LCNs of every topology, and test what happens beyond family realizability. The group labeled \emph{realistic} comprises the $10$ \emph{BN-based} LCNs of \citet{marinescu2023lcn}, on the structure of classical Bayesian networks, and application-inspired synthetic chain-graph LCNs with compound components in three domains: \emph{Emergency response} (alarm cascades, wildfire evacuation), \emph{Healthcare} (clinic triage and referral, specialist boards) and \emph{Operations} (maintenance escalation). Renamed duplicates are counted once without evidence; the $\clsinconsapp$ application LCNs reported inconsistent by the archived CJT consistency checks are excluded. Reference failures remain in attempted-run denominators. Evidence assigns $1$, $3$ or $\lceil0.1n\rceil$ random atoms, or the family's own query variables. Instance sizes (Table~\ref{tab:instances}), random chain graphs and treewidth sweeps are in Appendix~\ref{sec-classes-full}.
 
 \textbf{Algorithms.~}
 We compare three groups of methods.
-\emph{Global exact:} CJT and the exact method over the $2^n$ joint \citep{marinescu2022neurips}, solved by the global solvers SCIP~10 \citep{scip} and Couenne~0.5.8 \citep{couenne}. A certified endpoint is an exact LCN bound. The engines spend the hour on their endpoints by iterative deepening, and a run counts as solved only if \emph{every} endpoint is certified. Solved locally by \texttt{ipopt} \citep{ipopt} (CJT$_\mathrm{ip}$), they have no guarantee.
-\emph{Compiled:} CVE (exact for the strong extension), CVE$_\varepsilon$ (inner within a factor $1+\varepsilon$, $\varepsilon=0.1$), IVBP (exact on polytrees) and CDVE (inner), on the credal network compiled with HiGHS \citep{highs}. By Proposition~\ref{prop:cn-guarantees}, these guarantees hold for $\DLCN$ on family-realizable LCNs, and CVE is outer for $\DLCN$ whenever the LCN factorizes.
-\emph{Baselines:} ARIEL \citep{marinescu2023lcn}, which works on the LCN itself and has no guarantee, and two credal-network methods of pyAgrum \citep{pyagrum}: loopy 2U propagation (L2U, \citealp{l2u}; binary nodes only) and Monte-Carlo vertex sampling (CN-MC, inner).
+\emph{Exact formulations:} CJT and the prior $2^n$ joint method \citep{marinescu2022neurips}, solved by SCIP~10 \citep{scip} and Couenne~0.5.8 \citep{couenne}. Here ``certified'' means numerically certified to the stated solver tolerances, not an independently verified exact-arithmetic certificate. The engines allocate the hour by iterative deepening; a run is solved only if every requested endpoint has a numerical certificate and its output is valid. The local \texttt{ipopt} variants \citep{ipopt}, including CJT$_\mathrm{ip}$, have no global guarantee.
+\emph{Compiled:} CVE, CVE$_\varepsilon$ ($\varepsilon=0.1$), IVBP and CDVE, on the network compiled with HiGHS \citep{highs}. Their exact-arithmetic guarantees are summarized in Proposition~\ref{prop:cn-guarantees}: exact for the strong extension for CVE and polytree IVBP, and inner for CVE$_\varepsilon$ and CDVE. Transfer to $\DLCN$ requires all hypotheses of Proposition~\ref{prop:suff}. Marginal outer-bound transfer requires a consistent factorizing LCN; conditional transfer requires a distribution in the original LCN giving the evidence positive probability. Floating-point local-set and hull computations add numerical limitations (Appendix~\ref{sec-full-cve}).
+\emph{Prior approximate baseline:} ARIEL \citep{marinescu2023lcn}, which operates directly on the LCN and has no guarantee.\footnote{We exclude pyAgrum L2U and CN-MC from the evaluation. Preliminary L2U runs had limited applicability to binary nodes and poor accuracy on loopy cases. CN-MC returned invalid reversed intervals, so those runs cannot assess its inference accuracy; archived records are retained for diagnosis.}
 
 \textbf{Reference and metrics.~}
-The reference is CJT (SCIP). Its structural conditions (H1--H4 of Theorem~\ref{thm:cjt}) hold on all but $\clscjtnotstructevzero$ of the $\clscjtrunsevzero$ runs without evidence, and on every atom of $\clscjtallstructpctev\%$ of the $\clscjtrunsev$ runs with evidence, so every endpoint it certifies on a structurally exact route is an exact LCN bound. We score every method on these endpoints, also from reference runs that timed out; evidence atoms are not scored. Table~\ref{tab:summary} gives the \emph{overall MAE}, the mean absolute error over all scored lower and upper endpoints, and the mean time of the finished runs. The appendix gives the lower- and upper-bound MAE separately, each with a $95\%$ confidence interval from an instance-level bootstrap (Tables~\ref{tab:var-r-ev0}--\ref{tab:var-real-ev}). To validate the reference, we re-solved every endpoint on which a method violated its declared guarantee on a realizable class with SCIP's feasibility tolerance at $10^{-9}$, checking every primal point in exact rational arithmetic: no re-solve finds an unsound bound, and $\numforensicsmissingendpoints$ endpoints remain unchecked (Appendix~\ref{sec-validation}).
+The accuracy reference is uncut CJT (SCIP), restricted to numerically certified, structurally exact endpoints, including those from timed-out runs; observed atoms are excluded. H1--H4 hold on all but $\clscjtnotstructevzero$ of $\clscjtrunsevzero$ runs without evidence and on every atom of $\clscjtallstructpctev\%$ of $\clscjtrunsev$ runs with evidence. A forensic audit additionally masks $\numreferenceauditexcluded$ questioned endpoints across $\numreferenceauditinstances$ instance--evidence pairs (Appendix~\ref{sec-validation}); solver-reported run certification is reported separately from accuracy-reference coverage. Table~\ref{tab:summary} gives endpoint-weighted MAE and mean time over valid finished runs. The appendix reports separate lower/upper MAEs and actual $95\%$ percentile limits from a bootstrap over base models, carrying their evidence assignments and nested NR variants together. Denominators include attempted cases lacking a usable reference. Accuracy on each method's completed subset is accompanied by common-support, fixed-evidence-support and cut-sensitivity analyses in the supplementary CSVs. Low reference coverage limits conditional-query conclusions.
 
 \begin{figure}[!t]
     \centering
@@ -550,7 +581,7 @@ The reference is CJT (SCIP). Its structural conditions (H1--H4 of Theorem~\ref{t
 \begin{figure}[!t]
     \centering
     \includegraphics[width=\linewidth]{figs_v2/cactus-cjt.pdf}
-    \caption{Share of instances on which CJT (SCIP) certifies every bound within $t$ seconds, without evidence, with $n\le100$ (inconsistent ones excluded). Left: the synthetic classes \emph{R}, \emph{D} and \emph{NR}; right: the realistic application domains. The legend gives the number of instances per class; each distinct LCN is counted once per class, and once in the black curve of its panel.}
+    \caption{Share of instances on which CJT (SCIP) certifies every bound within $t$ seconds, without evidence, with $n\le100$ (inconsistent ones excluded). Left: the synthetic classes \emph{R}, \emph{D} and \emph{NR}; right: the realistic LCNs (BN-based and the three application domains). The legend gives the number of instances per class; each distinct LCN is counted once per class, and once in the black curve of its panel.}
     \label{fig:cactus-cjt}
 \end{figure}
 
@@ -558,23 +589,23 @@ The reference is CJT (SCIP). Its structural conditions (H1--H4 of Theorem~\ref{t
 \centering
 \scriptsize
 \input{outputs_v2/class-summary.tex}
-\caption{Summary without evidence: overall MAE (over all scored lower and upper endpoints) against the certified CJT (SCIP) endpoints and mean time in seconds over the finished runs, for the realizable synthetic classes (\emph{R} and \emph{D} pooled) and the almost-realizable ones (\emph{NR}) of each topology, and for all realistic LCNs (BN-based, Emergency response, Healthcare, Operations). For the reference, the share of bounds it certifies and its mean time over the runs that certified every bound. A superscript is the percentage of instances a method solved when below $100$; --: not applicable. Every problem class: Table~\ref{tab:classes}; lower and upper bounds with $95\%$ confidence intervals, without and with evidence: Tables~\ref{tab:var-r-ev0}--\ref{tab:var-real-ev}.}
+\caption{Summary without evidence: overall MAE (over all scored lower and upper endpoints) against the retained CJT (SCIP) reference endpoints and mean time in seconds over the finished runs, for the realizable synthetic classes (\emph{R} and \emph{D} pooled) and the almost-realizable ones (\emph{NR}) of each topology, and for all realistic LCNs (BN-based, Emergency response, Healthcare, Operations). For the reference, retained endpoint coverage and mean time over runs with every solver-reported numerical certificate. A superscript is the percentage of attempted instances a method solved when below $100$; --: not applicable. Values displayed as $0.000$ are below the rounding threshold, not necessarily zero. Every problem class: Table~\ref{tab:classes}; lower and upper bounds with $95\%$ confidence intervals, without and with evidence: Tables~\ref{tab:var-r-ev0}--\ref{tab:var-real-ev}.}
 \label{tab:summary}
 \end{table*}
 
 \textbf{CJT certifies what the joint program cannot.~}
-Figure~\ref{fig:main} counts the instances with every bound certified against time. On the $\clscactussyn$ synthetic instances with $n\le10$, CJT (SCIP) certifies $\clscactussyncjt$, most within seconds, and the $2^n$ joint program $\clscactussynexact$. Giving the joint program CJT's ordered rows raises this to $\clscactussynord$, so about half of its cost is the redundant LMC system and the rest the $2^n$ variables. On the $\clscactusreal$ realistic instances CJT certifies $\clscactusrealcjt$, and the joint program $\clscactusrealexact$ of the $\clscactusrealexactran$ small enough to run it, with either LMC system. Up to $n=100$ (Table~\ref{tab:summary}, first row), CJT certifies $\clssumcovRtpk\%$ of the bounds of the realizable trees, polytrees and $k$-trees, $\clssumcovRdag\%$ of those of the realizable DAGs and $\clssumcovreal\%$ of the realistic ones. Over the R, D and NR LCNs and the application domains (Figure~\ref{fig:cactus-cjt}), it certifies every bound of $\clscactuscjtsynpct\%$ of the $\clscactuscjtsynn$ synthetic and $\clscactuscjtrealpct\%$ of the $\clscactuscjtrealn$ application instances, $\clscactuscjtsynminute\%$ and $\clscactuscjtrealminute\%$ within a minute. At moderate width what limits it is nonconvexity: on a sweep of dense $k$-trees up to $k=\clstwwmax$, whose program is linear, it certifies every instance up to $k=\clstwcertallw$, but \clssweepdagcertword{} of the $\clssweepdagn$ dense DAGs with treewidth $4$--$6$, whose fill-in adds up to $\clssweepdagnlmax$ bilinear rows; some chain graphs with up to $\clsnonconvexnlmax$ bilinear rows are still certified (Appendix~\ref{sec-cert-full}). On the same sweep, CVE stops at $k=\clstwcvewmax$, and the compilation of the other credal-network methods exceeds the hour beyond $k=\clstwcompilelastw$ (Appendix~\ref{sec-tw-sweep}).
+Figure~\ref{fig:main} counts the instances with every bound certified against time. On the $\clscactussyn$ synthetic instances with $n\le10$, CJT (SCIP) certifies $\clscactussyncjt$, most within seconds, and the $2^n$ joint program $\clscactussynexact$. Giving the joint program CJT's ordered rows raises this to $\clscactussynord$, showing that ordered rows improve solved coverage; these counts do not decompose runtime between the LMC rows and joint variables. On the $\clscactusreal$ realistic instances CJT certifies $\clscactusrealcjt$, and the joint program $\clscactusrealexact$ of the $\clscactusrealexactran$ small enough to run it, with either LMC system. Up to $n=100$ (Table~\ref{tab:summary}, first row), the retained reference covers $\clssumcovRtpk\%$ of the bounds of the realizable trees, polytrees and $k$-trees, $\clssumcovRdag\%$ of those of the realizable DAGs and $\clssumcovreal\%$ of the realistic ones. Over the R, D and NR LCNs and the realistic LCNs (Figure~\ref{fig:cactus-cjt}), it certifies every bound of $\clscactuscjtsynpct\%$ of the $\clscactuscjtsynn$ synthetic and $\clscactuscjtrealpct\%$ of the $\clscactuscjtrealn$ realistic instances, $\clscactuscjtsynminute\%$ and $\clscactuscjtrealminute\%$ within a minute. At moderate width what limits it is nonconvexity: on a sweep of dense $k$-trees up to $k=\clstwwmax$, whose program is linear, it certifies every instance up to $k=\clstwcertallw$, but \clssweepdagcertword{} of the $\clssweepdagn$ dense DAGs with treewidth $4$--$6$, whose fill-in adds up to $\clssweepdagnlmax$ bilinear rows; some chain graphs with up to $\clsnonconvexnlmax$ bilinear rows are still certified (Appendix~\ref{sec-cert-full}). On the same sweep, CVE stops at $k=\clstwcvewmax$, and the compilation of the other credal-network methods exceeds the hour beyond $k=\clstwcompilelastw$ (Appendix~\ref{sec-tw-sweep}).
 
-\textbf{Compilation is exact where realizable, and loose beyond.~}
-On the realizable classes, CVE and CDVE match the reference (overall MAE at most $\clssumexactRmax$; Table~\ref{tab:summary}). CDVE takes $\clssumcdvetimeR$\,s on average, and CVE $\clssumcvetimeRtp$\,s on trees and polytrees, but it finishes only $\clssumcvesolvedRktree\%$ of the $k$-trees and $\clssumcvesolvedRdag\%$ of the DAGs within the limits. IVBP and L2U agree with each other and err only on the loopy $k$-trees and DAGs ($\clssumloopyR$), ARIEL more there ($\clssumarielRloopy$). With non-realizable sentences every compiled method becomes loose ($\clssumcompNR$). On the realistic LCNs the compiled methods err by $\clssumrealcomp$, mostly at the upper bound: on the application domains their upper-bound error is $\clsappratio$ times their lower-bound error (Table~\ref{tab:classes}). ARIEL, which works on the LCN itself, is nearly exact there ($\clssumrealariel$) and beats CVE on both endpoints of every application domain (paired Wilcoxon $p\le\clswilcoxappmaxp$), though without a guarantee. CN-MC is inner but far from the bounds ($\clssumrealcnmc$). Where the LCN factorizes, CVE is outer for $\DLCN$, as Proposition~\ref{prop:cn-guarantees} states; where it is not certified to factorize, CVE misses the certified interval on $\clscvenonfacevpct\%$ of the endpoints under evidence, so the hypothesis cannot be dropped (Appendix~\ref{sec-validation}).
+\textbf{Compilation accuracy depends on the constraint regime.~}
+On the realizable classes, CVE and CDVE agree with the available reference at the reported precision (largest displayed overall MAE $\clssumexactRmax$; Table~\ref{tab:summary}); this is empirical agreement for CDVE, whose theorem guarantees inner bounds. CDVE takes $\clssumcdvetimeR$\,s on average, and CVE $\clssumcvetimeRtp$\,s on trees and polytrees, but CVE finishes only $\clssumcvesolvedRktree\%$ of the $k$-trees and $\clssumcvesolvedRdag\%$ of the DAGs. IVBP's errors are larger on loopy $k$-trees and DAGs ($\clssumloopyR$), as are ARIEL's ($\clssumarielRloopy$). Added non-realizable sentences increase the compiled methods' errors ($\clssumcompNR$), illustrating information lost through independent row selection. On the BN-derived and application-inspired models, compiled-method MAE is $\clssumrealcomp$, mostly at the upper bound; on the application domains the upper/lower error ratio is $\clsappratio$ (Table~\ref{tab:classes}). ARIEL has smaller errors there ($\clssumrealariel$); exploratory paired comparisons favor it over CVE at both endpoints in each application domain ($p\le\clswilcoxappmaxp$). On models with unknown factorization status, CVE misses the retained reference on $\clscvenonfacevpct\%$ of conditional endpoints. Unknown status is not proof of nonfactorization; the mathematical counterexamples establish why the factorization hypothesis matters (Appendix~\ref{sec-validation}).
 
-\textbf{Under evidence ARIEL fails, compilation does not.~}
-Figure~\ref{fig:evidence-main} follows the same instances as random evidence atoms are added. ARIEL, nearly exact on the realistic LCNs without evidence, errs from the first atom on: by $\clsevarielreallb$ at the lower and $\clsevarielrealub$ at the upper bound there, and by $\clsevarielsynlb$ and $\clsevarielsynub$ on the dense and almost-realizable synthetic classes. The compiled methods do not degrade: CVE and CDVE stay within $\clsevcvecdvesynRD$ of the reference on the realizable classes, and on the application domains they err by $\clsevcompappslb$ at the lower and $\clsevcompappsub$ at the upper bound, against ARIEL's $\clsevarielappslb$ and $\clsevarielappsub$ (Tables~\ref{tab:var-r-ev}--\ref{tab:var-real-ev}). These scores rest on fewer endpoints. Conditional queries need the Charnes--Cooper program, whose scaled bilinear rows SCIP certifies far less often, and CJT fully certifies only $\clscertevD\%$ of the dense synthetic and $\clscertevreal\%$ of the realistic instance--evidence pairs; the CVE interval, imposed as an objective cut where the LCN factorizes, raises this share (Appendix~\ref{sec-evidence-full}).
+\textbf{Conditional accuracy is limited by reference coverage.~}
+Figure~\ref{fig:evidence-main} follows the same instances as random evidence atoms are added. On retained endpoints, ARIEL has larger errors under evidence: by $\clsevarielreallb$ at the lower and $\clsevarielrealub$ at the upper bound on the BN-derived and application-inspired models, and by $\clsevarielsynlb$ and $\clsevarielsynub$ on the dense and almost-realizable synthetic classes. On their scored subsets, CVE and CDVE have displayed MAE up to $\clsevcvecdvesynRD$ on the realizable classes, and on the application domains they err by $\clsevcompappslb$ at the lower and $\clsevcompappsub$ at the upper bound, against ARIEL's $\clsevarielappslb$ and $\clsevarielappsub$ (Tables~\ref{tab:var-r-ev}--\ref{tab:var-real-ev}). The scored queries and successful methods change with evidence, so these curves do not establish uniform robustness. The ARIEL--CVE ranking reversal persists on fixed realistic queries, supported by only $\clssupportrealmodels$ base models across the displayed evidence levels (Table~\ref{tab:support-sensitivity}). Conditional queries need the Charnes--Cooper program, whose scaled bilinear rows SCIP certifies far less often, and, on tasks attempted by both SCIP configurations, uncut CJT fully certifies only $\clscertevD\%$ of the dense synthetic and $\clscertevreal\%$ of the realistic instance--evidence pairs. The CVE-assisted numerical solve improves completion on that same paired population; certificates from every applied cut remain dependent on its validity, whether or not it binds (Appendix~\ref{sec-evidence-full}).
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\linewidth]{figs_v2/class-evidence-main.pdf}
-\caption{MAE of the lower (left) and the upper (right) bound against the number of random evidence atoms, on the same large dense synthetic LCNs (top) and realistic LCNs (bottom) at every level. Below each level is the share of reference bounds certified; only those are scored, so low-coverage levels rest on few, easier endpoints (e.g.\ the realistic upper bound at $3$ atoms, $\clsevrealthreeub\%$ certified). Each row has its own scale; on the dense classes CVE, CDVE and IVBP coincide near zero. All four classes: Figure~\ref{fig:evidence}.}
+\caption{MAE of the lower (left) and the upper (right) bound against the number of random evidence atoms, on the same large dense synthetic LCNs (top) and realistic LCNs (bottom) at every level. Below each level is retained reference coverage for that endpoint; only those are scored, so low-coverage levels rest on few, easier endpoints (e.g.\ the realistic upper bound at $3$ atoms, $\clsevrealthreeub\%$ certified). Each row has its own scale; on the dense classes CVE, CDVE and IVBP coincide near zero. All four classes: Figure~\ref{fig:evidence}.}
 \label{fig:evidence-main}
 \end{figure}
 
@@ -584,34 +615,58 @@ Figure~\ref{fig:evidence-main} follows the same instances as random evidence ato
 \label{sec-related}
 %% ================================================================
 
-Exact inference in LCNs has so far been limited to constrained nonlinear optimization over the full joint distribution~\citep{marinescu2022neurips}, and approximate inference to ARIEL~\citep{marinescu2023lcn}; related work addresses abductive reasoning~\citep{marinescu2024neurips} and the chain-graph factorization of LCNs~\citep{cozman23a}. CJT uses the running-intersection structure of junction-tree methods \citep{spiegelhalter88,jensen90}, but imposes calibration as constraints of one optimization problem over a nonconvex set, and must also discharge the LCN's independence assertions on the tree. Credal networks \citep{cozman2000credal} have a rich algorithmic toolbox, including 2U/L2U~\citep{l2u}, GL2U~\citep{antonucci2010} and ApproxLP~\citep{antonucci2015approxlp}; our compilation makes it applicable to LCNs, and family realizability identifies when doing so loses no precision. Arithmetic circuits \citep{darwiche2003differential,darwiche2009book} exploit determinism and local structure beyond the treewidth bound; they can represent the objective of LCN inference, but not replace the optimization. LCNs also relate to probabilistic logics such as ProbLog, DeepProbLog~\citep{manhaeve2018deepproblog}, MLNs and PSL, but allow imprecise assessments.
+The prior LCN inference methods compared here are the full-joint nonlinear
+formulation~\citep{marinescu2022neurips} and ARIEL~\citep{marinescu2023lcn}; related
+work studies abductive reasoning~\citep{marinescu2024neurips} and chain-graph
+factorization~\citep{cozman23a}. CJT builds on junction-tree running intersection
+and calibration~\citep{spiegelhalter88,jensen90}. Its contribution is the LCN
+cluster formulation, discharge of LCN independence assertions, and sufficient
+exactness checks, including evidence and zero-probability configurations.
+
+Credal networks~\citep{cozman2000credal} provide the inference machinery used
+after compilation: CVE and its approximation scheme build on credal elimination
+and the FPTAS of~\citet{maua2012ijar,maua2020ijar}; IVBP uses set-valued
+sum-product propagation related to 2U/L2U~\citep{2u,l2u} and
+GL2U~\citep{antonucci2010}; CDVE follows ApproxLP-style coordinate
+optimization~\citep{antonucci2015approxlp}. We adapt these methods to the
+compiled component variables and queries, rather than claim new inference
+principles. The compilation analysis establishes LCN inclusion and sufficient
+conditions for equality of bounds; family realizability is one of those
+conditions. Arithmetic circuits~\citep{darwiche2003differential,darwiche2009book}
+can exploit determinism and local structure in probability computations, but an
+LCN objective still requires optimization over admissible distributions. LCNs
+also relate to ProbLog, DeepProbLog~\citep{manhaeve2018deepproblog}, MLNs and PSL,
+while allowing imprecise assessments.
 
 %% ================================================================
 \section{Conclusion}
 \label{sec-conclusion}
 %% ================================================================
 
-CJT replaces the exponential joint formulation of LCN inference with a 
-junction-tree optimization over cluster marginals whose complexity is governed by 
-treewidth rather than the number of truth assignments. Under instance-checkable 
-conditions, its certified optimum is exact. Across a wide range of synthetic and 
-realistic LCNs, CJT certifies exact bounds on substantially larger instances 
-than the joint formulation. Credal-network compilation is exact for 
-family-realizable LCNs and yields guaranteed outer bounds whenever the 
-LCN factorizes, but becomes increasingly conservative beyond this regime. 
-The two approaches are complementary: CJT provides scalable exact inference, 
-while compilation offers efficient exact or conservative approximations. The 
-main remaining challenges are conditional queries, which require fractional 
-optimization, and highly nonconvex instances with many bilinear constraints. 
-Promising directions include tighter relaxations and compilation-derived 
-bounds to further strengthen optimization.
+CJT replaces joint-state optimization with cluster marginals, requiring
+$O(n\,2^{w+1})$ variables for the width $w$ of the constructed tree. Its global
+optima are exact under H1--H4; the implementation reports numerical solver
+certificates with explicit tolerances. The experiments demonstrate improved
+certification coverage over the full-joint formulation on the evaluated
+benchmarks. Credal-network compilation supplies an outer model when the LCN
+factorizes and preserves bounds under the full sufficient conditions of
+Proposition~\ref{prop:suff}. Guarantees for inference on that model depend on
+the chosen algorithm; outer marginal bounds require consistency, and outer
+conditional bounds require an LCN member that gives the evidence positive
+probability. Conditional queries, numerical conditioning, and instances
+with many bilinear constraints remain difficult. Tighter relaxations and
+validated compilation-derived bounds are directions for strengthening the
+optimization.
 
 \label{end-of-main}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section*{Software and Data}
 
-To ensure reproducibility, we have included the Python code, and the benchmark problem instances.
+The supplement includes code, benchmark instances and frozen run records.
+The reported measurements precede the current compiler and inference safeguards;
+Appendix~\ref{sec-setup} and the artifact's \texttt{data/README.md} distinguish
+measured revisions from later implementation and analysis changes.
 
 \section*{AI Use Statement}
 
@@ -656,11 +711,12 @@ the members of $\DLCN$ that give $\be$ positive probability).
 
 This paper relates three ways of computing these bounds. The \emph{direct}
 exact method of \cite{marinescu2022neurips} writes one variable per joint state
-and optimizes over $\DLCN$ itself; it is exact when its solver certifies global
-optimality, but its $2^n$ formulation confines it to small instances.
+and optimizes over $\DLCN$ itself; its global optima are exact, while numerical
+solver outcomes have the qualifications of Remark~\ref{rem:dual}. Its $2^n$
+formulation confines it to small instances.
 \textsc{CJT}, the main contribution (Section~\ref{sec-cjt}), also optimizes over
-$\DLCN$, but through cluster marginals of a junction tree, at cost
-$\sum_C 2^{|C|}=O(n\,2^{w+1})$; it consumes only the chain graph's
+$\DLCN$, but through cluster marginals of a junction tree, using
+$\sum_C 2^{|C|}=O(n\,2^{w+1})$ variables; it consumes only the chain graph's
 \emph{structure} and the LCN's own sentences and independence assertions, and
 under the hypotheses of Theorem~\ref{thm:cjt} it is exact
 (Appendices~\ref{sec-full-cjt}--\ref{sec:nlp}). The \emph{credal-network}
@@ -669,10 +725,11 @@ into a credal network whose local credal sets are intervals (single-atom
 children) or polytopes (compound children), and then propagate over the strong
 extension $\DSE$. $\DSE$ contains $\DLCN$ when the LCN is factorizing
 (Proposition~\ref{prop:incl}; for compound components only the closure of the
-strictly positive part is guaranteed, Remark~\ref{rem:posclosure}); these methods
-scale differently, and are exact for $\DLCN$ only on family-realizable instances
-that satisfy the hypotheses of Proposition~\ref{prop:suff-app} (e.g.\
-DAG-structured ones; Appendices~\ref{sec:realizable-app}--\ref{sec:incl}).
+strictly positive part is guaranteed, Remark~\ref{rem:posclosure}). Under all
+hypotheses of Proposition~\ref{prop:suff-app}, the two models have equal bounds;
+then each engine's strong-extension guarantee transfers to $\DLCN$. This gives
+exactness for CVE and for IVBP on polytrees, and inner bounds for CDVE
+(Appendices~\ref{sec:realizable-app}--\ref{sec-full-cdve}).
 
 \subsection{Dependency map of the results}\label{sec:prelim-deps}
 Table~\ref{tab:deps} lists, for each formal result, the results its proof uses,
@@ -889,7 +946,8 @@ subscript, $\lo P$ and $\hi P$ refer to $\mathcal M=\DLCN$.
 
 This is \emph{regular conditioning}: members that give the evidence probability
 $0$ are discarded, not assigned a conditional. Every engine implements it, and
-every engine reports the vacuous interval when no member is left. The bounds are
+every engine reports the vacuous interval when no member of its inference model
+is left. The bounds are
 \emph{attained} (are a minimum and a maximum) whenever $\mathcal M$ is compact and
 $\min_{p\in\mathcal M}p(\be)>0$, since the ratio is then continuous on the compact
 set $\mathcal M_{\be}=\mathcal M$; in particular marginal bounds over a non-empty
@@ -960,7 +1018,9 @@ compiler assigns each row $(v,\pi)$ the set $K_{v,\pi}$ of
 Definition~\ref{def:localset}, a non-empty polytope of distributions over the
 states of $\ch_v$. It is an interval for a single-atom child and the exact row
 polytope for a compound child; where the polytope oracle fails, the per-state
-interval box is kept as a sound fallback and the row is reported as inexact; and
+interval box is kept and the row is reported as inexact. The box is outer when
+its coordinate bounds are exact extrema or independently validated outward
+bounds; numerical extrema alone do not establish this guarantee. As before,
 an infeasible local program gives the whole simplex by convention. They then work
 with the \emph{product set}
 \begin{equation}\label{eq:se-app}
@@ -1181,8 +1241,11 @@ and $\Pi_i=\pa_D(X_i)$.
 \end{proof}
 
 The implementation uses Lemma~\ref{lem:dag}(iii) to short-circuit its
-product-Markov test on DAG-structured LCNs. For compound components the
-factorizing property is not tested; what holds unconditionally is the following.
+product-Markov test on DAG-structured LCNs. For compound components,
+factorization is not automatic: the sufficient test described under
+``Testing the hypotheses'' in Appendix~\ref{sec:sufficiency-app} returns
+\emph{true} or \emph{unknown}. Without a positive test, the general guarantee
+is the following.
 
 \begin{remark}[Compound components: the positive part]\label{rem:posclosure}
 Let $\cL$ be a chain-graph LCN and $\DLCN^{+}=\{p\in\DLCN:\ p(\bx)>0\ \forall\bx\}$
@@ -1335,6 +1398,10 @@ $\bE$ (possibly empty). The cluster budget $\beta$ bounds $|C|$
   \Else
     \State $[\lo P,\hi P]\gets$ solve on a min-fill tree augmented by the nodes of $\{a\}\cup\bE$ \Comment{or \textsc{Direct}}
   \EndIf
+  \If{$\bE\neq\varnothing$ and a cluster route for $a$ did not establish H1--H4}
+    \State $[\lo P,\hi P]\gets[0,1]$; mark uncertified
+      \Comment{evidence feasibility unknown}
+  \EndIf
   \State clamp $[\lo P,\hi P]$ to $[0,1]$
 \EndFor
 \end{algorithmic}
@@ -1454,7 +1521,9 @@ $y\indep\{x\}\mid\bZ$) are imposed once.
     others are dropped (all of them, if none is hostable). Each imposed
     consequence follows from the original by decomposition, so this is sound ---
     every member of $\DLCN$ still satisfies every imposed row --- but the second
-    half of H3 fails and the bound is a valid outer bound that may be loose.
+    half of H3 is no longer established. Exact global optimization then gives
+    an outer marginal bound, and an outer conditional bound when
+    $\hi P_{\DLCN}(\be)>0$, which may be loose.
 \end{enumerate}
 Every imposed row is thus a reduction or a single-atom consequence of one
 assertion of $\Lambda$ with the same conditioning set, hence implied by it
@@ -1529,19 +1598,24 @@ marginals of the joint reconstructed by Lemma~\ref{lem:rip} (Step~4 of the proof
 Theorem~\ref{thm:d5}). Atoms violating H4 are handled below. This is the sense in
 which the construction is \emph{query-independent}.
 
-\paragraph{Global solution and certification.}
+\paragraph{Global solution and numerical certification.}
 The system is nonconvex: the assertion equalities \eqref{eq:nlp-lmc} are bilinear,
 while the conditional read-off is linear after the scaling
 \eqref{eq:nlp-obj-ev}. Exactness in
 Theorem~\ref{thm:d5} refers to the global optimum, so each endpoint is computed by
-a spatial branch-and-bound solver (SCIP) and recorded with its certificate.
+a spatial branch-and-bound solver (SCIP) and recorded with its primal and dual
+values, termination status, gap and structural applicability. The mathematical
+theorem concerns exact global optima. A floating-point solver certificate is
+relative to the solver's numerical tolerances and is not an exact-arithmetic
+validation of the original constraint system.
 
-\begin{remark}[Uncertified endpoints are reported by their dual bound]\label{rem:dual}
+\begin{remark}[Numerical certificates and reported dual bounds]\label{rem:dual}
 When branch-and-bound stops before closing the gap (e.g.\ at its time limit),
 the incumbent of a minimization lies \emph{above} the true minimum, so reporting
 it would make the interval an unsound inner bound. \textsc{CJT} reports the
 solver's \emph{dual} bound instead, which is $\le$ the true minimum (resp.\ $\ge$
-the true maximum). An endpoint is \emph{certified} when (a) SCIP terminates with
+the true maximum), provided it is a valid bound for the exact program. In the
+experimental reporting, an endpoint is \emph{numerically certified} when (a) SCIP terminates with
 status optimal under a relative gap tolerance of $0$, in which case the incumbent
 is reported; or (b) its primal and dual bounds differ by at most $10^{-4}$, in
 which case the dual bound is reported. With a positive gap tolerance an
@@ -1550,13 +1624,24 @@ treated as (a). In all other cases the dual bound is reported, uncertified. A
 dual bound outside $[0,1]$ (such as the $\pm10^{20}$ sentinel of an infeasible or
 unbounded run), an infeasible program, or a solver failure gives the vacuous
 endpoint ($0$ for a minimum, $1$ for a maximum), and all values are clamped to
-$[0,1]$. Every interval solved on the cluster program by SCIP is therefore an
-outer bound, and it is exact (up to $10^{-4}$) when H1--H4 hold and both endpoints
-are certified. The implementation reports an endpoint as exact only in that case,
-checking H1--H3 on the tree of its own route (shared or augmented); the
-experiments use a \textsc{CJT} endpoint as a reference only if it is certified and
-structurally exact. Endpoints computed by the direct fallback use a local solver
-and carry no guarantee.
+$[0,1]$. These are numerical outcomes, not rigorously validated outer bounds:
+an incumbent and a dual value can both be affected by floating-point feasibility
+and bound calculations. A gap of $10^{-4}$ controls their reported separation,
+not the error against an independently verified exact optimum. Structural
+exactness is checked using H1--H3 on the tree of the endpoint's own route (shared
+or augmented), with H4 checked for its query. The experiments distinguish this
+structural property from the numerical certificate. With valid optimization
+bounds, a relaxed route is outer for marginal queries and for conditional
+queries satisfying $\hi P_{\DLCN}(\be)>0$; a positive-evidence point in the
+relaxation alone does not verify that last condition
+(Example~\ref{ex:impossible-relaxation}). The implementation therefore reports
+$[0,1]$ and marks the atom uncertified on conditional cluster routes without
+structural exactness. It retains the original solve records and tags the
+reported interval as \texttt{vacuous\_evidence\_feasibility\_unknown}; exact
+routes and marginal relaxations retain their usual reporting policy. This
+conservative reporting rule is distinct from the conditional optimum of the
+relaxed program itself. Endpoints computed by the direct
+fallback use a local solver and carry no global guarantee.
 \end{remark}
 
 \begin{remark}[A local solver yields an inner bound when the program is exact]\label{rem:ipoptinner}
@@ -1603,8 +1688,9 @@ formulation, solved by SCIP, certifies only seven of ten.
 \end{remark}
 
 A failed optimization is reported as the corresponding vacuous endpoint ($0$ for a
-minimum, $1$ for a maximum): uninformative, never unsound. If every marginal
-returns vacuous, the instance or the evidence is likely inconsistent.
+minimum, $1$ for a maximum), together with its failure status. Vacuous outputs
+alone do not establish inconsistency: feasible models can have vacuous bounds,
+and solver failures can produce the same displayed interval.
 
 \subsection{Complexity}\label{sec:algo-complexity}
 
@@ -1642,12 +1728,16 @@ rows summed over $\by$ vanish identically,
 $\sum_{\by}\bigl(P(x,\by,\bz)P(\bz)-P(x,\bz)P(\by,\bz)\bigr)=P(x,\bz)P(\bz)-P(x,\bz)P(\bz)=0$,
 so one row per $\bz$ is redundant and the remaining $2^{|\bZ|}(2^{|\bY|}-1)$
 suffice (Lemma~\ref{lem:semigraphoid}(vi); we do not claim they are linearly
-independent). When H3 holds the imposed assertions number at most $n$: at most
-$|\Lambda|\le n$ on a min-fill tree (the LMC gives at most one assertion per atom,
-and reduction replaces an assertion by one), and at most one per atom of each node
-on an ordered tree. (Relaxation can impose up to $|\bY_{\mathrm{in}}|\le n$
-consequences per relaxed assertion; $\bY_{\mathrm{in}}$ is unhostable by definition,
-so it need not fit in a cluster.) This gives $O(n\,2^{w})$ independence rows.
+independent). For a min-fill tree without relaxation, at most $|\Lambda|\le n$
+assertions are imposed: the LMC gives at most one per atom, and reduction
+replaces an assertion by one. The ordered construction imposes at most $n$
+atomwise ordered assertions (expanding a block row by the chain rule) and at
+most $|\Lambda|\le n$ reduced residual assertions. Thus at most $2n$ suffice for
+the hybrid ordered route, giving $O(n\,2^w)$ independence rows on either
+unrelaxed route. This count follows from the construction, not H3 alone.
+Relaxation can impose up to $|\bY_{\mathrm{in}}|\le n$ hostable single-atom
+consequences per original assertion; a safe bound for that route is
+$O(n^2\,2^w)$ rows. The cluster-variable bound is unchanged.
 Under evidence the scaled program adds the variable $r$ and the normalization row
 $\langle A_{\be},y_{C_{\be}}\rangle=1$; the implementation also adds the valid
 inequalities $r\ge1$ and $y_{C,i}\le r$ of Section~\ref{sec:nlp}, which are implied
@@ -1789,8 +1879,11 @@ normalization and $q\ge0$). The implementation adds the valid inequalities
 \]
 which every feasible point satisfies --- $r=\sum_i y_{C_{\be},i}\ge\langle
 A_{\be},y_{C_{\be}}\rangle=1$ because $y\ge0$, and $y_{C,i}\le\sum_j y_{C,j}=r$ ---
-and without which the feasible region is unbounded and spatial branch-and-bound
-stalls. Step~7 of the proof of Theorem~\ref{thm:d5} shows that $(y,r)\mapsto y/r$
+and their explicit inclusion can improve solver propagation. They do not make
+the feasible region bounded: if feasible $P_q(\be)$ approaches zero, then
+$r=1/P_q(\be)$ can still diverge. A finite upper bound on $r$ requires a proved
+positive lower bound on evidence probability (Remark~\ref{rem:evbounds}).
+Step~7 of the proof of Theorem~\ref{thm:d5} shows that $(y,r)\mapsto y/r$
 is a bijection onto the feasible $q$ with $P_q(\be)>0$ that carries
 $\readoffcc_a$ to $\readoff_a$; so the program is exact for the conditional query
 without any denominator floor (Remark~\ref{rem:denfloor}), and it is infeasible
@@ -2459,7 +2552,8 @@ common cluster. Then the optima of the CJT program are $\min_{p\in\DLCN}P_p(a)$
 and $\max_{p\in\DLCN}P_p(a)$, and the infimum and supremum of its
 Charnes--Cooper form are $\inf$ and $\sup$ of $P_p(a\mid\be)$ over
 $\{p\in\DLCN:p(\be)>0\}$, the program being infeasible iff that set is empty.
-If only H4 and the first half of H3 hold, these values are still outer bounds.
+If only H4 and the first half of H3 hold, the marginal values are outer bounds;
+the conditional values are outer bounds provided $\hi P_{\DLCN}(\be)>0$.
 \end{theorem}
 
 \begin{proof}
@@ -2551,7 +2645,10 @@ Definition~\ref{def:cond}.
 \emph{Step 8 (outer bound).} Steps~2, 3, (7a) and (7d) for $q=\pi(p)$ use neither
 H1, H2 nor the second half of H3. They show that every value $P_p(a)$, $p\in\DLCN$
 (resp.\ $P_p(a\mid\be)$, $p\in\DLCN^+$), is attained by the program (resp.\ by its
-scaled form at $\Phi(\pi(p))$), so its optima are outer bounds.
+scaled form at $\Phi(\pi(p))$), so its optima are outer bounds for marginals and,
+when $\DLCN^+\ne\varnothing$, for conditionals. If $\DLCN^+=\varnothing$, the
+convention $[0,1]$ does not follow from this one-sided inclusion; the relaxation
+may itself admit positive evidence, as the example below demonstrates.
 \end{proof}
 
 \begin{remark}[Reading the proof]\label{rem:d5reading}
@@ -2561,15 +2658,42 @@ in particular \emph{not} a statement about singly-connected topologies --- the
 worked example of Section~\ref{sec:cjt-example} is loopy and exact.
 (b) The projection half needs only that every imposed row follows from the LMC,
 which the triage guarantees by construction (relaxation included); so the global
-optimum of the \textsc{CJT} program is never unsound --- its interval always
-contains the truth (as do SCIP's dual bounds) --- and H1, H2 and the second half of
-H3 decide only tightness, for marginal and conditional queries alike. (c) H3 is
+optima of the \textsc{CJT} program enclose the marginal bounds and, when
+$\hi P_{\DLCN}(\be)>0$, the conditional bounds. Valid optimization dual bounds
+preserve that enclosure; floating-point solver certificates have the numerical
+qualifications of Remark~\ref{rem:dual}. H1, H2 and the second half of H3 give
+equality and also ensure correct detection of impossible evidence. (c) H3 is
 \emph{sufficient, not necessary}, and it is checked mechanically: the
 implementation records for each instance whether H1 and H3 hold, how many
 assertions were separator-entailed, reduced and hosted, implied by ordered rows,
 relaxed or dropped, and, per atom, whether the tree of its route (shared or
 augmented) satisfies H1--H3.
 \end{remark}
+
+\begin{example}[Impossible evidence under relaxation]\label{ex:impossible-relaxation}
+The positive-upper-evidence qualification in the outer-bound clause is needed
+under Definition~\ref{def:cond}. Let the atoms be $U,A,B,Q$, with sentences
+\[
+ P(Q)=\tfrac12,\qquad P(A\mid U)=P(B\mid U)=\tfrac12,\qquad
+ P(A\leftrightarrow B\mid U)=1,
+\]
+all read in cleared form and the multi-atom consequent flagged
+$\tau=\mathrm{False}$. The structure is $U\to A$, $U\to B$, with isolated
+$Q$. Its LMC entails $A\indep B\mid U$ and $Q\indep\{U,A,B\}$.
+If $P(U)>0$, the first assertion and the two fair conditional marginals give
+$P(A\leftrightarrow B\mid U)=\tfrac12$, contradicting the last sentence.
+Thus every $p\in\DLCN$ has $P(U)=0$, and the conditional answer for $P(Q\mid U)$
+is $[0,1]$ by convention. The LCN is consistent: take $U=0$ and independent
+fair $A,B,Q$.
+
+Now use one cluster $\{U,A,B,Q\}$ and impose only
+$Q\indep\{U,A,B\}$. H1, H2, H4 and the first half of H3 hold. This relaxation
+admits $U=1$, $A=B$ a fair coin, and independent fair $Q$. Every relaxed member
+with $P(U)>0$ has $P(Q\mid U)=\tfrac12$, so its answer is
+$[\tfrac12,\tfrac12]$, which does not enclose the stipulated $[0,1]$.
+This concerns the relaxation clause; the exact formulation under all H1--H4
+correctly makes the scaled program infeasible.
+\end{example}
 
 
 \begin{remark}[Why the conditional query is scaled]\label{rem:denfloor}
@@ -2678,7 +2802,7 @@ assignments of $\pa_v$ and every choice of rows define, by $p(c,\pi)=w_\pi\theta
 with these weights, whose rows are the chosen ones wherever $w_\pi>0$. Weights and rows can thus be
 chosen independently. \emph{Moving $w$ from $\pi_1$ to $\pi_2$} means: fix the rows, and compare the
 joints $p^1,p^2$ with weights $w^i=(1-\epsilon)\delta_{\pi_i}+\epsilon\,\nu$, where $\nu$ is the
-uniform distribution over the assignments of $\pa_v$ and $0<\epsilon<1$. Both have full support and
+uniform distribution over the assignments of $\pa_v$ and $0<\epsilon<1$. Both have parent marginals of full support and
 the same rows, so a realizable $s$ must have $g_s(p^1)=g_s(p^2)$. The values in question are affine
 in $w$ (in (i)) or linear-fractional in $w$ with a denominator bounded away from $0$ (in (ii), where
 the rows below have $\theta_{v,\pi_i}(\psi_{\pi_i})>0$), hence continuous in $\epsilon$; so if they
@@ -2838,7 +2962,8 @@ atoms lie inside the family scope. The \emph{local credal set} is
   K_{v,\pi}=\Delta(2^{\ch_v})\ \text{ otherwise},
 \]
 and $K_v=\prod_\pi K_{v,\pi}$. For a root ($\pa_v=\varnothing$) there is one, empty, configuration and
-$K_v=F_{v,\varnothing}$. For comparison, the set of rows actually realized by the LCN is
+$K_v=F_{v,\varnothing}$ when this program is feasible; otherwise $K_v$ is the simplex.
+For comparison, the set of rows actually realized by the LCN is
 $K^{\mathrm{true}}_{v,\pi}=\{P_p(\ch_v\mid\pi):\ p\in\DLCN,\ p(\pi)>0\}$.
 \end{definition}
 
@@ -2863,17 +2988,23 @@ not exact: the free product may then put mass on $\pi$ with an arbitrary row
   the simplex, hence a polytope, and in particular closed and non-empty.
 \item \emph{Single-atom child.} The row is $(1-x,x)$ and $K_{v,\pi}$ is the interval between the
   minimum and the maximum of $x$ over $Y$, two LPs after the Charnes--Cooper substitution (solved by HiGHS; a non-clean HiGHS result
-  falls back to a local solver, which suffices because local optima of linear and linear-fractional
-  programs are global, and a missing bound is replaced by $0$ or $1$, which only enlarges the set). This is
-  exact up to the LP tolerance.
+  falls back to a local solver). In exact arithmetic a local optimum of this
+  linear-fractional program is global; a numerical termination alone does not
+  validate its bound. A missing bound is replaced by $0$ or $1$. Returned
+  endpoints are numerical approximations unless independently validated
+  outward bounds are supplied.
 \item \emph{Compound child.} The per-state interval box
   $\{r\in\Delta(2^{\ch_v}):\lo r_c\le r(c)\le\hi r_c\}$ contains $K_{v,\pi}$ and can be strictly larger
   (Section~\ref{sec:fr-counter}). The compiler computes the vertices of $K_{v,\pi}$ itself by the convex-hull method with an LP oracle over
   $Y$: it maximizes coordinate and random directions, then every facet normal of the current hull,
-  until no facet moves by more than $10^{-9}$. The result is exact up to that tolerance and the LP
-  tolerances (in practice within about $10^{-7}$, on the inner side). If the oracle fails or the round
-  cap is reached, the box is kept, which is outer; such rows are reported as inexact, and the
-  compiled network is then not flagged as having exact local sets.
+  until no facet moves by more than $10^{-9}$. This is a numerical stopping rule,
+  not a certificate that every vertex has been found; the computed hull can be
+  an inner approximation (observed errors are about $10^{-7}$ on checked rows).
+  If the oracle fails or the round cap is reached, the per-state box is kept and
+  the row is reported as inexact. The ideal box from exact coordinate extrema
+  is outer; a numerically computed box inherits the qualifications of those
+  extrema. Any implementation flag for exact local sets describes completion
+  of the numerical construction, not validated equality of polytopes.
 \item \emph{Infeasibility} is detected by a phase-1 LP on $Y$; the row is
   stored as vacuous and reported as infeasible. If HiGHS is unavailable or
   the check fails, a warning is issued and the row is treated as feasible; the results below assume
@@ -2927,15 +3058,19 @@ division and no positivity is used.
 Let $\mathcal L$ be a factorizing chain-graph LCN, compiled as in Definition~\ref{def:localset} (with
 exact local sets or box fallbacks). Then $\DLCN\subseteq\mathcal P_{\mathrm{SE}}\subseteq\DSE$, and
 $K^{\mathrm{true}}_{v,\pi}\subseteq K_{v,\pi}$ for every $v,\pi$ (this part needs no factorization).
-Consequently, for every marginal query $[\lo P_{\mathrm{LCN}}(a),\hi P_{\mathrm{LCN}}(a)]\subseteq
+If $\DLCN\ne\varnothing$, then for every marginal query
+$[\lo P_{\mathrm{LCN}}(a),\hi P_{\mathrm{LCN}}(a)]\subseteq
 [\lo P_{\mathrm{SE}}(a),\hi P_{\mathrm{SE}}(a)]$, and for every conditional query $P(a\mid\be)$
-(Definition~\ref{def:cond}) with $\hi P_{\mathrm{LCN}}(\be)>0$ the interval over $\DLCN$ is contained
+(Definition~\ref{def:cond}) with $\{p\in\DLCN:p(\be)>0\}\ne\varnothing$ the interval over $\DLCN$ is contained
 in the interval over $\DSE$. Hence any engine that is exact or outer w.r.t.\ $\DSE$ is a valid
 \emph{outer} bound w.r.t.\ $\DLCN$ for these queries.
 \end{proposition}
 
 \begin{proof}
-If $\DLCN=\varnothing$ there is nothing to prove. Let $p\in\DLCN$.
+If $\DLCN=\varnothing$, the inclusions involving $\DLCN$ and
+$K^{\mathrm{true}}_{v,\pi}$ are trivial, and
+$\mathcal P_{\mathrm{SE}}\subseteq\DSE$ holds by definition. The bound consequences
+do not apply, since their non-emptiness hypotheses fail. Otherwise let $p\in\DLCN$.
 
 \emph{Step 1 (factorization).} Since $\mathcal L$ is factorizing, $p=\prod_v\theta_v$ for some tables.
 By Lemma~\ref{lem:marg}(i), $\theta_{v,\pi}=P_p(\ch_v\mid\pi)$ whenever $p(\pi)>0$.
@@ -2957,19 +3092,29 @@ at a time and every weight $p(\pi)$ is unchanged.
 $p\in\mathcal P_{\mathrm{SE}}$ \eqref{eq:se-app}; and
 $\mathcal P_{\mathrm{SE}}\subseteq\mathrm{CH}(\mathcal P_{\mathrm{SE}})=\DSE$.
 
-\emph{Step 5 (bounds).} A marginal $P(a)$ is minimized and maximized over a larger set, which gives a
-wider interval. For $P(a\mid\be)$ with $\hi P_{\mathrm{LCN}}(\be)>0$, the inclusion gives
+\emph{Step 5 (bounds).} When $\DLCN\ne\varnothing$, a marginal $P(a)$ is minimized and maximized
+over a larger set, which gives a wider interval. For $P(a\mid\be)$ with
+$\{p\in\DLCN:p(\be)>0\}\ne\varnothing$, the inclusion gives
 $\DLCN\cap\{p(\be)>0\}\subseteq\DSE\cap\{p(\be)>0\}\ne\varnothing$, so the infimum (supremum) over
-$\DSE$ is at most (at least) the one over $\DLCN$. If $\hi P_{\mathrm{LCN}}(\be)=0$ the LCN answer is
-$[0,1]$ by convention, and a strong-extension interval need not contain it; such queries are
-excluded.
+$\DSE$ is at most (at least) the one over $\DLCN$. For a consistent LCN, the existence condition
+is equivalent to $\hi P_{\mathrm{LCN}}(\be)>0$. If the original positive-evidence set is empty,
+including when $\DLCN=\varnothing$, the LCN answer is $[0,1]$ by convention, and a strong-extension
+interval need not contain it; such queries are excluded from the bound consequences.
 \end{proof}
+
+\paragraph{Why consistency is needed for bound transfer.}
+Take isolated roots $A,B$ with sentences $P(A)=0$, $P(A)=1$ and $P(B)=1/2$.
+Then $\DLCN=\varnothing$, so it is vacuously factorizing and its marginal interval
+for $B$ is $[0,1]$ by Definition~\ref{def:cond}. Compilation replaces the infeasible
+root set of $A$ by the simplex but retains $P(B)=1/2$, yielding $[1/2,1/2]$ for $B$.
+Set inclusion still holds, but this interval is not outer for the stipulated LCN
+answer. The non-emptiness conditions above exclude this case.
 
 When $\mathcal L$ is not known to be factorizing (compound components), Steps~2--4 apply to every
 strictly positive member of $\DLCN$, which factorizes \citep{cozman23a}, and give the weaker inclusion
 of Remark~\ref{rem:posclosure}.
 
-\subsection{Sufficiency}
+\subsection{Sufficiency}\label{sec:sufficiency-app}
 
 The sufficiency result needs every local row to enforce the sentences realizable at it
 (``no Gap~A''). Local feasibility makes this hold.
@@ -3088,14 +3233,22 @@ positive and the conditional part of Lemma~\ref{lem:hull} gives equal infima and
 members with $p(\be)>0$. No hypothesis $\lo P(\be)>0$ is needed.
 \end{proof}
 
-The local sets are computed up to the oracle tolerance (property 3 above), so the equality holds up
-to that tolerance. The product-Markov, locally feasible and fully realizable hypotheses, the exact
-local sets, and (for Proposition~\ref{prop:incl}) factorization are each needed:
-Section~\ref{sec:fr-counter} gives an example for each.
+The proposition is an exact-arithmetic result for the specified local sets.
+Numerical row-oracle tolerances do not imply the same tolerance on posterior
+bounds. For example, let $P(A)=\tfrac12$, $P(E\mid A)\in[0,\delta]$ and
+$P(E\mid\lnot A)=\delta$, with $0<\delta\le1$. The exact interval for $P(A\mid E)$
+is $[0,\tfrac12]$, whereas replacing $[0,\delta]$ by the inner approximation
+$\{0\}$ gives $[0,0]$. An arbitrarily small row-set error can therefore produce
+a fixed posterior error. Implemented guarantees require numerical validation
+or independently validated outward computations; no uniform posterior-error
+bound is inferred from the oracle tolerance. Section~\ref{sec:fr-counter}
+shows why the proposition's sufficient assumptions cannot simply be omitted.
 
 \paragraph{Testing the hypotheses.} For each LCN our implementation reports whether it is fully
-realizable (by Lemma~\ref{lem:invariance}), locally feasible (listing the infeasible rows), compiled
-with exact local sets (listing the inexact rows), DAG-structured, product-Markov and factorizing. The
+realizable (by Lemma~\ref{lem:invariance}), locally feasible (listing the infeasible rows),
+and whether each numerical row-oracle construction completed or used a fallback.
+It also reports DAG structure, product-Markov status and factorization status.
+Row-oracle completion is distinct from validated exact local-set representation. The
 factorization test is sound and sufficient. For a DAG, the local Markov property
 (every node independent of its non-descendants given its parents) is equivalent to
 factorization without positivity \citep{lauritzen1990}. So $\DLCN$ factorizes along $D$ if,
@@ -3108,21 +3261,30 @@ atom-wise LMC only through the intersection property. It is \emph{unknown} on th
 example (Figure~\ref{fig:alarm}) and on both non-factorizing examples below, and
 \emph{true} on the compound-block counterexample (the first below), whose compound child has only
 its parent as a non-descendant. The
-product-Markov test returns \emph{true} without testing when every
-component is a single atom (justified by Lemma~\ref{lem:dag}). Otherwise, for LCNs with at most $14$
-atoms, it evaluates every LMC assertion in the joint form of Definition~\ref{def:ci}, over all
-configurations, on $3$ products of family tables with random Dirichlet rows (fixed seed), with
-absolute tolerance $10^{-9}$; above $14$ atoms it returns \emph{unknown}. The residuals are
-polynomials in the table entries, and a nonzero polynomial vanishes on a set of measure zero, so a
-false \emph{true} has probability zero in exact arithmetic; a \emph{false} is a numerical certificate
-of failure.
+product-Markov test is deterministic. Order the atoms within each component and
+expand $D$ to an atom DAG: each atom has all atoms of the parent components and
+all preceding atoms of its own component as parents. By the chain rule, every
+component kernel decomposes into these atom kernels, choosing arbitrary
+conditionals on null events; conversely, their product is a component kernel.
+Thus the distributions factorizing over the expanded DAG are exactly the
+unrestricted products of component-family tables, including distributions with
+zeros. The test returns \emph{true} iff every LMC assertion is a d-separation of
+this DAG. Soundness of d-separation establishes the positive result, and
+completeness for discrete DAG models~\citep{pearl88,lauritzen96} establishes that a failed separation is
+not implied by all products. DAG-structured LCNs retain the shortcut justified
+by Lemma~\ref{lem:dag}. The result metadata identifies this test as
+\texttt{atom\_dag\_d\_separation}. Random-table checks with a residual
+tolerance are empirical diagnostics only: a nonzero polynomial's exact zero
+set has measure zero, but its tolerance neighborhood need not. Such historical
+checks cannot certify the proposition's product-Markov hypothesis.
 
 \subsection{Counterexamples}\label{sec:fr-counter}
 
 The following LCNs show that the hypotheses of Propositions~\ref{prop:incl} and~\ref{prop:suff-app}
 cannot be dropped. They are included in the supplementary material and checked automatically; the
-hypotheses stated for each are those our implementation reports, and the $\DLCN$ bounds are certified
-by SCIP. All but the third
+hypotheses stated for each are those our implementation reports, and the
+displayed numerical $\DLCN$ bounds are computed with SCIP under the
+qualifications of Remark~\ref{rem:dual}. All but the third
 (the non-factorizing one) are fully realizable, every sentence having form R1 or R2.
 
 \paragraph{A compound block: the interval box widens the local set; the exact polytope does not.}
@@ -3148,9 +3310,10 @@ curved set, and is not convex. The compiler stores the exact polytope $K$ (56 ve
 the assertion; its vertices violate it by up to $0.25$ (in
 $\max_d|P(C,E\mid d)-P(C\mid d)P(E\mid d)|$). Hence $\mathcal P_{\mathrm{SE}}\not\subseteq\DLCN$, and the
 LCN is not product-Markov. This gap is at the level of \emph{sets} only: here both $\DLCN$ and CVE give
-$[0,1]$ for every atom. Exact polytope rows cannot close it in general: they contain the curved set,
-whose convex hull need not be a polytope (a convex-hull computation with a global oracle that
-includes the independence keeps cutting facets), so no finite credal network represents it. The gap
+$[0,1]$ for every atom. Exact local polytopes do not by themselves close this
+gap: the local program still omits the nonlinear LMC equality. Nonconvexity
+alone does not determine whether the convex hull is a polytope; no
+finite-representation impossibility result is needed for this example. The gap
 reaches the \emph{bounds} once evidence is added: with the R1 sentences $P(D)\in[0.45,0.55]$,
 $P(C\wedge D),P(E\wedge D)\in[0.35,0.45]$ and $P(C\wedge\lnot D),P(E\wedge\lnot D)\in[0.05,0.1]$ on the
 same component, the polytope rows (104 vertices) give the $\DLCN$ bounds on every marginal without
@@ -3199,8 +3362,11 @@ Let $A\to B$ with $P(A)=0.5$, $0.2\le P(B\mid A),P(B\mid\lnot A)\le0.8$ and the
 non-root marginal $P(B)=0.5$. The LCN is
 DAG-structured (hence factorizing and product-Markov), consistent, locally feasible
 and has exact local sets, but $s_4$ is realizable in no family. $\DLCN$ forces
-$P(B)=0.5$. The local set of $B$ ignores $s_4$ at the family level, so the compiled
-network gives $P(B)\in[0.2,0.8]$: outer (Proposition~\ref{prop:incl}) but not exact.
+$P(B)=0.5$. The local program for $B$ includes $s_4$, but projects each
+conditional row separately. Each projection is $[0.2,0.8]$, since the other
+row can compensate to keep their equally weighted mean at $0.5$. Choosing the
+projected rows independently loses that coupling, so the compiled network gives
+$P(B)\in[0.2,0.8]$: outer (Proposition~\ref{prop:incl}) but not exact.
 
 \paragraph{Local feasibility.}
 Let $U\to X$ with $0\le P(U)\le1$, $0.8\le P(X\mid U)\le1$, $0\le P(X\mid U)\le0.2$ and
@@ -3382,8 +3548,8 @@ coincide). One member per class would suffice for the
 covering argument (Lemma~\ref{lem:cover}(3)); keeping two at most doubles the size bound.
 \end{definition}
 
-\paragraph{Numerical tolerances.} All three engines work on the enumerated vertices, which
-are exact only to floating-point precision: the LRS vertices of the alarm example sum to
+\paragraph{Numerical tolerances.} All three engines work on numerically enumerated vertices:
+the LRS vertices of the alarm example sum to
 one only to about $4\cdot10^{-7}$. The removal decisions of $\prune_{\mathrm{hull}}$ are made \emph{scale-aware}, because under strong
 evidence the coordinates of one potential can differ by many orders of magnitude.
 An absolute rounding or rank threshold then deletes genuine extreme points. With
@@ -3595,11 +3761,19 @@ decimals.
 The results stated in Section~\ref{sec-cn-algos} are the following.
 
 \begin{theorem}[complexity]\label{thm:cve-cplx}
-    For one query node, CVE runs in time $O(m \cdot C^2 \cdot d^{w^*+1})$ plus the cost of the hull reductions, and space $O((C+m)\,C\,d^{w^*+1})$, where $m$ is the number of nodes, $d$ bounds their domain sizes, $w^*$ is the induced width of the elimination order, and $C$ is the maximum number of pairs of an input or reduced potential (which can be exponential); all marginals cost a factor $m$ more. For CVE$_\varepsilon$, $C$ is polynomial in the size of the compiled network and in $1/\varepsilon$ when $w^*$ and $d$ are bounded \citep{maua2012ijar}.
+    For one query node $Z$ with $A_Z$ non-evidence atoms, CVE runs in time $O(m C^2 d^{w^*+1}+A_Z C d)$ plus reduction costs, and working space $O((C+m)\,C\,d^{w^*+1})$, where $m$ is the number of nodes, $d$ bounds their domain sizes, $w^*$ is the induced width of the elimination order, and $C$ is the maximum number of pairs of an input or reduced potential (which can be exponential). All marginals take $O(m^2 C^2 d^{w^*+1}+A C d)$ plus reduction costs, where $A$ is the total number of non-evidence atoms and $C,w^*$ are maxima over the query passes. For CVE$_\varepsilon$, $C$ is polynomial in the size of the compiled network and in $1/\varepsilon$ when $w^*$ and $d$ are bounded \citep{maua2012ijar}.
 \end{theorem}
 
 \begin{theorem}[exactness]\label{thm:cve}
-Let $\cL$ be a chain-graph LCN, $a$ an atom and $\be$ evidence with $\overline{P}(\be)>0$. CVE computes the infimum and supremum of $p(a\mid\be)$ over the $p\in\DSE$ with $p(\be)>0$ (Definition~\ref{def:cond}), exactly for the compiled local sets (Definition~\ref{def:localset}; outer for $\DSE$ on the exact sets when a compound row keeps the box fallback) up to the floating-point precision of the enumerated vertices. If $\overline{P}(\be)=0$ it returns $[0,1]$. If $\cL$ also satisfies the hypotheses of Proposition~\ref{prop:suff} and no row keeps the box, these are the bounds with respect to $\DLCN$.
+Let $\cL$ be a chain-graph LCN, $a$ an atom and $\be$ evidence. In exact
+arithmetic, with exact vertices and exact reductions, CVE computes the infimum
+and supremum of $p(a\mid\be)$ over $\{p\in\DSE:p(\be)>0\}$ for its specified
+compiled local sets. If this set is empty it returns $[0,1]$. With an outer box
+fallback it gives outer bounds for the strong extension on the original local
+sets whenever that original model has positive upper evidence probability.
+Under all hypotheses of Proposition~\ref{prop:suff}, these are the LCN bounds.
+The numerical implementation has the additional qualifications stated above;
+the theorem does not bound its floating-point posterior error.
 \end{theorem}
 
 \begin{proposition}[FPTAS guarantee]\label{prop:cve-fptas}
@@ -3618,7 +3792,7 @@ has at most $C$ pairs and the product at most $C^2$, over at most $w^*+1$ nodes 
 size at most $d$: time and space $O(C^2d^{w^*+1})$. A summation is linear in the size of
 its operand. Hence the pass costs $O(m\,C^2d^{w^*+1})$; the at most $m$ live potentials,
 each of at most $C$ pairs over at most $w^*+1$ nodes, take $O(m\,C\,d^{w^*+1})$ space. The
-query step costs $O(C\,d)$ per atom.
+query step costs $O(C\,d)$ per atom, hence $O(A_Z C d)$ for node $Z$.
 
 \emph{Step 2 (reductions, extra).} $\prune_{\mathrm{hull}}$ of a set of $k\le C^2$ rays
 of length $|\Omega|\le d^{w^*+1}$ costs an SVD, $O(k|\Omega|^2)$, plus qhull or Clarkson's
@@ -3626,7 +3800,10 @@ test (about $k+h$ LPs with $h$ columns, $h$ the number of vertices). The quotien
 $O(k|\Omega|)$ with hashing, and the final Pareto prune is quadratic in the number of final
 pairs. These costs are not included in the bound.
 
-\emph{Step 3 (all marginals).} Algorithm~\ref{alg:cve} runs once per node, a factor $m$.
+\emph{Step 3 (all marginals).} Algorithm~\ref{alg:cve} runs once per node.
+Summing the pass costs and $A_Z$ over nodes gives
+$O(m^2 C^2 d^{w^*+1}+A C d)$, using the largest $C,w^*$ of any pass;
+reduction costs remain additional.
 
 \emph{Step 4 (CVE$_\varepsilon$).} After scaling a pair to mass $1$ every positive entry
 $x$ lies in $[t,1]$, where $t$ is the smallest positive entry after this scaling, so
@@ -3837,13 +4014,21 @@ $\mathcal P_{\mathrm{SE}}=\DLCN$, and by Lemma~\ref{lem:vertexprod} the bounds o
 $\mathcal P_{\mathrm{SE}}\cap\{p(\be)>0\}$ are those of Step 1, so they are the bounds with
 respect to $\DLCN$.
 
-\emph{Step 7 (precision).} The argument is exact for the vertices the compiler enumerated;
-the computed values carry their floating-point error (about $4\cdot10^{-7}$ for LRS) and the
-floating-point hull tests listed above, which are scale-aware but not proved to keep
-every vertex.
+\emph{Step 7 (scope of the implementation claim).} Steps 1--6 concern exact
+vertices and exact reductions. Numerically enumerated vertices can differ from
+the intended local sets, and the scale-aware floating-point hull tests are not
+proved to keep every vertex. The implementation is validated on the reported
+checks, but these observations do not establish a uniform posterior-error
+bound or a rigorous outer certificate for its output.
 \end{proof}
 
 \begin{proof}[Proof of Proposition~\ref{prop:cve-fptas}]
+First suppose $F_0\cap\{p+q>0\}=\varnothing$. Every original scalar pair
+is then $(0,0)$. By Lemma~\ref{lem:cve-induction}, every retained pair is
+a positive multiple of an original pair; zero pairs are discarded. Thus both
+CVE and CVE$_\varepsilon$ return $[0,1]$, and the stated inequalities hold.
+Otherwise the finite set $F_0\cap\{p+q>0\}$ has extremizers, and we proceed
+as follows.
 \emph{Step 1.} By Lemma~\ref{lem:cve-induction}, $F$ $(1+\varepsilon)$-covers $F_0$.
 \emph{Step 2.} Take the pair of $F_0$ attaining $\overline{P}$ (Theorem~\ref{thm:cve},
 Step 1). Applied with $u=v=1$, the covering gives a pair of $F$ with
@@ -4091,7 +4276,14 @@ The results stated in Section~\ref{sec-cn-algos} are the following.
 \end{theorem}
 
 \begin{theorem}[exactness]\label{thm:ibp}
-    Let $\mathcal{L}$ be a chain-graph LCN whose compiled credal network is a polytree, $a$ an atom and $\be$ evidence with $\overline{P}(\be)>0$. IVBP computes the infimum and supremum of $p(a\mid\be)$ over the $p\in\DSE$ with $p(\be)>0$, for binary and compound nodes alike, with the qualifications of Theorem~\ref{thm:cve} (compiled local sets, floating-point precision); if $\overline{P}(\be)=0$ it returns $[0,1]$. Under the hypotheses of Proposition~\ref{prop:suff}, with no box fallback, these are the bounds with respect to $\DLCN$.
+    Let $\mathcal{L}$ be a chain-graph LCN whose compiled credal network has
+    a forest skeleton, $a$ an atom and $\be$ evidence. With exact arithmetic,
+    exact local vertices and exact hull reductions, IVBP computes the bounds
+    of $p(a\mid\be)$ over $\{p\in\DSE:p(\be)>0\}$, for binary and compound
+    nodes alike; if that set is empty it returns $[0,1]$. The qualifications
+    about outer box fallbacks and numerical implementation in
+    Theorem~\ref{thm:cve} apply. Under all hypotheses of
+    Proposition~\ref{prop:suff}, these are the bounds with respect to $\DLCN$.
 \end{theorem}
 
 
@@ -4127,8 +4319,10 @@ four sweeps, the last confirming the fixed point.
 \end{proof}
 
 \begin{lemma}[Projective images of hulls]\label{lem:proj}
-Let $X_1,\dots,X_r$ be arbitrary (possibly infinite) sets of non-negative vectors and $F$ a
-map, linear in each argument separately, with non-negative values on non-negative arguments.
+Let $X_1,\dots,X_r$ be arbitrary (possibly infinite) sets of non-negative
+vectors, and let $F$ be a non-negative-valued map on
+$\mathrm{conv}X_1\times\cdots\times\mathrm{conv}X_r$ that is affine in each
+argument separately.
 Let $g=\mathrm{nrm}\circ F$ on the points where $\sum F>0$, and for a set $S$ of argument
 tuples write $S^+=\{x\in S:\sum F(x)>0\}$. Then
 \[
@@ -4141,7 +4335,8 @@ empty, so is the left-hand one.
 
 \begin{proof}
 \emph{Step 1 ($r=1$).} A point of $\mathrm{conv}X_1$ is a finite convex combination
-$x=\sum_k\lambda_kx_k$ with $x_k\in X_1$. By linearity $F(x)=\sum_k\lambda_kF(x_k)$, so
+$x=\sum_k\lambda_kx_k$ with $x_k\in X_1$. By affinity and $\sum_k\lambda_k=1$,
+$F(x)=\sum_k\lambda_kF(x_k)$, so
 $\sum F(x)=\sum_k\lambda_k\sum F(x_k)$. If $\sum F(x)>0$, then
 $g(x)=\sum_k\mu_kg(x_k)$ over the $k$ with $\sum F(x_k)>0$, with
 $\mu_k=\lambda_k\sum F(x_k)/\sum F(x)\ge0$ summing to one, as in Lemma~\ref{lem:hull}(b); a
@@ -4150,7 +4345,7 @@ $g((\mathrm{conv}X_1)^+)\subseteq\mathrm{conv}\,g(X_1^+)$; the reverse inclusion
 holds because $X_1^+\subseteq(\mathrm{conv}X_1)^+$.
 
 \emph{Step 2 ($r>1$).} Let $x=(x_1,\dots,x_r)$ be in the left-hand product with $\sum F(x)>0$.
-Fix $x_2,\dots,x_r$; the map $F(\cdot,x_2,\dots,x_r)$ is linear and non-negative, so by
+Fix $x_2,\dots,x_r$; the map $F(\cdot,x_2,\dots,x_r)$ is affine and non-negative, so by
 Step 1, $g(x)\in\mathrm{conv}\,g(\{(y_1,x_2,\dots,x_r):y_1\in X_1\}^+)$. For each such point
 fix $y_1$ and apply Step 1 in the second argument, and so on. Since the hull of a union of
 hulls is the hull of the union, after $r$ steps $g(x)\in\mathrm{conv}\,g((X_1\times\cdots\times
@@ -4158,7 +4353,8 @@ X_r)^+)$. The reverse inclusion is again immediate.
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:ibp}]
-Let the compiled credal network be a polytree, so its factor graph is a tree. Write
+First assume the compiled credal network is connected and its skeleton is a
+tree, so its factor graph is a tree. The disconnected case is treated in Step~5. Write
 $\theta$ for a choice of one row $\theta_{V,\pi}\in K_{V,\pi}$ for every node and parent
 assignment; the rows are chosen independently (separate specification). For fixed $\theta$
 let $\mu^\theta$ be the precise sum-product messages \eqref{eq:sum-product}, including the
@@ -4174,9 +4370,11 @@ neighbouring factors $g_1,\dots,g_l$ the blocks $\Theta_{g_j\to V}$ are pairwise
 Hence, as $\theta$ ranges over all choices, the inputs of every update range independently
 over their own sets.
 
-\emph{Step 2 (true message sets).} Every update \eqref{eq:sum-product} is linear in each
-incoming message and in each row, so rescaling an input rescales the output, and an input of
-zero mass gives an output of zero mass. For a directed edge $e$ let
+\emph{Step 2 (true message sets).} Every update \eqref{eq:sum-product} is linear
+and homogeneous in each incoming message, and affine in each probability row
+separately. Scaling an incoming message scales the output, and a zero incoming
+message gives a zero output; these claims do not apply to individual CPT rows.
+For a directed edge $e$ let
 $S_e=\{\mathrm{nrm}(\mu^\theta_e):\sum\mu^\theta_e>0\}$, possibly empty. By Step 1 and the
 scale invariance, if an update $F$ has inputs on the edges $e_1,\dots,e_r$ and the rows of
 $f$, then $S_e=g\bigl((S_{e_1}\times\cdots\times S_{e_r}\times\prod_\pi K_{V,\pi})^+\bigr)$ with
@@ -4240,8 +4438,15 @@ Lemma~\ref{lem:hull}(b) with $\mathcal M=\mathcal P_{\mathrm{SE}}$, compact by
 Lemma~\ref{lem:hull}(a)); moreover $B^\star_V\ne\varnothing$, hence $B_V\ne\varnothing$, for
 every $V$, so no belief is empty. If $\overline P(\be)=0$, every $B^\star_V$ is empty, hence
 every $B_V$, and IVBP returns $[0,1]$, the convention of Definition~\ref{def:cond}. Conversely,
-an empty belief certifies $\overline P(\be)=0$. Compound atoms are handled by $\ell_a$
-directly.
+an empty belief certifies $\overline P(\be)=0$ in this connected component.
+For a forest, apply Steps 1--4 to each component and its local evidence.
+Parameter choices in different components are independent, so global evidence
+has positive upper probability iff every component's evidence does. If one
+component has impossible evidence, it has an empty belief and the algorithm
+returns $[0,1]$ globally; beliefs in the other components need not be empty.
+Otherwise, posterior bounds in the query's component equal the global ones
+because the evidence factors of all other components cancel. Compound atoms
+are handled by $\ell_a$ directly.
 
 \emph{Step 6 (fixed point).} By Theorem~\ref{thm:ibp-cplx}, Step 4, the stored messages reach
 the values defined by the depth recursion after at most $D$ sweeps, and the next sweep
@@ -4252,9 +4457,12 @@ recursion), so a converged run has the messages of Step 3.
 \emph{Step 7 ($\DLCN$, box fallback, precision).} Under the hypotheses of
 Proposition~\ref{prop:suff-app} with exact local sets, $\mathcal P_{\mathrm{SE}}=\DLCN$, so
 the bounds of Step 4 are those over $\DLCN$. With a box fallback the argument holds for the
-compiled sets, and the bounds are outer for $\DSE$ on the exact sets, as in
-Theorem~\ref{thm:cve}, Step 5. The argument is exact for the enumerated vertices; the
-computed values carry their floating-point error and the merge at $12$ decimals.
+compiled sets, and the bounds are outer for $\DSE$ on the exact sets whenever
+the latter has positive upper evidence probability, as in
+Theorem~\ref{thm:cve}, Step 5. This proof assumes exact vertices and exact hull
+operations. The implementation merges at relative precision $2^{-40}$ and
+inherits the numerical limitations described for CVE; no uniform posterior
+error bound is claimed from that merge tolerance.
 \end{proof}
 
 Each hypothesis is used. On a loopy structure the inputs of an update share
@@ -4330,13 +4538,22 @@ n_\pi,r_\pi\rangle$ and $D=\sum_\pi\langle d_\pi,r_\pi\rangle$, with
 $0\le n_\pi\le d_\pi$, over the rows $r_\pi\in K_{V,\pi}$. Since the network is
 separately specified, the rows range independently. The step precomputes, for every
 vertex $v$ of every row, the numbers $\langle n_\pi,v\rangle$ and $\langle d_\pi,v\rangle$.
-Starting from the current ratio $t_0=N/D$ (the step is skipped if $D=0$), Dinkelbach's
-iteration sets every row to the vertex maximizing $\langle n_\pi-t\,d_\pi,v\rangle$
-(minimizing, for $\min$) and $t\gets N/D$, until $F(t)=\max_r(N-tD)\le
-10^{-15}\max(1,D_0)$, at most $100$ times. This is the optimum of the local program,
-attained at a vertex of every row. Since $0\le N\le D$ and $t\ge0$, a positive $F$ (for
-$\max$: $N>tD\ge0$; for $\min$: $tD>N\ge0$) implies $D>0$, so the ratio stays defined. The
-move is accepted if it strictly improves $t_0$, by more than $10^{-12}\max(1,|t_0|)$.
+Starting from the current ratio $t_0=N/D$ (the step is skipped if $D=0$), define
+\[
+ F_{\max}(t)=\max_r\{N(r)-tD(r)\},\qquad
+ F_{\min}(t)=\max_r\{tD(r)-N(r)\}.
+\]
+Dinkelbach's iteration picks, independently for each row, a vertex maximizing
+$\langle n_\pi-t d_\pi,v\rangle$ for maximization, or minimizing it for
+minimization. A positive corresponding residual gives an improving candidate
+with $D>0$: for maximization $N>tD\ge0$, while for minimization
+$tD>N\ge0$ and $N\le D$. The next ratio is $t=N/D$ only for a candidate with
+$D>0$; a null-evidence candidate does not replace the current point. In exact
+arithmetic, a zero residual certifies the optimum of this family subproblem.
+The implementation stops at residual at most $10^{-15}\max(1,D_0)$ or after
+$100$ iterations, so a capped or tolerance-terminated step is not asserted to
+be an exact subproblem optimum. A move is accepted if it improves $t_0$ by more
+than $10^{-12}\max(1,|t_0|)$, with the non-decreasing tie move described below.
 
 \paragraph{Starts.}
 The first start puts every row at its \emph{vertex average}, the mean of the row's vertices
@@ -4410,19 +4627,22 @@ $T$ sweeps per start. Each start ends with one posterior elimination, $O(m\,d^{w
 There are $R{+}1$ starts per sense, two senses and $A$ atoms. Multiplying gives the bound. The
 space is that of one elimination, $O(m\,d^{w^*+1})$, besides the input.
 
-\emph{Step 3 ($I$ is finite).} For $\max$, $F(t)>0$ gives a new ratio $N/D>t$ (and
-symmetrically for $\min$), so $t$ moves strictly and takes values among the finitely many
+\emph{Step 3 ($I$ is finite).} For $\max$, $F_{\max}(t)>0$ gives a new ratio
+$N/D>t$; for $\min$, $F_{\min}(t)>0$ gives $N/D<t$. Thus $t$ moves strictly and
+takes values among the finitely many
 ratios of vertex choices of the rows; the iteration therefore stops. The implementation
 caps it at $100$ iterations, and a capped step still returns a visited vertex choice with
 $D>0$, so the result stays inner.
 
-\emph{Step 4 (scope of the guarantee).} Every kept point is a member of $\mathcal
+\emph{Step 4 (scope of the guarantee).} In exact arithmetic every kept point is a member of $\mathcal
 P_{\mathrm{SE}}$ with $p(\be)>0$ (paragraph \emph{Starts}), so the result is inner for
 $\DSE$; it is inner for $\DLCN$ only when $\DSE$ and $\DLCN$ have the same bounds (e.g.\
 Proposition~\ref{prop:suff}). The guarantee is relative to the compiled local sets: if the
 exact row-polytope computation of a compound row fails, the compiler falls back to the
 (outer) box for that row and reports it, and CDVE is then not guaranteed inner for $\DSE$
-built on the exact sets.
+built on the exact sets. Numerical row vertices, objective evaluations and
+acceptance tolerances require the same distinction between ideal guarantees and
+implemented numerical validation as for CVE and IVBP.
 \end{proof}
 
 %% ================================================================
@@ -4430,33 +4650,51 @@ built on the exact sets.
 \label{sec-full-results}
 %% ================================================================
 
-This appendix reports every measurement behind Section~\ref{sec-experiments}. All tables and figures, and every number about the reported runs quoted in the text, are generated automatically from the raw run records; no such number is typed by hand. The only exceptions are the two failures of discarded solver configurations in Appendix~\ref{sec-setup}, whose records were removed from the grid. The records were frozen before the analysis, and each lists the version of the code that produced it.
+This appendix reports the measurements behind Section~\ref{sec-experiments}. Tables, figures and numerical macros are generated from archived run records; discarded solver configurations are described separately below. The analysis preserves attempted tasks when their reference fails, rejects invalid or incomplete successful outputs, and records forensic reference exclusions without modifying the archived runs. Available software provenance, generator parameters and seeds are retained with the artifacts.
 
 \subsection{Setup}
 \label{sec-setup}
 
+\emph{Measured and current software.} Measurements come from the frozen
+December 1--4, 2026 archive: phases 1--2 used revision \texttt{91e597c},
+phase 3 is documented as equivalent to \texttt{7a8f291} after targeted reruns,
+and the evidence fixes used \texttt{02d5ea3}. The current source additionally
+contains direct binary-DAG interval extraction, revised structural/conditional
+safeguards and richer cut/residual diagnostics. The archived runtimes do not
+measure these changes. Implementation descriptions concern the supplied current
+source; experimental tables use archived outputs. Current analysis applies numerical residual audits,
+reference masks and support comparisons to stored outputs; it does not rerun
+inference. The artifact's \texttt{data/README.md} gives full revision identifiers,
+recorded environment details and table-generation commands. Historical inference
+reproduction requires the corresponding archived code and settings.
+
 \emph{Runs.} Each run is one algorithm with one parameter setting.
 \begin{itemize}
   \item Exact inference over the $2^n$ joint \citep{marinescu2022neurips} with SCIP, Couenne or \texttt{ipopt}, only for $n\le15$ and only without evidence, as in prior work. A variant with SCIP replaces the full LMC by CJT's ordered-Markov rows, one statement per chain-graph node in a topological order, each entailed by an LMC assertion, so it defines the same joint set. We do not run the joint program under evidence. Posed as a ratio with a floor $P(\be)\ge10^{-6}$, it certified wrong bounds: on a five-atom realizable tree it certified a minimum of $0$ for a conditional whose exact minimum is $0.684$. In the Charnes--Cooper form CJT uses (Section~\ref{sec-cjt}), the program is correct, but SCIP's dual bound stays at $0$ and its LP solver aborts even on that tree.
-  \item CJT with SCIP (the reference), Couenne or \texttt{ipopt}. Under evidence, Couenne's endpoints are never counted as certified (below), and a second SCIP run first spends at most $10\%$ of the hour (at most $600$\,s) on CVE and imposes CVE's interval as an objective cut, but only when $\DLCN$ provably factorizes, so that the cut is valid (Proposition~\ref{prop:inclusion}).
+  \item CJT with SCIP (the reference), Couenne or \texttt{ipopt}. Under evidence, Couenne's endpoints are never counted as certified (below), and a second SCIP run first spends at most $10\%$ of the hour (at most $600$\,s) on CVE and imposes CVE's interval as an objective cut, only when the structural factorization check succeeds. Proposition~\ref{prop:inclusion} justifies transferring an exact compiled conditional bound when an original LCN distribution gives the evidence positive probability. The structural check alone establishes neither that condition nor outward validity of the numerical CVE bound. The implemented $10^{-6}$ padding has no proved uniform posterior-error guarantee. Solver certificates for the cut-restricted program are therefore labeled as dependent on every applied cut, including nonbinding cuts.
   \item ARIEL with $10$ iterations, and with $20$ and $50$ iterations as a sweep.
   \item CVE, and CVE$_\varepsilon$ with $\varepsilon\in\{0.01,0.1,1\}$.
   \item IVBP with at most $100$ sweeps.
   \item CDVE with $R=8$ random restarts, and with $R=0$, which is ApproxLP's coordinate descent \citep{antonucci2015approxlp}.
-  \item L2U \citep{l2u} and Monte-Carlo vertex sampling (CN-MC) from pyAgrum \citep{pyagrum}. L2U handles binary nodes only, so it does not apply to compound components. CN-MC cannot take evidence on an atom of a compound node, and stops when a sampled vertex gives $P(\be)=0$.
 \end{itemize}
-All credal-network methods share one compilation (the chain-graph factorization, per-family local credal sets by HiGHS \citep{highs}, vertex enumeration by LRS). Its time is included, and nothing is cached between runs.
+In the measured grid, all credal-network methods use the same compilation pipeline (the chain-graph factorization, per-family local credal sets by HiGHS \citep{highs}, vertex enumeration by LRS). Its time is included, and nothing is cached between runs.
 
-\emph{Budget.} Every run of one algorithm on one instance and one evidence assignment has $3600$ seconds of wall-clock time, an $8$\,GB address-space limit and one CPU thread, on cluster nodes with identical Intel Xeon Platinum 8468 CPUs. The time limit is per instance, not per endpoint. The exact engines (CJT and the joint program) solve their endpoints by \emph{iterative deepening}. Pass $0$ gives every endpoint a slice $s_0=\min(10, \max(1, 0.25\,T_{\mathrm{left}}/N))$ seconds for $N$ endpoints. Pass $k$ retries only the uncertified endpoints, with $\max(s_0 4^k, T_{\mathrm{left}}/N_{\mathrm{left}})$. An endpoint that stops uncertified before $90\%$ of its slice (a numerical stop, infeasibility) is not retried. A retry keeps the tightest sound bound, so one hard endpoint cannot use up the time of the easy ones. Every solve stops at a deadline of $0.95$ hours. A run of a global solver (SCIP, Couenne) is \emph{solved} only if every endpoint is certified by then, and is otherwise a \emph{timeout} that keeps its partial bounds. A run that exceeds the hour is killed (Couenne occasionally overruns its own limit and then loses its partial bounds); one whose allocation fails is a \emph{memory-out}.
+\emph{Budget.} Every run of one algorithm on one instance and one evidence assignment has $3600$ seconds of wall-clock time, an $8$\,GB address-space limit and one CPU thread, on cluster nodes with identical Intel Xeon Platinum 8468 CPUs. The time limit is per instance, not per endpoint. The exact engines (CJT and the joint program) solve their endpoints by \emph{iterative deepening}. Pass $0$ gives every endpoint a slice $s_0=\min(10, \max(1, 0.25\,T_{\mathrm{left}}/N))$ seconds for $N$ endpoints. Pass $k$ retries only the uncertified endpoints, with $\max(s_0 4^k, T_{\mathrm{left}}/N_{\mathrm{left}})$. An endpoint that stops uncertified before $90\%$ of its slice (a numerical stop, infeasibility) is not retried. A retry keeps the tightest reported dual bound, so one hard endpoint cannot use up the time of the easy ones. Every solve stops at a deadline of $0.95$ hours. A run of a global solver (SCIP, Couenne) is \emph{solved} only if every endpoint is certified by then, and is otherwise a \emph{timeout} that keeps its partial bounds. A run that exceeds the hour is killed (Couenne occasionally overruns its own limit and then loses its partial bounds); one whose allocation fails is a \emph{memory-out}.
 
-\emph{Certification.} A SCIP or Couenne endpoint is certified when it is proven optimal or its primal--dual gap is at most $10^{-4}$. Otherwise the dual bound is reported, which is sound for the program, never the incumbent. A certificate that rests on a binding CVE cut is counted; the analysis can also be run without such certificates. Under evidence no Couenne endpoint is counted as certified. On the realizable classes, where CDVE's bounds are attained by members of $\DLCN$, $\numcouenneevtighter$ of the $\numcouenneevoptimal$ endpoints that Couenne reports optimal are tighter than an attained value, by up to $\numcouenneevworst$. In an earlier run Couenne reported a minimum of $0.217$, with its own lower bound at $0.21697$, where CDVE attains $0$ and SCIP certifies $0$ at a point checked in exact arithmetic; the failure did not recur reliably on identical runs. Without evidence no Couenne endpoint was tighter than attainable (Appendix~\ref{sec-cert-full}).
+\emph{Certification.} A SCIP endpoint is numerically certified if the solver reports optimality with zero requested relative gap, or the reported primal--dual gap is at most $10^{-4}$; the implementation distinguishes these cases as described in Remark~\ref{rem:dual}. Otherwise it reports the dual bound. These are floating-point solver outcomes, not exact-arithmetic dual proofs. Couenne endpoints under evidence are not accepted as certified: $\numcouenneevtighter$ of $\numcouenneevoptimal$ endpoints it reported optimal were tighter than comparison incumbent values, by up to $\numcouenneevworst$. An earlier run returned minimum $0.217$ with reported dual $0.21697$, where CDVE reported $0$ and SCIP returned an incumbent of $0$ whose rationally evaluated residuals passed the $10^{-9}$ check tolerance. The failure did not recur reliably on identical runs. Without evidence the checked disagreements were outward (Appendix~\ref{sec-cert-full}). CVE-assisted outcomes remain separate from the uncut reference; \texttt{cut\_sensitivity.csv} distinguishes applied cuts, binding status, and endpoints solved without a cut. A nonbinding cut can exclude a better feasible component, so its inactivity does not establish independence from CVE.
 
-\emph{Metrics.} For each atom and certified reference endpoint, the error is $|\lo P^*(a)-\lo P(a)|$ or $|\hi P^*(a)-\hi P(a)|$. The \emph{MAE lower} and \emph{MAE upper} average these errors over the scored atoms of a class, separately; each has a $95\%$ confidence interval from a bootstrap over the instances ($2{,}000$ resamples), since the atoms of one instance are correlated. The standard deviations over atoms are in the supplementary CSV files. An atom is \emph{outer} when the method's interval contains the reference interval and \emph{inner} when it is contained in it, both up to $10^{-4}$. Errors are computed only on instances the method solved, and solved counts are reported with them. The reference contributes its certified, structurally exact endpoints also from runs that timed out. Each uncertified endpoint gives a sound \emph{bracket}: $[\text{dual},\text{incumbent}]$ for a minimum and $[\text{incumbent},\text{dual}]$ for a maximum, the incumbent only on a structurally exact route. The brackets are used to check guarantees on endpoints the reference did not certify. The vacuous answer $[0,1]$ is scored like a method. Instances that a CJT solve proves inconsistent are not scored. Statistical comparisons use paired Wilcoxon signed-rank tests of per-instance MAE on the instances both methods solved (Table~\ref{tab:stats}). Each distinct LCN is counted once per class (Appendix~\ref{sec-classes-full}).
+\emph{Population and metrics.} The population is the union of attempted instance--evidence tasks in the archived records, after documented model deduplication and consistency exclusions; it does not depend on CJT returning marginals. Missing method records are distinguished from attempted failures. A successful output must contain finite ordered intervals for every requested non-evidence atom. Invalid or incomplete outputs are failures, retained in attempted-run denominators and omitted from accuracy scoring.
+
+For each retained reference endpoint, the error is $|\lo P^*(a)-\lo P(a)|$ or $|\hi P^*(a)-\hi P(a)|$. MAE is endpoint-weighted: larger models contribute more scored atoms. The lower/upper MAEs have $95\%$ percentile intervals from $2{,}000$ bootstrap resamples of base-model identities; all evidence assignments, renamed copies and nested NR variants of a base stay together. Tables show the actual percentile endpoints $[L,U]$, without recentering them around the observed mean. Means and intervals are conditional on available reference and valid method outputs. The supplementary CSVs also report endpoint counts and standard deviations.
+
+Containment rates are descriptive: a valid interval is outer or inner relative to the retained reference up to $10^{-4}$. The vacuous $[0,1]$ answer is scored in the same way. Uncertified solves may supply numerical brackets $[\mathrm{dual},\mathrm{incumbent}]$ for minima and $[\mathrm{incumbent},\mathrm{dual}]$ for maxima, using an incumbent only on a structurally exact route; these brackets inherit solver numerical assumptions. Audited endpoints without adequate support are not assigned a point or bracket reference. Exploratory paired Wilcoxon tests compare ARIEL and CVE on shared scored endpoints, averaging repeated evidence/variant differences per base model; unadjusted $p$-values are descriptive, not a family-wide confirmatory claim.
+
+\emph{Availability and sensitivity.} The files \texttt{population\_audit.csv}, \texttt{common\_support.csv}, \texttt{fixed\_evidence\_support.csv} and \texttt{cut\_sensitivity.csv} in \texttt{outputs\_v2/csv/} report attempted/failed/scored counts, comparisons on identical endpoints across methods, comparisons on queries scored at every evidence level, and dependence on CVE cuts. Fixed-support comparisons exclude any atom observed at a displayed level and report the size of the surviving intersection; they should not be generalized beyond it. The file \texttt{paired\_cut\_comparison.csv} records cut/uncut comparisons matched on model, evidence assignment and requested atoms, including failed attempts, and lists unmatched attempts separately.
 
 \subsection{Problem classes}
 \label{sec-classes-full}
 
-Results are reported per \emph{problem class}: a group of LCNs with the same structure and origin, regardless of the set that produced it. An LCN that occurs in several sets, or as an isomorphic copy under other atom names, is counted once per class. The application generator emits its Wildfire Evacuation instances as renamed copies of its Alarm Cascade ones, and many LP-type instances also appear in the chain-graph set. Random evidence is drawn per file, so duplicates under random evidence are distinct problems and are kept.
+Results are reported per \emph{problem class}: a group of LCNs with the same structure and origin, regardless of the set that produced it. A conservative ordered atom-renaming signature preserves formula syntax, bounds and dependence flags; matching copies are counted once per class without evidence. Equal numerical bounds alone do not identify models. The application generator emits its Wildfire Evacuation instances as renamed copies of its Alarm Cascade ones, and many LP-type instances also appear in the chain-graph set. Random evidence is drawn per file, so renamed copies with different evidence remain distinct query tasks but share a bootstrap base-model identity.
 
 \emph{Synthetic classes.} Random LCNs of four topologies: \emph{Trees}; \emph{Polytrees} (a DAG whose skeleton is a forest); \emph{$k$-Trees} with $k=3$ (each atom conditioned on the full conjunction of its three clique parents); bounded-treewidth \emph{DAGs} (at most two parents, moralized treewidth $\le3$). Each topology has a small ($n\in\{5,\dots,10\}$) and a large ($n\in\{10,\dots,100\}$) set of $60$ instances per density:
 \begin{itemize}
@@ -4474,10 +4712,10 @@ Each new sentence $s$ gets the bounds $[v_s-\delta,v_s+\delta]$ around its value
 
 \emph{Treewidth sweeps.} Dense $k$-trees with $k\in\{1,\dots,6\}$ and $n\in\{20,50\}$, and dense DAGs with treewidth cap $4$--$6$ and $n\in\{20,50,100\}$ ($210$ instances). Appendix~\ref{sec-tw-sweep} extends the $k$-trees to $k\le\clstwwmax$ and compares the methods on them, with and without evidence.
 
-\emph{Realistic classes.}
+\emph{BN-derived and application-inspired classes.}
 \begin{itemize}
   \item \emph{BN-based LCNs} ($10$): the LCNs of \citet{marinescu2023lcn} on the structure of classical Bayesian networks (Toy, Cancer, Earthquake, Asia, Engine, Alarm, Hepatitis, Suicide, Tank, Credit), made consistent by symmetric widening where needed.
-  \item \emph{Application domains}: chain-graph LCNs of seven families of an application generator, with compound components of $2$--$5$ atoms and up to $64$ atoms:
+  \item \emph{Application-inspired synthetic domains}: seven generator families with compound components of $2$--$5$ atoms; Table~\ref{tab:instances} reports their full size ranges, including the extended chains:
   \begin{itemize}
     \item \emph{Emergency response}: Alarm Response, Alarm Cascade / Wildfire Evacuation;
     \item \emph{Healthcare}: Clinic Triage, Clinic Referral Chain, Specialist Board Chain;
@@ -4488,32 +4726,40 @@ Each new sentence $s$ gets the bounds $[v_s-\delta,v_s+\delta]$ around its value
   \item \emph{LCN examples} ($2$): Smokers \& Friends and Factual from \citet{marinescu2022neurips}. Factual is not a chain graph, so only the $2^n$ joint program applies to it.
   \item \emph{Compound examples} ($14$): the counterexamples and small compound LCNs of Appendix~\ref{sec:fr-counter}.
 \end{itemize}
-An older export of the same generator, used in a previous version of this paper (nine judicial models and ten application chains), is not reported; its application chains are regenerated in the application domains above. Each generated set records its generator commit, parameters and seed. Table~\ref{tab:instances} gives the size of the instances of each class.
+An older export of the same generator (nine judicial models and ten application chains) is superseded; its application chains are regenerated in the application domains above. Each generated set records its generator commit, parameters and seed. Table~\ref{tab:instances} gives the size of the instances of each class.
+
+\paragraph{Compound-node stress set.} The archived Supreme Court generator models were previously omitted after widespread compound-row vertex-enumeration failures. We retain all their attempted runs as a separate stress analysis (Table~\ref{tab:court-stress}), including failures and cases without a usable reference. These are generated models, and this table makes no accuracy claim. Their failure rates delimit the practical reach of the current compound-network implementation.
+\begin{table}[t]
+\centering\small
+\input{outputs_v2/class-court-stress.tex}
+\caption{Archived compound-node stress tasks: valid completed runs / attempted runs, separately without evidence and with all evidence assignments pooled. Global-solver completion requires every numerical endpoint certificate; local and compiled-method completion requires valid outputs. These are task counts, not independent-model sample sizes or accuracy comparisons.}
+\label{tab:court-stress}
+\end{table}
 
 \emph{Evidence.} $K\in\{1,3\}$ random atoms with random values, $K=\lceil0.1n\rceil$ atoms, or the query variables of the instance's family, drawn deterministically per instance, so every method sees the same evidence. \emph{Aligned} evidence sets $K$ child atoms to $1$ ($K\in\{10,30\}$ on the large dense trees and polytrees, $K\in\{40,80\}$ on two strong-evidence instances). It is the strong-evidence regime of the numerical fixes of CVE and IVBP, and serves as a self-consistency check of the two (Appendix~\ref{sec-evidence-full}).
 \begin{table}[t]
 \centering
 \scriptsize
 \input{outputs_v2/class-instances.tex}
-\caption{Instances per problem class of Table~\ref{tab:classes}: number of atoms, number of sentences and width $w$ of the tree CJT builds (largest cluster minus one), as mean and range. $w$ bounds the treewidth from above and can exceed the generator's cap when a sentence spanning several families must fit in one cluster.}
+\caption{Instances per problem class of Table~\ref{tab:classes}, without evidence: number of atoms, number of sentences and constructed width $w$ (largest cluster's atom count minus one), as mean and range. Widths are taken from the archived CJT (SCIP) records for every displayed instance, including unfinished runs. $w$ bounds the treewidth from above and can exceed the generator's cap when a sentence spanning several families must fit in one cluster.}
 \label{tab:instances}
 \end{table}
 
 \subsection{The reference: certification and its limits}
 \label{sec-cert-full}
 
-Table~\ref{tab:certification} gives certification per problem class, and Table~\ref{tab:engines} compares the global engines per problem class. The structural conditions H1--H4 hold on all but $\clscjtnotstructevzero$ of the $\clscjtrunsevzero$ runs without evidence: CJT builds the ordered tree on $\clscjtorderedevzero$ and the min-fill tree on $\clscjtminfillevzero$, with $\clscjtrelaxedevzero$ relaxed assertions, and the remaining tree exceeds the cluster budget. Under evidence an atom that shares no cluster with the evidence gets a tree augmented by the evidence; on $\clscjtnotstructev$ of the $\clscjtrunsev$ runs with evidence some tree exceeds the budget and that atom falls back to an uncertified route. Certification is limited by nonconvexity: trees and $k$-trees eliminated in reverse topological order need no ordered row, so their programs are linear, while DAG fill-in, added non-realizable sentences and chain-graph components add bilinear rows. CJT nevertheless fully certifies nonconvex programs with up to $\clsnonconvexnlmax$ bilinear rows ($\clsnonconvexcert$ of the $\clsnonconvexn$ consistent instances of the nonconvex variant, $n\le\clsnonconvexnmax$) and realizable instances with $n=100$. The treewidth sweeps below isolate the effect. Without evidence, Couenne and SCIP agree on all but $\numcouennedisagree$ of the $\numcouennecommon$ endpoints both certify. We re-solved these $\numcouennedisagree$ with SCIP's feasibility tolerance at $10^{-9}$, checking the primal point in exact rational arithmetic, and decided each by the certified tight optimum or, where the re-solve did not finish, by its sound bracket. SCIP's value is the right one on $\numdisagreescip$ and Couenne's on $\numdisagreecouenne$. Every wrong certified value lies on the outer side of the true bound, by up to $\numdisagreewrongmax$: a certificate of either solver can be loose by solver tolerance, but none was found tighter than the LCN bound. The reference therefore does not depend on one solver; under evidence Couenne is not used as a certificate (Section~\ref{sec-setup}). On $\clsscipabortev\%$ of the endpoints under evidence ($\clsscipabortevzero\%$ without), SCIP aborts deep in branch and bound on unresolved numerical trouble in its LP solver; such an endpoint counts as uncertified, and the bound of the last completed attempt is kept. Neither the memory limits nor SCIP's numerical emphasis settings remove these aborts. Without evidence CJT fully certifies \clscertDall{} dense tree, polytree and $k$-tree, $\clscertDdag\%$ of the dense DAGs, $\clscertBN\%$ of the BN-based LCNs and $\clscertapps\%$ of the application LCNs; the random chain graphs ($\clsrandomcgcert\%$ certified) are the hardest class.
+Table~\ref{tab:certification} gives certification per problem class, and Table~\ref{tab:engines} compares the global engines per problem class. The structural conditions H1--H4 hold on all but $\clscjtnotstructevzero$ of the $\clscjtrunsevzero$ runs without evidence: CJT builds the ordered tree on $\clscjtorderedevzero$ and the min-fill tree on $\clscjtminfillevzero$, with $\clscjtrelaxedevzero$ relaxed assertions, and the remaining tree exceeds the cluster budget. Under evidence an atom that shares no cluster with the evidence gets a tree augmented by the evidence; on $\clscjtnotstructev$ of the $\clscjtrunsev$ runs with evidence some tree exceeds the budget and that atom falls back to an uncertified route. Certification is limited by nonconvexity: trees and $k$-trees eliminated in reverse topological order need no ordered row, so their programs are linear, while DAG fill-in, added non-realizable sentences and chain-graph components add bilinear rows. CJT nevertheless fully certifies nonconvex programs with up to $\clsnonconvexnlmax$ bilinear rows ($\clsnonconvexcert$ of the $\clsnonconvexn$ consistent instances of the nonconvex variant, $n\le\clsnonconvexnmax$) and realizable instances with $n=100$. The treewidth sweeps below isolate the effect. Without evidence, Couenne and SCIP agree on all but $\numcouennedisagree$ of the $\numcouennecommon$ endpoints both certify. We re-solved these $\numcouennedisagree$ with SCIP's feasibility tolerance at $10^{-9}$, evaluating the incumbent residuals in rational arithmetic, and compared their values with the tighter numerical optimum or available numerical bracket. Residuals at most $10^{-9}$ pass this numerical check; rational evaluation does not establish exact primal feasibility. The tighter numerical comparison favors SCIP on $\numdisagreescip$ and Couenne on $\numdisagreecouenne$. Discrepancies reach $\numdisagreewrongmax$ and are outward relative to the tighter comparison; this does not turn solver tolerances into a rigorous uniform error bound. This cross-check supports the no-evidence results but does not independently validate every solver dual; under evidence Couenne is not used as a certificate (Section~\ref{sec-setup}). On $\clsscipabortev\%$ of the endpoints under evidence ($\clsscipabortevzero\%$ without), SCIP aborts deep in branch and bound on unresolved numerical trouble in its LP solver; such an endpoint counts as uncertified, and the bound of the last completed attempt is kept. Neither the memory limits nor SCIP's numerical emphasis settings remove these aborts. Without evidence CJT fully certifies \clscertDall{} dense tree, polytree and $k$-tree, $\clscertDdag\%$ of the dense DAGs, $\clscertBN\%$ of the BN-based LCNs and $\clscertapps\%$ of the application LCNs; the random chain graphs ($\clsrandomcgcert\%$ certified) are the hardest class.
 
 \begin{table}[!htbp]
 \centering
 \small
 \input{outputs_v2/class-cert.tex}
-\caption{Instances with every bound certified within the hour (\%), per problem class of Table~\ref{tab:classes}. The three \emph{CJT (SCIP)} columns give the reference engine run without evidence, with evidence (every evidence level pooled; each instance--evidence pair counts once), and with evidence plus the CVE interval imposed as an objective cut, on the same pairs (sound only when the LCN factorizes). \emph{Exact (SCIP)} is the $2^n$ joint program of \citet{marinescu2022neurips}, run without evidence and only for $n\le15$; its percentage is over the instances it was run on. The two \emph{instances} columns give the number of LCNs without evidence and of instance--evidence pairs with evidence. `--': not run with evidence.}
+\caption{Tasks with every bound numerically certified within the hour, shown as completed/attempted, per problem class of Table~\ref{tab:classes}. Without evidence, CJT and Exact each use their own attempted population. The evidence columns use the same $N$ tasks attempted by both uncut and CVE-assisted CJT (SCIP), matched on model, actual evidence and requested atoms; failed attempts remain in $N$, and all evidence levels are pooled. Every applied CVE cut remains a dependency of the restricted-program certificate. \emph{Exact (SCIP)} is the $2^n$ joint program of \citet{marinescu2022neurips}, run without evidence and only for $n\le15$. `--': no comparable attempts. Full attempted populations appear in Table~\ref{tab:engines}.}
 \label{tab:certification}
 \end{table}
 
 
-The joint program is not a usable reference (Table~\ref{tab:engines}, Figure~\ref{fig:main}): on the $\clscactussyn$ instances with $n\le10$ it fully certifies $\clscactussynexact$, against CJT's $\clscactussyncjt$. Replacing its full LMC system by CJT's ordered rows (same joint set) raises this to $\clscactussynord$, so the redundant LMC system accounts for about half of its cost, and the $2^n$ variables for the rest. Where it does finish, it agrees with CJT: on the $\numexactagreefulln$ endpoints both prove optimal the largest difference is $\numexactagreefullmax$, and $\numexactagreeordmax$ on the $\numexactagreeordn$ endpoints of the ordered-rows variant. With \texttt{ipopt} it returns poor local optima.
+The joint program provides a limited cross-check (Table~\ref{tab:engines}, Figure~\ref{fig:main}): on the $\clscactussyn$ instances with $n\le10$ it fully certifies $\clscactussynexact$, against CJT's $\clscactussyncjt$. Replacing its full LMC system by CJT's ordered rows (same joint set) raises this to $\clscactussynord$, showing improved solved coverage from the ordered formulation; these counts do not establish a fractional runtime decomposition. Where it does finish, it agrees with CJT: on the $\numexactagreefulln$ endpoints both report numerical optimality the largest difference is $\numexactagreefullmax$, and $\numexactagreeordmax$ on the $\numexactagreeordn$ endpoints of the ordered-rows variant. With \texttt{ipopt} it returns poor local optima.
 
 \begin{table*}[!htbp]
 \centering
@@ -4533,31 +4779,33 @@ The joint program is not a usable reference (Table~\ref{tab:engines}, Figure~\re
 \subsection{Validation of the reference}
 \label{sec-validation}
 
-\emph{Guarantee violations.} Each run declares a guarantee (certified, exact or inner for the strong extension, inner within $1+\varepsilon$, or none), and the analysis checks it on every certified reference endpoint and every bracket. On the fully realizable sets the strong-extension guarantees are guarantees for $\DLCN$ (Proposition~\ref{prop:suff}). There, $\numviolrealizable$ values on $\numviolrealizableendpoints$ endpoints are flagged, by \numviolrealizableruns, none by more than $\numviolrealizablemax$. We re-solved every flagged endpoint ($\numforensicsinst$ instance--evidence pairs) by CJT with SCIP's feasibility tolerance at $10^{-9}$ (at $10^{-8}$ where SCIP aborted at $10^{-9}$) and a limit of $30$ minutes, checking every primal point in exact rational arithmetic, and classified each flag against the re-solve. \emph{Reference loose} ($\numforensicsresolved$ flags): the method agrees with the certified tight optimum within $10^{-4}$, and the original reference endpoint was off by up to $\numforensicsrefoff$, always on the outer side, so it was loose but sound. \emph{In bracket} ($\numforensicsbracket$): the re-solve did not finish, and the method lies in its sound bracket up to $\numforensicsslack$. On $\numforensicsbracketinc$ of these the re-solve's best point attains the method's value within $10^{-4}$ ($\numforensicsbracketincexact$ of these points pass the exact check), so at the tighter tolerance no feasible point goes beyond the method's value; on $\numforensicsbracketdual$ the dual bound also proves it. \emph{Loose certificates} ($\numforensicsmethodouter$): \numforensicsmethodouterruns{} endpoints on the outer side of the tight optimum, by up to $\numforensicsmethodoutermax$; the certificate misses its tolerance, but the bound is sound. On the remaining $\numforensicsmissing$ flags ($\numforensicsmissingendpoints$ endpoints under evidence) neither re-solve returned a bound: SCIP aborted on numerical trouble in its LP solver or found none within the limit. No flag is unexplained, and no re-solve shows a reference or a method tighter than the LCN bound. On the other sets the strong-extension guarantees do not transfer to $\DLCN$, and flagged endpoints there measure the compilation gap rather than errors.
+\emph{Forensic discrepancies.} Historical comparisons on fully realizable sets flagged $\numviolrealizable$ values on $\numviolrealizableendpoints$ endpoints, by \numviolrealizableruns, with maximum discrepancy $\numviolrealizablemax$. These flags concern numerical implementations of the guarantees in Proposition~\ref{prop:suff}. Targeted re-solves cover $\numforensicsinst$ instance--evidence pairs, with SCIP feasibility tolerance $10^{-9}$ ($10^{-8}$ after numerical aborts), a $30$-minute limit, and rational evaluation of returned incumbent residuals. The residual checker uses a separate $10^{-9}$ acceptance threshold, even when SCIP uses $10^{-8}$. It evaluates the encoded floating-point coefficients and values exactly as rationals; passing the threshold is numerical evidence, not exact feasibility for the original mathematical model.
 
-\emph{Factorization.} On factorizing LCNs (always for DAG-structured ones), CVE's exact strong-extension interval contains the LCN interval (Proposition~\ref{prop:inclusion}). Among the $\clscvefacn$ certified endpoints of factorizing instances, CVE is outer on all but $\clscvefacmiss$ ($\clscvefacevzeromiss$ of $\clscvefacevzeron$ without evidence, $\clscvefacevmiss$ of $\clscvefacevn$ with evidence), and those miss by at most $\clscvefacworst$; on the fully realizable sets these are among the guarantee violations above. On instances not certified to factorize it is outer on all $\clscvenonfacevzeron$ endpoints without evidence. With evidence it misses the certified interval on $\clscvenonfacevmiss$ of $\clscvenonfacevn$ endpoints, by up to $\clscvenonfacworst$.
+In $\numforensicsnumericalagreement$ flags the method agrees within $10^{-4}$ with a tighter numerically certified solution, while the original reference differs by up to $\numforensicsrefoff$. In $\numforensicsbracket$ flags the re-solve did not finish and the method lies within the resulting numerical bracket up to $\numforensicsslack$. Of these, $\numforensicsbracketinc$ have a best point matching the method within $10^{-4}$, and $\numforensicsbracketincresidual$ pass the rational residual check at tolerance. Such incumbents provide numerical evidence only; neither exact attainability nor the absence of better feasible points follows. Of these flags, $\numforensicsbracketdual$ also have supporting solver-reported dual evidence. Another $\numforensicsmethodouter$ flags concern outward method discrepancies up to $\numforensicsmethodoutermax$. For $\numforensicsmissing$ flags on $\numforensicsmissingendpoints$ conditional endpoints, neither re-solve supplied a usable bound. Bracket-only and missing-evidence cases remain unresolved; neither a matching incumbent nor absence of a detected violation proves numerical soundness.
 
-\emph{Consistency.} One CJT solve per instance decides consistency when the program is infeasible (inconsistent) or yields a feasible point on a structurally exact tree (consistent). It proves $\clsinconsapp$ of the application LCNs inconsistent; they are not scored.
-\subsection{Results per problem class}
-\label{sec-acc-full}
+\emph{Reference audit.} The revised accuracy analysis excludes $\numreferenceauditexcluded$ questioned endpoints on $\numreferenceauditinstances$ instance--evidence pairs, without changing their archived run times or historical solver statuses. For each targeted endpoint, retention requires a tighter numerical certificate, a complete rational residual check passing its documented tolerance, and agreement with the original reference within $10^{-4}$. The file \texttt{reference\_audit.csv} records exclusions, and \texttt{forensic\_check\_audit.csv} records residual classifications and whether each check tolerance was explicit or inherited from the documented historical checker. Untargeted retained endpoints remain numerical references rather than independently verified optima. Solver-reported completion curves and audited accuracy-reference coverage therefore answer different questions.
+
+\emph{Factorization.} In exact arithmetic, CVE's strong-extension interval contains the LCN interval when the LCN factorizes and some original LCN distribution gives the evidence positive probability (Proposition~\ref{prop:inclusion}); for a marginal query this requires consistency. On the retained reference, the numerical comparison has $\clscvefacmiss$ misses among $\clscvefacn$ endpoints with a positive structural factorization check, with maximum difference $\clscvefacworst$. The remaining models have unknown factorization status, rather than a proof of nonfactorization: there are no misses among $\clscvenonfacevzeron$ retained no-evidence endpoints and $\clscvenonfacevmiss$ among $\clscvenonfacevn$ conditional endpoints, by up to $\clscvenonfacworst$. These observations characterize the tested regime; the appendix counterexamples supply the logical necessity argument.
+
+\emph{Consistency.} Archived CJT checks report inconsistency when the program is infeasible, or consistency from a feasible point on a structurally exact tree, subject to their numerical tolerances. The $\clsinconsapp$ application models reported inconsistent are excluded from accuracy comparisons; unknown consistency is retained. The separate stress table includes all archived attempted tasks and states its different population explicitly.
 
 \begin{table*}[t]
 \centering
 \scriptsize
 \resizebox{\textwidth}{!}{\input{outputs_v2/class-bymethod-mae.tex}}
-\caption{Overall MAE (mean of the lower- and upper-bound errors) against the certified CJT (SCIP) endpoints, without evidence, per problem class: \emph{R} one sentence per family, \emph{D} dense (one sentence per full parent configuration; both are family-realizable), \emph{NR} almost-realizable; the realistic classes are the BN-based LCNs, Emergency response, Healthcare and Operations. A method is scored on the instances it solved, a superscript giving their percentage when below $100$; --: not applicable. The last rows give the instances and the share of bounds the reference certifies. Tables~\ref{tab:var-r-ev0}--\ref{tab:var-real-ev} give the lower and upper bounds separately, with $95\%$ confidence intervals, without and with evidence.}
+\caption{Overall MAE (endpoint-weighted mean over scored lower and upper endpoints) against the retained CJT (SCIP) reference endpoints, without evidence, per problem class: \emph{R} one sentence per family, \emph{D} dense (one sentence per full parent configuration; both are family-realizable), \emph{NR} almost-realizable; the realistic classes are the BN-based LCNs, Emergency response, Healthcare and Operations. A method is scored on the instances it solved, a superscript giving their percentage when below $100$; --: not applicable. The last rows give the instances and retained reference coverage. Tables~\ref{tab:var-r-ev0}--\ref{tab:var-real-ev} give the lower and upper bounds separately, with $95\%$ confidence intervals, without and with evidence.}
 \label{tab:classes}
 \end{table*}
 
-Each class reports the MAE of the lower and of the upper bound with $95\%$ instance-bootstrap confidence intervals (subscripts), the largest error, the outer and inner rates, the instances solved and the time (mean $\pm$ standard deviation over the finished runs), for every method and for the reference CJT$_\mathrm{SCIP}$. Synthetic classes add the error against $n$ for the dense variant, with $95\%$ confidence bands.
+Each class reports the MAE of the lower and of the upper bound with $95\%$ base-model percentile-bootstrap confidence intervals (below each estimate), the largest error, the outer and inner rates, the instances solved and the time (mean $\pm$ standard deviation over the finished runs), for every method and for the reference CJT$_\mathrm{SCIP}$. Synthetic classes add the error against $n$ for the dense variant, with $95\%$ confidence bands.
 
-\paragraph{Lower and upper bounds.} Tables~\ref{tab:var-r-ev0}--\ref{tab:var-real-ev} break Table~\ref{tab:classes} down into the MAE of the lower and of the upper bound, with $95\%$ instance-bootstrap confidence intervals, for each column group of Table~\ref{tab:classes}, without and with evidence.
+\paragraph{Lower and upper bounds.} Tables~\ref{tab:var-r-ev0}--\ref{tab:var-real-ev} break Table~\ref{tab:classes} down into the MAE of the lower and of the upper bound, with $95\%$ base-model percentile-bootstrap confidence intervals, for each column group of Table~\ref{tab:classes}, without and with evidence.
 
 \begin{table}[!htbp]
 \centering
 \footnotesize
 \resizebox{\textwidth}{!}{\input{outputs_v2/class-var-r-ev0.tex}}
-\caption{MAE of the lower and the upper bound against the certified CJT (SCIP) endpoints, realizable random instances (\emph{R}: one sentence per family), without evidence. Subscripts are $95\%$ instance-bootstrap confidence intervals; a superscript is the percentage of instances a method solved when below $100$; --: not applicable. The last row is the share of bounds the reference certifies.}
+\caption{MAE of the lower and the upper bound against the retained CJT (SCIP) reference endpoints, realizable random instances (\emph{R}: one sentence per family), without evidence. Below each estimate is its $95\%$ base-model percentile-bootstrap confidence interval; a superscript is the percentage of attempted instances a method solved when below $100$; --: not applicable. The last row is retained reference coverage over all requested endpoints.}
 \label{tab:var-r-ev0}
 \end{table}
 
@@ -4565,7 +4813,7 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \centering
 \footnotesize
 \resizebox{\textwidth}{!}{\input{outputs_v2/class-var-d-ev0.tex}}
-\caption{MAE of the lower and the upper bound against the certified CJT (SCIP) endpoints, dense random instances (\emph{D}: one sentence per full parent configuration), without evidence. Subscripts are $95\%$ instance-bootstrap confidence intervals; a superscript is the percentage of instances a method solved when below $100$; --: not applicable. The last row is the share of bounds the reference certifies.}
+\caption{MAE of the lower and the upper bound against the retained CJT (SCIP) reference endpoints, dense random instances (\emph{D}: one sentence per full parent configuration), without evidence. Below each estimate is its $95\%$ base-model percentile-bootstrap confidence interval; a superscript is the percentage of attempted instances a method solved when below $100$; --: not applicable. The last row is retained reference coverage over all requested endpoints.}
 \label{tab:var-d-ev0}
 \end{table}
 
@@ -4573,7 +4821,7 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \centering
 \footnotesize
 \resizebox{\textwidth}{!}{\input{outputs_v2/class-var-nr-ev0.tex}}
-\caption{MAE of the lower and the upper bound against the certified CJT (SCIP) endpoints, almost-realizable random instances (\emph{NR}: up to $16$ non-realizable sentences added), without evidence. Subscripts are $95\%$ instance-bootstrap confidence intervals; a superscript is the percentage of instances a method solved when below $100$; --: not applicable. The last row is the share of bounds the reference certifies.}
+\caption{MAE of the lower and the upper bound against the retained CJT (SCIP) reference endpoints, almost-realizable random instances (\emph{NR}: up to $16$ non-realizable sentences added), without evidence. Below each estimate is its $95\%$ base-model percentile-bootstrap confidence interval; a superscript is the percentage of attempted instances a method solved when below $100$; --: not applicable. The last row is retained reference coverage over all requested endpoints.}
 \label{tab:var-nr-ev0}
 \end{table}
 
@@ -4581,7 +4829,7 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \centering
 \footnotesize
 \resizebox{\textwidth}{!}{\input{outputs_v2/class-var-real-ev0.tex}}
-\caption{MAE of the lower and the upper bound against the certified CJT (SCIP) endpoints, realistic instances (BN-based, Emergency response, Healthcare, Operations), without evidence. Subscripts are $95\%$ instance-bootstrap confidence intervals; a superscript is the percentage of instances a method solved when below $100$; --: not applicable. The last row is the share of bounds the reference certifies.}
+\caption{MAE of the lower and the upper bound against the retained CJT (SCIP) reference endpoints, realistic instances (BN-based, Emergency response, Healthcare, Operations), without evidence. Below each estimate is its $95\%$ base-model percentile-bootstrap confidence interval; a superscript is the percentage of attempted instances a method solved when below $100$; --: not applicable. The last row is retained reference coverage over all requested endpoints.}
 \label{tab:var-real-ev0}
 \end{table}
 
@@ -4589,7 +4837,7 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \centering
 \footnotesize
 \resizebox{\textwidth}{!}{\input{outputs_v2/class-var-r-ev.tex}}
-\caption{MAE of the lower and the upper bound against the certified CJT (SCIP) endpoints, realizable random instances (\emph{R}: one sentence per family), with evidence (every evidence level pooled; each instance--evidence pair counts once). Subscripts are $95\%$ instance-bootstrap confidence intervals; a superscript is the percentage of instances a method solved when below $100$; --: not applicable. The last row is the share of bounds the reference certifies.}
+\caption{MAE of the lower and the upper bound against the retained CJT (SCIP) reference endpoints, realizable random instances (\emph{R}: one sentence per family), with evidence (every evidence level pooled; each instance--evidence pair counts once). Below each estimate is its $95\%$ base-model percentile-bootstrap confidence interval; a superscript is the percentage of attempted instances a method solved when below $100$; --: not applicable. The last row is retained reference coverage over all requested endpoints.}
 \label{tab:var-r-ev}
 \end{table}
 
@@ -4597,7 +4845,7 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \centering
 \footnotesize
 \resizebox{\textwidth}{!}{\input{outputs_v2/class-var-d-ev.tex}}
-\caption{MAE of the lower and the upper bound against the certified CJT (SCIP) endpoints, dense random instances (\emph{D}: one sentence per full parent configuration), with evidence (every evidence level pooled; each instance--evidence pair counts once). Subscripts are $95\%$ instance-bootstrap confidence intervals; a superscript is the percentage of instances a method solved when below $100$; --: not applicable. The last row is the share of bounds the reference certifies.}
+\caption{MAE of the lower and the upper bound against the retained CJT (SCIP) reference endpoints, dense random instances (\emph{D}: one sentence per full parent configuration), with evidence (every evidence level pooled; each instance--evidence pair counts once). Below each estimate is its $95\%$ base-model percentile-bootstrap confidence interval; a superscript is the percentage of attempted instances a method solved when below $100$; --: not applicable. The last row is retained reference coverage over all requested endpoints.}
 \label{tab:var-d-ev}
 \end{table}
 
@@ -4605,7 +4853,7 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \centering
 \footnotesize
 \resizebox{\textwidth}{!}{\input{outputs_v2/class-var-nr-ev.tex}}
-\caption{MAE of the lower and the upper bound against the certified CJT (SCIP) endpoints, almost-realizable random instances (\emph{NR}: up to $16$ non-realizable sentences added), with evidence (every evidence level pooled; each instance--evidence pair counts once). Subscripts are $95\%$ instance-bootstrap confidence intervals; a superscript is the percentage of instances a method solved when below $100$; --: not applicable. The last row is the share of bounds the reference certifies.}
+\caption{MAE of the lower and the upper bound against the retained CJT (SCIP) reference endpoints, almost-realizable random instances (\emph{NR}: up to $16$ non-realizable sentences added), with evidence (every evidence level pooled; each instance--evidence pair counts once). Below each estimate is its $95\%$ base-model percentile-bootstrap confidence interval; a superscript is the percentage of attempted instances a method solved when below $100$; --: not applicable. The last row is retained reference coverage over all requested endpoints.}
 \label{tab:var-nr-ev}
 \end{table}
 
@@ -4613,7 +4861,7 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \centering
 \footnotesize
 \resizebox{\textwidth}{!}{\input{outputs_v2/class-var-real-ev.tex}}
-\caption{MAE of the lower and the upper bound against the certified CJT (SCIP) endpoints, realistic instances (BN-based, Emergency response, Healthcare, Operations), with evidence (every evidence level pooled; each instance--evidence pair counts once). Subscripts are $95\%$ instance-bootstrap confidence intervals; a superscript is the percentage of instances a method solved when below $100$; --: not applicable. The last row is the share of bounds the reference certifies.}
+\caption{MAE of the lower and the upper bound against the retained CJT (SCIP) reference endpoints, realistic instances (BN-based, Emergency response, Healthcare, Operations), with evidence (every evidence level pooled; each instance--evidence pair counts once). Below each estimate is its $95\%$ base-model percentile-bootstrap confidence interval; a superscript is the percentage of attempted instances a method solved when below $100$; --: not applicable. The last row is retained reference coverage over all requested endpoints.}
 \label{tab:var-real-ev}
 \end{table}
 
@@ -4633,8 +4881,8 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 
 \paragraph{Trees, Polytrees, $k$-Trees and DAGs.} Tables~\ref{tab:class-tree}--\ref{tab:class-dag} and Figures~\ref{fig:class-size} (\emph{D}) and~\ref{fig:class-size-r} (\emph{R}) give the results.
 \begin{itemize}
-  \item CVE and CDVE match the reference at both endpoints in every density and size where they finish. CVE runs out of memory on most $k$-trees (it solves $\clscvektreesolved\%$, even failing on small dense ones) and on many large DAGs ($\clscvedaglargesolved\%$ solved), while CDVE solves $\clscdvesyntheticsolved\%$ of the instances.
-  \item IVBP is exact on trees and polytrees. On the loopy $k$-trees and DAGs it errs by up to $\clsivbpkD$ on the dense variant, growing with $n$; on the \emph{R} variant its error is smaller and does not grow with $n$. L2U returns the same intervals as IVBP.
+  \item CVE and CDVE have MAEs below the displayed precision on the realizable classes where they finish; individual endpoint discrepancies remain visible in the maximum-error column. CVE runs out of memory on most $k$-trees (it solves $\clscvektreesolved\%$, even failing on small dense ones) and on many large DAGs ($\clscvedaglargesolved\%$ solved), while CDVE solves $\clscdvesyntheticsolved\%$ of the instances.
+  \item IVBP's exact-arithmetic guarantee covers trees and polytrees, where the implementation agrees numerically. On the loopy $k$-trees and DAGs it errs by up to $\clsivbpkD$ on the dense variant, growing with $n$; on the \emph{R} variant its error is smaller and does not grow with $n$.
   \item ARIEL is accurate on trees and polytrees, but errs by $\clsarielkD$ on dense $k$-trees.
   \item The lower and upper errors are close on every synthetic class.
 \end{itemize}
@@ -4643,21 +4891,21 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \centering
 \small
 \input{outputs_v2/class-tree.tex}
-\caption{Trees: MAE of the lower and the upper bound ($95\%$ CI), largest error, outer and inner rates, instances solved and time in seconds (mean $\pm$ standard deviation over the finished runs), per subclass (\emph{R}, \emph{D}) and size, no evidence. Each section header gives the reference CJT$_\mathrm{SCIP}$: the share of its bounds certified and its time (mean $\pm$ standard deviation over the runs that certified every bound).}
+\caption{Trees: MAE of the lower and the upper bound ($95\%$ CI), largest error, outer and inner rates, instances solved and time in seconds (mean $\pm$ standard deviation over the finished runs), per subclass (\emph{R}, \emph{D}) and size, no evidence. Each section header gives the reference CJT$_\mathrm{SCIP}$: its retained endpoint coverage and its time (mean $\pm$ standard deviation over the runs that certified every bound).}
 \label{tab:class-tree}
 \end{table}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figs_v2/class-size.pdf}
-\caption{Synthetic classes, dense (\emph{D}), no evidence: MAE of the lower (top) and the upper (bottom) bound against the number of propositions $n$, per topology, with $95\%$ instance-bootstrap confidence bands; each column has its own scale (at least $0.01$). On trees every method is exact; CVE and CDVE stay on the zero line throughout.}
+\caption{Synthetic classes, dense (\emph{D}), no evidence: MAE of the lower (top) and the upper (bottom) bound against the number of propositions $n$, per topology, with $95\%$ base-model percentile-bootstrap confidence bands; each column has its own scale (at least $0.01$). On trees the errors are near zero at the displayed scale; CDVE agreement is empirical.}
 \label{fig:class-size}
 \end{figure*}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figs_v2/class-size-r.pdf}
-\caption{Synthetic classes, one sentence per family (\emph{R}), no evidence: MAE of the lower (top) and the upper (bottom) bound against the number of propositions $n$, per topology, with $95\%$ instance-bootstrap confidence bands; the counterpart of Figure~\ref{fig:class-size}, each column with its own scale (at least $0.01$). CVE stays on the zero line throughout; on the loopy $k$-trees and DAGs the errors of IVBP and ARIEL do not grow with $n$.}
+\caption{Synthetic classes, one sentence per family (\emph{R}), no evidence: MAE of the lower (top) and the upper (bottom) bound against the number of propositions $n$, per topology, with $95\%$ base-model percentile-bootstrap confidence bands; the counterpart of Figure~\ref{fig:class-size}, each column with its own scale (at least $0.01$). CVE stays on the zero line throughout; on the loopy $k$-trees and DAGs the errors of IVBP and ARIEL do not grow with $n$.}
 \label{fig:class-size-r}
 \end{figure*}
 
@@ -4665,7 +4913,7 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \centering
 \small
 \input{outputs_v2/class-polytree.tex}
-\caption{Polytrees: MAE of the lower and the upper bound ($95\%$ CI), largest error, outer and inner rates, instances solved and time in seconds (mean $\pm$ standard deviation over the finished runs), per subclass (\emph{R}, \emph{D}) and size, no evidence. Each section header gives the reference CJT$_\mathrm{SCIP}$: the share of its bounds certified and its time (mean $\pm$ standard deviation over the runs that certified every bound).}
+\caption{Polytrees: MAE of the lower and the upper bound ($95\%$ CI), largest error, outer and inner rates, instances solved and time in seconds (mean $\pm$ standard deviation over the finished runs), per subclass (\emph{R}, \emph{D}) and size, no evidence. Each section header gives the reference CJT$_\mathrm{SCIP}$: its retained endpoint coverage and its time (mean $\pm$ standard deviation over the runs that certified every bound).}
 \label{tab:class-polytree}
 \end{table}
 
@@ -4674,7 +4922,7 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \centering
 \small
 \input{outputs_v2/class-ktree.tex}
-\caption{$k$-Trees ($k=3$): MAE of the lower and the upper bound ($95\%$ CI), largest error, outer and inner rates, instances solved and time in seconds (mean $\pm$ standard deviation over the finished runs), per subclass (\emph{R}, \emph{D}) and size, no evidence. Each section header gives the reference CJT$_\mathrm{SCIP}$: the share of its bounds certified and its time (mean $\pm$ standard deviation over the runs that certified every bound).}
+\caption{$k$-Trees ($k=3$): MAE of the lower and the upper bound ($95\%$ CI), largest error, outer and inner rates, instances solved and time in seconds (mean $\pm$ standard deviation over the finished runs), per subclass (\emph{R}, \emph{D}) and size, no evidence. Each section header gives the reference CJT$_\mathrm{SCIP}$: its retained endpoint coverage and its time (mean $\pm$ standard deviation over the runs that certified every bound).}
 \label{tab:class-ktree}
 \end{table}
 
@@ -4683,7 +4931,7 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \centering
 \small
 \input{outputs_v2/class-dag.tex}
-\caption{DAGs: MAE of the lower and the upper bound ($95\%$ CI), largest error, outer and inner rates, instances solved and time in seconds (mean $\pm$ standard deviation over the finished runs), per subclass (\emph{R}, \emph{D}) and size, no evidence. Each section header gives the reference CJT$_\mathrm{SCIP}$: the share of its bounds certified and its time (mean $\pm$ standard deviation over the runs that certified every bound).}
+\caption{DAGs: MAE of the lower and the upper bound ($95\%$ CI), largest error, outer and inner rates, instances solved and time in seconds (mean $\pm$ standard deviation over the finished runs), per subclass (\emph{R}, \emph{D}) and size, no evidence. Each section header gives the reference CJT$_\mathrm{SCIP}$: its retained endpoint coverage and its time (mean $\pm$ standard deviation over the runs that certified every bound).}
 \label{tab:class-dag}
 \end{table}
 
@@ -4698,7 +4946,7 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 
 \paragraph{BN-based LCNs (IJCAI 2023).} Table~\ref{tab:class-bn} gives every network separately.
 \begin{itemize}
-  \item The compiled methods are exact on the only fully realizable network, Asia.
+  \item The compiled methods agree with the retained reference at the displayed precision on the fully realizable network Asia; this does not make CDVE globally exact.
   \item Elsewhere they err by up to $\clsbncompmax$ (\clsbncompmaxnet), mostly at the lower bound.
   \item ARIEL is within $\clsbnarielmax$ on every network.
 \end{itemize}
@@ -4711,7 +4959,7 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figs_v2/class-nr.pdf}
-\caption{Almost-realizable LCNs: MAE of the lower and the upper bound against the number $m$ of added non-realizable sentences, one column per base topology (trees, polytrees, $k$-trees, DAGs); the top two rows are the \emph{R} bases and the bottom two the \emph{D} bases, each with the lower and then the upper bound, with $95\%$ instance-bootstrap confidence bands. The instances for different $m$ add sentences to the same base LCNs. The two rows of one topology and base share a scale (at least $0.01$). On trees and polytrees CVE, CDVE and IVBP coincide, all being exact for the strong extension. CVE runs out of memory on every $k$-tree with a \emph{D} base.}
+\caption{Almost-realizable LCNs: MAE of the lower and the upper bound against the number $m$ of added non-realizable sentences, one column per base topology (trees, polytrees, $k$-trees, DAGs); the top two rows are the \emph{R} bases and the bottom two the \emph{D} bases, each with the lower and then the upper bound, with $95\%$ base-model percentile-bootstrap confidence bands. The instances for different $m$ add sentences to the same base LCNs. The two rows of one topology and base share a scale (at least $0.01$). On trees and polytrees CVE, CDVE and IVBP coincide, with exact-arithmetic strong-extension guarantees for CVE and polytree IVBP; CDVE agreement is empirical. CVE runs out of memory on every $k$-tree with a \emph{D} base.}
 \label{fig:class-nr}
 \end{figure*}
 
@@ -4727,7 +4975,7 @@ Each class reports the MAE of the lower and of the upper bound with $95\%$ insta
 \input{outputs_v2/class-bn-all-lo.tex}\\[8pt]
 \textbf{(d) MAE of the upper bound over all bounds, networks whose reference timed out}\\[2pt]
 \input{outputs_v2/class-bn-all-hi.tex}
-\caption{BN-based LCNs of \citet{marinescu2023lcn}, per network, no evidence: (a) MAE of the lower and the upper bound against the certified CJT (SCIP) endpoints; (b) wall-clock time in seconds of each method and of the reference CJT$_\mathrm{SCIP}$ (each network is one instance; t/o: not finished within the hour), with the number of atoms and the share of reference bounds certified. On \clsbntimeout{} the reference times out, and (a) scores only its certified bounds. (c) and (d) cover all bounds of those networks: an uncertified reference bound lies in a sound bracket between SCIP's dual bound and its best incumbent, so each cell gives the smallest and the largest MAE consistent with the brackets.}
+\caption{BN-based LCNs of \citet{marinescu2023lcn}, per network, no evidence: (a) MAE of the lower and the upper bound against the retained CJT (SCIP) reference endpoints; (b) wall-clock time in seconds of each method and of the reference CJT$_\mathrm{SCIP}$ (each network is one instance; t/o: not finished within the hour), with the number of atoms and the share of reference bounds certified. On \clsbntimeout{} the reference times out, and (a) scores only its certified bounds. (c) and (d) cover all bounds of those networks: where a usable numerical bracket between SCIP's dual bound and incumbent remains, each cell gives the smallest and largest MAE consistent with it; audited exclusions and other endpoints without a usable bracket are omitted.}
 \label{tab:class-bn}
 \end{table*}
 
@@ -4780,22 +5028,36 @@ On $k$-trees the width is the in-degree, so the limits of the exact methods all 
 \subsection{Evidence}
 \label{sec-evidence-full}
 
-Tables~\ref{tab:var-r-ev}--\ref{tab:var-real-ev} give the MAE of the lower and the upper bound per class, pooled over the evidence levels. Under evidence the reference is much harder to certify (Table~\ref{tab:certification}), so the scored endpoints are fewer and biased towards easier instances. CJT fully certifies $\clscertevD\%$ of the dense synthetic instance--evidence pairs and $\clscertevreal\%$ of the realistic ones. When $\DLCN$ factorizes, the CVE objective cut raises the share to $\clscertevDcutnok\%$ on the dense trees, polytrees and DAGs ($\clscertevkDcut\%$ on the dense $k$-trees) and from $\clscertevBN\%$ to $\clscertevBNcut\%$ on the BN-based LCNs, but leaves the application classes nearly unchanged ($\clscertevappscut\%$), since few of them provably factorize.
-Figure~\ref{fig:evidence} shows how the error changes as evidence atoms are added, on the same instances at every level.
+Tables~\ref{tab:var-r-ev}--\ref{tab:var-real-ev} give the MAE of the lower and the upper bound per class, pooled over the evidence levels. Under evidence the reference is much harder to certify (Table~\ref{tab:certification}), so the scored endpoints are fewer and biased towards easier instances. On the matched tasks attempted by both SCIP configurations, uncut CJT obtains all numerical certificates for $\clscertevD\%$ of the dense synthetic instance--evidence pairs and $\clscertevreal\%$ of the realistic ones. The separate CVE-assisted solve raises the solver-reported share to $\clscertevDcutnok\%$ on the dense trees, polytrees and DAGs ($\clscertevkDcut\%$ on the dense $k$-trees) and from $\clscertevBN\%$ to $\clscertevBNcut\%$ on the BN-based LCNs, but leaves the application classes nearly unchanged ($\clscertevappscut\%$), since few pass the factorization check. These rates use the same task intersection for each comparison, including failed attempts; the engine table separately reports each configuration's full attempted population. Every applied cut remains dependent on CVE, whether or not it binds; a solver certificate for that restricted program is not an independent validation of the cut.
+For dense trees the paired completion counts are $\clspairedtreeuncut/\clspairedtreen$ without cuts and $\clspairedtreecut/\clspairedtreen$ with CVE assistance; for dense polytrees they are $\clspairedpolytreeuncut/\clspairedpolytreen$ and $\clspairedpolytreecut/\clspairedpolytreen$. The archive additionally contains $\clspairedtreecutonly$ tree and $\clspairedpolytreecutonly$ polytree cut-only attempts, none completed, which do not enter either paired denominator.
+
+Across the main classes with evidence, the cut-enabled runs report $\clscutcertified$ numerically certified endpoints: $\clscutapplied$ used an objective cut and $\clscutnocut$ used none, with $\clscutunknown$ of unknown application status. Of the applied cuts, $\clscutbinding$ are marked binding and $\clscutnonbinding$ nonbinding. Both groups remain cut-dependent; the nonbinding count cannot be added to the no-cut count.
+
+Figure~\ref{fig:evidence} shows how the error changes as evidence atoms are added, on the same model files at every level, although scored endpoints change. Table~\ref{tab:support-sensitivity} reports the sensitivity to the scored query population.
 
 \begin{figure*}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figs_v2/class-evidence.pdf}
-\caption{MAE of the lower (top) and the upper (bottom) bound against the number of random evidence atoms ($0$, $1$, $3$, $\lceil0.1n\rceil$), per column group of Table~\ref{tab:classes}. Each panel uses the same instances at every level: the large realizable (\emph{R}) and dense (\emph{D}) sets of all four topologies, the almost-realizable sets, and the realistic LCNs (the small sets have no $\lceil0.1n\rceil$ level and are pooled into Tables~\ref{tab:var-r-ev}--\ref{tab:var-d-ev}). Below each level is the share of reference bounds certified there; only certified bounds are scored, so a level with low coverage rests on few, easier endpoints (e.g.\ the realistic upper bound at $3$ atoms). Each panel has its own scale (at least $0.01$). On the synthetic classes CVE, CDVE and IVBP coincide near zero. The query-variable evidence of the realistic classes is pooled into Table~\ref{tab:var-real-ev}.}
+\caption{MAE of the lower (top) and the upper (bottom) bound against the number of random evidence atoms ($0$, $1$, $3$, $\lceil0.1n\rceil$), per column group of Table~\ref{tab:classes}. Each panel uses the same instances at every level: the large realizable (\emph{R}) and dense (\emph{D}) sets of all four topologies, the almost-realizable sets, and the realistic LCNs (the small sets have no $\lceil0.1n\rceil$ level and are pooled into Tables~\ref{tab:var-r-ev}--\ref{tab:var-d-ev}). Below each level is retained reference coverage for that endpoint; only certified bounds are scored, so a level with low coverage rests on few, easier endpoints (e.g.\ the realistic upper bound at $3$ atoms). Each panel has its own scale (at least $0.01$). On the synthetic classes CVE, CDVE and IVBP coincide near zero. The query-variable evidence of the realistic classes is pooled into Table~\ref{tab:var-real-ev}.}
 \label{fig:evidence}
 \end{figure*}
 
+\paragraph{Sensitivity to the scored population.}
+Table~\ref{tab:support-sensitivity}(a) compares CVE and ARIEL on the same endpoints within each evidence group, requiring valid outputs from all six compared methods and a retained numerical reference. ARIEL has lower MAE without evidence in each realistic class, whereas CVE has lower MAE with evidence, at both endpoints. Panel~(b) additionally holds the model/query endpoints fixed across all four displayed evidence levels and excludes atoms observed at any of them. The realistic ranking reversal persists on this fixed support, but only $\clssupportrealmodels$ base models remain; lower and upper endpoints have different supports. These intersections describe the surviving queries and do not establish accuracy on the excluded population.
+
+\begin{table}[!htbp]
+\centering\footnotesize
+\renewcommand{\tabcolsep}{4pt}
+\input{outputs_v2/class-support-sensitivity.tex}
+\caption{Sensitivity of endpoint MAE to query support. $N$ ($B$): scored endpoints (distinct base models), separately for lower and upper bounds. Both panels require a retained CJT (SCIP) reference and valid outputs from all six methods: CJT$_\mathrm{ip}$, CVE, CVE$_\varepsilon$ ($\varepsilon=0.1$), IVBP, CDVE and ARIEL; the displayed comparison is CVE versus ARIEL. (a) Support is common across methods within each group; ``pooled'' combines the nonzero-evidence assignments, and support may differ from the no-evidence group. (b) The same model/query endpoints are scored at every evidence level, starting from $\clssupportdensefiles$ dense synthetic and $\clssupportrealfiles$ realistic model files. An atom observed at any level is excluded from every level. Model files and distinct base models are different counting units. MAE is rounded to five decimal places; displayed zeros need not be exact.}
+\label{tab:support-sensitivity}
+\end{table}
+
 \begin{itemize}
-  \item On the realizable and dense synthetic classes, CVE and CDVE remain within $\clsevcvecdvesynRD$ at both endpoints; on the almost-realizable ones, within $\clsevcvecdvesynNR$, their compilation gap. IVBP is exact on trees and polytrees and within $\clsevivbpdag$ on DAGs, but errs by $\clsevivbpkD$ on dense $k$-trees.
+  \item On retained endpoints of the realizable and dense synthetic classes, CVE and CDVE have displayed MAE up to $\clsevcvecdvesynRD$; on the almost-realizable ones, up to $\clsevcvecdvesynNR$. These errors combine compilation and numerical/algorithmic effects. IVBP agrees numerically on trees and polytrees, has MAE up to $\clsevivbpdag$ on DAGs, and reaches $\clsevivbpkD$ on dense $k$-trees.
   \item ARIEL errs by $\clsevarielsynlb$ at the lower and $\clsevarielsynub$ at the upper bound on the dense and almost-realizable classes ($\clsevarielsynRlb$ at the lower bound on the nearly vacuous realizable ones).
-  \item On the realistic classes, the compiled methods err by $\clsevcomprealalllb$ at the lower bound and, on the application domains, $\clsevcompappsub$ at the upper bound (BN-based: $\clsevcomprealub$); ARIEL errs by $\clsevarielreallb$ and $\clsevarielrealub$. Without evidence ARIEL was the most accurate method there; with evidence the order reverses (Table~\ref{tab:stats-ev}).
-  \item CN-MC is inner but far from the bounds (MAE $\clsevcnmc$).
-  \item \emph{Aligned evidence} ($\clsalignedinst$ instance--evidence pairs, $\clsalignedatoms$ query atoms) drives $P(\be)$ towards $0$, the regime of the numerical fixes of CVE and IVBP. The reference certifies few of these endpoints, but CVE and IVBP, two independent algorithms that are both exact on these singly connected networks, agree on every atom to within $\clsalignedivbp$. CDVE, which is inner, falls short of them by more than $10^{-4}$ on $\clsalignedcdven$ atoms (up to $\clsalignedcdvemax$), and ARIEL differs by up to $\clsalignedarielmax$.
+  \item On the realistic classes, the compiled methods err by $\clsevcomprealalllb$ at the lower bound and, on the application domains, $\clsevcompappsub$ at the upper bound (BN-based: $\clsevcomprealub$); ARIEL errs by $\clsevarielreallb$ and $\clsevarielrealub$. The available endpoints favor ARIEL without evidence and the compiled methods under evidence. The matched comparisons in Table~\ref{tab:support-sensitivity} retain this ordering for CVE versus ARIEL on their restricted support; Table~\ref{tab:stats-ev} gives the exploratory paired tests.
+  \item \emph{Aligned evidence} ($\clsalignedinst$ instance--evidence pairs, $\clsalignedatoms$ query atoms) drives $P(\be)$ towards $0$, the regime of the numerical fixes of CVE and IVBP. The reference certifies few of these endpoints, but CVE and IVBP, two algorithms with exact-arithmetic guarantees on these singly connected networks but shared compilation components, agree on every atom to within $\clsalignedivbp$. CDVE, which is inner, falls short of them by more than $10^{-4}$ on $\clsalignedcdven$ atoms (up to $\clsalignedcdvemax$), and ARIEL differs by up to $\clsalignedarielmax$.
 \end{itemize}
 
 
@@ -4807,7 +5069,7 @@ Figure~\ref{fig:evidence} shows how the error changes as evidence atoms are adde
 \centering
 \small
 \input{outputs_v2/class-stats.tex}
-\caption{Paired Wilcoxon signed-rank tests of per-instance MAE, ARIEL against CVE, per problem class of Table~\ref{tab:classes} and endpoint, on the instances both solved, no evidence: median $\Delta$ of the non-tied differences (ARIEL $-$ CVE; negative favours ARIEL) and $p$-value. Differences within $10^{-4}$, the solver tolerance, count as ties; `--': fewer than $6$ non-tied pairs.}
+\caption{Exploratory paired Wilcoxon signed-rank tests of base-model MAE, ARIEL against CVE, per problem class of Table~\ref{tab:classes} and endpoint, on the instances both solved, no evidence: median $\Delta$ of the non-tied differences (ARIEL $-$ CVE; negative favours ARIEL) and $p$-value. Differences within $10^{-4}$ count as ties; $p$-values are unadjusted; `--': fewer than $6$ non-tied pairs.}
 \label{tab:stats}
 \end{table}
 
@@ -4815,7 +5077,7 @@ Figure~\ref{fig:evidence} shows how the error changes as evidence atoms are adde
 \centering
 \small
 \input{outputs_v2/class-stats-ev.tex}
-\caption{As Table~\ref{tab:stats}, with evidence (every evidence level pooled). The evidence levels of one instance are not independent, so each instance's differences are averaged over its evidence assignments and the instance is one pair; \emph{inst.}\ counts these instances.}
+\caption{As Table~\ref{tab:stats}, with evidence (every evidence level pooled). Differences are averaged within each base-model identity over evidence assignments and nested variants; \emph{inst.}\ counts these independent resampling/pairing units.}
 \label{tab:stats-ev}
 \end{table}
 

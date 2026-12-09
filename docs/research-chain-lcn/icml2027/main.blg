@@ -3,44 +3,44 @@ Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
 The top-level auxiliary file: main.aux
 The style file: icml2027.bst
 Database file #1: ref.bib
-You've used 36 entries,
+You've used 35 entries,
             2773 wiz_defined-function locations,
-            802 strings with 10731 characters,
-and the built_in function-call counts, 17371 in all, are:
-= -- 1533
-> -- 997
-< -- 25
-+ -- 339
-- -- 303
-* -- 1438
-:= -- 2641
-add.period$ -- 108
-call.type$ -- 36
-change.case$ -- 203
-chr.to.int$ -- 36
-cite$ -- 72
-duplicate$ -- 798
-empty$ -- 1451
-format.name$ -- 357
-if$ -- 3631
+            796 strings with 10452 characters,
+and the built_in function-call counts, 16731 in all, are:
+= -- 1474
+> -- 967
+< -- 23
++ -- 329
+- -- 294
+* -- 1385
+:= -- 2557
+add.period$ -- 105
+call.type$ -- 35
+change.case$ -- 197
+chr.to.int$ -- 35
+cite$ -- 70
+duplicate$ -- 764
+empty$ -- 1396
+format.name$ -- 347
+if$ -- 3487
 int.to.chr$ -- 1
 int.to.str$ -- 1
-missing$ -- 42
-newline$ -- 188
-num.names$ -- 144
-pop$ -- 413
+missing$ -- 41
+newline$ -- 183
+num.names$ -- 140
+pop$ -- 399
 preamble$ -- 1
-purify$ -- 173
+purify$ -- 168
 quote$ -- 0
-skip$ -- 601
+skip$ -- 573
 stack$ -- 0
-substring$ -- 749
-swap$ -- 85
-text.length$ -- 6
+substring$ -- 715
+swap$ -- 72
+text.length$ -- 4
 text.prefix$ -- 0
 top$ -- 0
-type$ -- 366
+type$ -- 355
 warning$ -- 0
-while$ -- 165
+while$ -- 159
 width$ -- 0
-write$ -- 468
+write$ -- 454

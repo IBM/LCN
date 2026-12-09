@@ -38,7 +38,8 @@ import numpy as np
 
 from lcn.core.model import LCN
 from lcn.inference.marginal.cn.factorization import ChainGraphFactorization
-from lcn.inference.marginal.cn.local_credal_sets import LocalCredalSetSolver
+from lcn.inference.marginal.cn.local_credal_sets import (
+    LocalCredalSetSolver, direct_dag_row_intervals)
 from lcn.inference.marginal.cn.row_polytopes import (
     RowPolytope, row_polytope_vertices)
 
@@ -284,6 +285,7 @@ class CredalNetwork:
         # from_lcn (freshly compiled) or load_cn (read from the .cn header);
         # None when unknown.
         self.compile_time = None
+        self.compilation_method = "unknown"
         # Exact vertices of the local credal sets of compound families:
         # {child node: {parent-atom key: [[vertex], ...]}} (see
         # _compound_row_vertices). Empty for networks without compound
@@ -297,7 +299,8 @@ class CredalNetwork:
                  merge_budget: int = 1,
                  solve_families: bool = True,
                  verbosity: int = 1,
-                 use_highs: bool = True) -> "CredalNetwork":
+                 use_highs: bool = True,
+                 direct_intervals: bool = True) -> "CredalNetwork":
         """
         Build a CredalNetwork from an LCN: derive the chain-graph structure,
         build the symbolic factorization and compute the interval local credal
@@ -362,6 +365,12 @@ class CredalNetwork:
                 legacy ipopt path (A/B testing). No effect for method
                 "linear-tight" or solver "scip". Not part of the .cn provenance
                 key (a build detail, like n_jobs).
+            direct_intervals: bool
+                Extract explicit literal R1/R2 intervals without optimization
+                on binary DAGs admitting a full-support witness. Repeated and
+                negated row bounds are intersected. Unsupported or degenerate
+                cases use the generic local program. False allows an LP check
+                of the same compilation; it does not change the target sets.
 
         Returns:
             A CredalNetwork holding the interval factors.
@@ -397,6 +406,7 @@ class CredalNetwork:
         # min/max solves entirely and build structure-only factors -- the
         # consumer formulates its NLP from the LCN sentences/LMC, not the
         # intervals, so the per-family solves would be pure overhead.
+        direct_rows = None
         if not solve_families:
             if verbosity > 0:
                 print("[CredalNetwork] solve_families=False: skipping per-family "
@@ -425,6 +435,9 @@ class CredalNetwork:
             lcs = LocalCredalSetSolver(
                 lcn, method=method, solver=solver, time_limit=time_limit,
                 gap_tol=gap_tol, verbosity=verbosity, use_highs=use_highs)
+            if direct_intervals and method == "linear":
+                direct_rows = direct_dag_row_intervals(lcn, symbolic_factors)
+                lcs.direct_rows = direct_rows
 
             if n_jobs and n_jobs > 1 and len(symbolic_factors) > 1:
                 factors = _solve_families_threaded(
@@ -464,6 +477,9 @@ class CredalNetwork:
 
         cn = cls(lcn, factorization, factors, node_names,
                  node_atoms, node_card)
+        cn.compilation_method = ("structure_only" if not solve_families else
+                                 "direct_dag_intervals" if direct_rows is not None
+                                 else "local_programs")
         if solve_families:
             cn.row_vertices = row_vertices
         bad = cn.infeasible_rows
@@ -572,6 +588,7 @@ class CredalNetwork:
             "merge_budget": merge_budget,
             "solver": solver,
             "compile_time": compile_time,
+            "compilation_method": self.compilation_method,
             "n_jobs": n_jobs,
             "nodes": self.nodes,
             "node_atoms": self.node_atoms,
@@ -615,6 +632,7 @@ class CredalNetwork:
             "merge_budget": doc.get("merge_budget"),
             "solver": doc.get("solver"),
             "compile_time": doc.get("compile_time"),
+            "compilation_method": doc.get("compilation_method", "unknown"),
             "n_jobs": doc.get("n_jobs"),
         }
 
@@ -675,6 +693,7 @@ class CredalNetwork:
                  doc["node_atoms"],
                  {k: int(v) for k, v in doc["node_card"].items()})
         cn.compile_time = doc.get("compile_time")
+        cn.compilation_method = doc.get("compilation_method", "unknown")
         cn.row_vertices = doc.get("row_vertices") or {}
         return cn
 

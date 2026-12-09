@@ -287,73 +287,119 @@ def _couenne_bounds(logfile, sense_max):
 
 
 def exact_violation(model, tol=1e-9):
-    """Exact-arithmetic feasibility check of the point currently loaded in
-    ``model`` (review M5 forensics). Every variable value and coefficient is
-    a binary float, converted to a Fraction exactly; each active constraint of
-    degree <= 2 (all CJT / 2^n rows are) is evaluated exactly, so the result
-    measures how infeasible the solver's floating-point point really is,
-    independent of the solver's own tolerance.
+    """Rationally evaluate residuals, with *numerical* acceptance at ``tol``.
 
-    Returns {"max_violation": float, "n_violated": #rows violated by more than
-    ``tol``, "n_rows": rows checked, "n_skipped": rows of higher degree or
-    with an unset variable, "objective": exact objective value (float) or
-    None}."""
+    The historical entry point and ``exact_check`` record name are retained.
+    Fractions represent the variable values and coefficients produced by Pyomo's
+    polynomial representation, including any preceding floating-point rounding.
+    They do not reconstruct nominal decimal inputs. Zero residual for this
+    encoded model is distinct from passing tolerance, and neither validates a
+    global optimum or a solver dual bound.
+
+    ``n_rows``/``n_skipped`` retain their constraint-row meanings. Additional
+    fields describe variable bounds, unset/nonfinite values, completeness, the
+    tolerance and its exact representation. The zero-residual flag is computed
+    from the Fraction maximum BEFORE float conversion (which may underflow).
+    """
     from fractions import Fraction
     from pyomo.core import Constraint, Objective, Var
     from pyomo.repn import generate_standard_repn
 
-    def _val(repn):
-        v = Fraction(repn.constant)
-        for c, x in zip(repn.linear_coefs, repn.linear_vars):
-            if x.value is None:
+    ftol = Fraction(tol)
+    if ftol < 0:
+        raise ValueError("residual tolerance must be finite and nonnegative")
+
+    def rational_value(repn):
+        total = Fraction(repn.constant)
+        for coefficient, variable in zip(repn.linear_coefs, repn.linear_vars):
+            if variable.value is None:
                 return None
-            v += Fraction(c) * Fraction(x.value)
-        for c, (x, y) in zip(repn.quadratic_coefs, repn.quadratic_vars):
+            total += Fraction(coefficient) * Fraction(variable.value)
+        for coefficient, (x, y) in zip(repn.quadratic_coefs, repn.quadratic_vars):
             if x.value is None or y.value is None:
                 return None
-            v += Fraction(c) * Fraction(x.value) * Fraction(y.value)
-        return v
+            total += Fraction(coefficient) * Fraction(x.value) * Fraction(y.value)
+        return total
 
     worst = Fraction(0)
-    n_bad = n_rows = n_skip = 0
-    ftol = Fraction(tol)
+    n_bad = n_rows = n_skip = n_bounds = n_variables_checked = 0
+    nonfinite_variables, unset_variables = [], []
     for con in model.component_data_objects(Constraint, active=True):
-        repn = generate_standard_repn(con.body, quadratic=True)
-        if repn.nonlinear_expr is not None:
-            n_skip += 1
-            continue
-        v = _val(repn)
-        if v is None:
+        try:
+            repn = generate_standard_repn(con.body, quadratic=True)
+            if repn.nonlinear_expr is not None:
+                n_skip += 1
+                continue
+            residual_value = rational_value(repn)
+            if residual_value is None:
+                n_skip += 1
+                continue
+            violation = Fraction(0)
+            if con.lower is not None:
+                violation = max(violation, Fraction(value(con.lower)) - residual_value)
+            if con.upper is not None:
+                violation = max(violation, residual_value - Fraction(value(con.upper)))
+        except (TypeError, ValueError, OverflowError):
             n_skip += 1
             continue
         n_rows += 1
-        viol = Fraction(0)
-        lb, ub = con.lower, con.upper
-        if lb is not None:
-            viol = max(viol, Fraction(value(lb)) - v)
-        if ub is not None:
-            viol = max(viol, v - Fraction(value(ub)))
-        if viol > ftol:
-            n_bad += 1
-        worst = max(worst, viol)
-    for var in model.component_data_objects(Var):
-        if var.value is None:
+        n_bad += int(violation > ftol)
+        worst = max(worst, violation)
+
+    n_bounds_skipped = 0
+    for variable in model.component_data_objects(Var):
+        if variable.value is None:
+            unset_variables.append(variable.name)
+            n_bounds_skipped += int(variable.has_lb()) + int(variable.has_ub())
             continue
-        x = Fraction(var.value)
-        viol = Fraction(0)
-        if var.lb is not None:
-            viol = max(viol, Fraction(var.lb) - x)
-        if var.ub is not None:
-            viol = max(viol, x - Fraction(var.ub))
-        worst = max(worst, viol)
-        if viol > ftol:
-            n_bad += 1
-    obj = None
-    for o in model.component_data_objects(Objective, active=True):
-        repn = generate_standard_repn(o.expr, quadratic=True)
-        if repn.nonlinear_expr is None:
-            ov = _val(repn)
-            obj = float(ov) if ov is not None else None
+        try:
+            x = Fraction(variable.value)
+            violation = Fraction(0)
+            checked_bounds = 0
+            if variable.lb is not None:
+                violation = max(violation, Fraction(variable.lb) - x)
+                checked_bounds += 1
+            if variable.ub is not None:
+                violation = max(violation, x - Fraction(variable.ub))
+                checked_bounds += 1
+        except (TypeError, ValueError, OverflowError):
+            nonfinite_variables.append(variable.name)
+            n_bounds_skipped += int(variable.has_lb()) + int(variable.has_ub())
+            continue
+        n_variables_checked += 1
+        n_bounds += checked_bounds
+        n_bad += int(violation > ftol)
+        worst = max(worst, violation)
+
+    objective = None
+    for obj in model.component_data_objects(Objective, active=True):
+        try:
+            repn = generate_standard_repn(obj.expr, quadratic=True)
+            if repn.nonlinear_expr is None:
+                objective_value = rational_value(repn)
+                objective = float(objective_value) if objective_value is not None else None
+        except (TypeError, ValueError, OverflowError):
+            objective = None
         break
-    return {"max_violation": float(worst), "n_violated": n_bad,
-            "n_rows": n_rows, "n_skipped": n_skip, "objective": obj}
+    complete = not (n_skip or n_bounds_skipped or unset_variables or nonfinite_variables)
+    try:
+        maximum = float(worst)
+    except OverflowError:
+        maximum = float("inf")
+    return {
+        "check_schema": "rational_residual_v1",
+        "coefficient_representation": "pyomo_encoded_binary_float_coefficients",
+        "model_scope": "encoded polynomial model, not nominal decimal-input coefficients",
+        "tolerance": float(ftol), "tolerance_exact": str(ftol),
+        "max_violation": maximum, "max_violation_exact": str(worst),
+        "n_violated": n_bad, "n_rows": n_rows, "n_skipped": n_skip,
+        "n_bounds_checked": n_bounds, "n_bounds_skipped": n_bounds_skipped,
+        "n_variables_checked": n_variables_checked,
+        "n_unset_variables": len(unset_variables), "unset_variables": unset_variables,
+        "n_nonfinite_variables": len(nonfinite_variables),
+        "nonfinite_variables": nonfinite_variables,
+        "complete": complete,
+        "residual_within_tolerance": bool(worst <= ftol) if complete else None,
+        "zero_residual_for_encoded_model": bool(worst == 0) if complete else None,
+        "objective": objective,
+    }

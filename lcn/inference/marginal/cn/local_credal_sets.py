@@ -50,6 +50,8 @@
 #     Charnes-Cooper needed). Requires the SCIP CLI on PATH (`brew install scip`).
 
 import itertools
+import math
+import re
 import warnings
 
 import numpy as np
@@ -107,6 +109,73 @@ _HIGHS_OK = _highs_available()
 _SCIP_DEN_FLOOR = 1e-6
 
 
+def direct_dag_row_intervals(lcn, symbolic_factors):
+    """Exact extraction for literal R1/R2 DAGs with a full-support witness.
+
+    Every sentence must be a child literal, unconditioned at a root or
+    conditioned on a conjunction fixing all its parents. Intersect repeated
+    restrictions, including complemented literals. Each row must admit a
+    probability strictly between zero and one: choosing such rows constructs
+    a positive Bayesian network satisfying every sentence. Thus every parent
+    configuration is attainable, and ancestors' attached constraints cannot
+    further restrict a child's row. If any check fails, return None and use
+    the general local program (in particular for impossible parent rows).
+    """
+    families = {}
+    for sf in symbolic_factors:
+        if len(sf["child_lst"]) != 1:
+            return None
+        atom = sf["child_lst"][0]
+        parents = tuple(sf["parents_lst"])
+        families[atom] = (parents, {
+            pi: [0.0, 1.0] for pi in itertools.product((0, 1), repeat=len(parents))})
+
+    def literal(text):
+        # Deliberately narrow grammar; equivalent, more general formulas use LP.
+        text = text.strip()
+        while text.startswith("(") and text.endswith(")"):
+            text = text[1:-1].strip()
+        match = re.fullmatch(r"(!?)\s*([A-Za-z_][A-Za-z0-9_]*)", text)
+        return (match[2], not bool(match[1])) if match else None
+
+    for sentence in lcn.sentences.values():
+        head = literal(sentence.phi)
+        if head is None or head[0] not in families:
+            return None
+        atom, positive = head
+        parents, intervals = families[atom]
+        if sentence.type == SentenceType.Type1:
+            if parents:
+                return None
+            pi = ()
+        else:
+            # Removing parentheses is safe only after validating that every
+            # remaining token is a literal and the sole connective is `and`.
+            if re.search(r"!\s*\(", sentence.psi):
+                return None
+            terms = re.split(r"\band\b", sentence.psi.replace("(", "").replace(")", ""))
+            assignment = {}
+            for term in terms:
+                item = literal(term)
+                if item is None or (item[0] in assignment and assignment[item[0]] != int(item[1])):
+                    return None
+                assignment[item[0]] = int(item[1])
+            if set(assignment) != set(parents):
+                return None
+            pi = tuple(assignment[p] for p in parents)
+        lo, hi = sentence.lower_prob, sentence.upper_prob
+        if not (math.isfinite(lo) and math.isfinite(hi) and 0 <= lo <= hi <= 1):
+            return None
+        if not positive:
+            lo, hi = 1.0 - hi, 1.0 - lo
+        intervals[pi][0] = max(intervals[pi][0], lo)
+        intervals[pi][1] = min(intervals[pi][1], hi)
+    if any(lo > hi or hi <= 0 or lo >= 1
+           for _, rows in families.values() for lo, hi in rows.values()):
+        return None
+    return families
+
+
 def _dot_var(vec: np.ndarray, var, items):
     """Build Pyomo linear expression: vec @ var over items."""
     return sum(float(vec[i]) * var[i] for i in items)
@@ -149,6 +218,7 @@ class LocalCredalSetSolver:
         self.time_limit = time_limit
         self.gap_tol = gap_tol
         self.verbosity = verbosity
+        self.direct_rows = None  # populated only after the global R1/R2 check
         # In-process HiGHS LP fast path for method="linear", solver="ipopt".
         # The per-family "linear" program is an exact LP (a plain LP without
         # parents, the Charnes-Cooper LP with parents), so HiGHS solves it to
@@ -201,6 +271,10 @@ class LocalCredalSetSolver:
         anyway (the bilinear LMC equalities are not shared across senses), so
         this simply calls :meth:`solve` twice.
         """
+        if self.method == "linear" and self.direct_rows is not None:
+            row_parents, intervals = self.direct_rows[child]
+            lo, hi = intervals[tuple(literals[p] for p in row_parents)]
+            return (lo, hi, True) if literals[child] else (1.0 - hi, 1.0 - lo, True)
         rows = self._linear_rows_and_obj(scope, literals, parents, sentences)
         if not self.locally_feasible(rows):
             # No joint on the family scope satisfies the in-scope sentences

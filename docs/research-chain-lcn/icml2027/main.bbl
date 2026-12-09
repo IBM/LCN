@@ -1,4 +1,4 @@
-\begin{thebibliography}{36}
+\begin{thebibliography}{35}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -8,39 +8,51 @@
 \bibitem[Achterberg(2009)]{scip}
 Achterberg, T.
 \newblock {SCIP}: Solving constraint integer programs.
-\newblock \emph{Mathematical Programming Computation}, 1\penalty0 (1):\penalty0 1--41, 2009.
+\newblock \emph{Mathematical Programming Computation}, 1\penalty0 (1):\penalty0
+  1--41, 2009.
 
-\bibitem[Antonucci et~al.(2010)Antonucci, Sun, de~Campos, and Zaffalon]{antonucci2010}
+\bibitem[Antonucci et~al.(2010)Antonucci, Sun, de~Campos, and
+  Zaffalon]{antonucci2010}
 Antonucci, A., Sun, Y., de~Campos, C.~P., and Zaffalon, M.
-\newblock Generalized loopy {2U}: A new algorithm for approximate inference in credal networks.
-\newblock \emph{International Journal of Approximate Reasoning}, 51\penalty0 (5):\penalty0 474--484, 2010.
+\newblock Generalized loopy {2U}: A new algorithm for approximate inference in
+  credal networks.
+\newblock \emph{International Journal of Approximate Reasoning}, 51\penalty0
+  (5):\penalty0 474--484, 2010.
 
-\bibitem[Antonucci et~al.(2015)Antonucci, de~Campos, Huber, and Zaffalon]{antonucci2015approxlp}
+\bibitem[Antonucci et~al.(2015)Antonucci, de~Campos, Huber, and
+  Zaffalon]{antonucci2015approxlp}
 Antonucci, A., de~Campos, C.~P., Huber, D., and Zaffalon, M.
-\newblock Approximate credal network updating by linear programming with applications to decision making.
-\newblock \emph{International Journal of Approximate Reasoning}, 58:\penalty0 25--38, 2015.
+\newblock Approximate credal network updating by linear programming with
+  applications to decision making.
+\newblock \emph{International Journal of Approximate Reasoning}, 58:\penalty0
+  25--38, 2015.
 
 \bibitem[Bach et~al.(2017)Bach, Broecheler, Huang, and Getoor]{bach2017psl}
 Bach, S.~H., Broecheler, M., Huang, B., and Getoor, L.
 \newblock Hinge-loss {M}arkov random fields and probabilistic soft logic.
-\newblock \emph{Journal of Machine Learning Research}, 18\penalty0 (109):\penalty0 1--67, 2017.
+\newblock \emph{Journal of Machine Learning Research}, 18\penalty0
+  (109):\penalty0 1--67, 2017.
 
 \bibitem[Beeri et~al.(1983)Beeri, Fagin, Maier, and Yannakakis]{beeri83}
 Beeri, C., Fagin, R., Maier, D., and Yannakakis, M.
 \newblock On the desirability of acyclic database schemes.
 \newblock \emph{Journal of the ACM}, 30\penalty0 (3):\penalty0 479--513, 1983.
 
-\bibitem[Belotti et~al.(2009)Belotti, Lee, Liberti, Margot, and W{\"a}chter]{couenne}
+\bibitem[Belotti et~al.(2009)Belotti, Lee, Liberti, Margot, and
+  W{\"a}chter]{couenne}
 Belotti, P., Lee, J., Liberti, L., Margot, F., and W{\"a}chter, A.
 \newblock Branching and bounds tightening techniques for non-convex {MINLP}.
-\newblock \emph{Optimization Methods and Software}, 24\penalty0 (4--5):\penalty0 597--634, 2009.
+\newblock \emph{Optimization Methods and Software}, 24\penalty0
+  (4--5):\penalty0 597--634, 2009.
 
 \bibitem[Charnes \& Cooper(1962)Charnes and Cooper]{charnes1962flp}
 Charnes, A. and Cooper, W.~W.
 \newblock Programming with linear fractional functionals.
-\newblock \emph{Naval Research Logistics Quarterly}, 9\penalty0 (3--4):\penalty0 181--186, 1962.
+\newblock \emph{Naval Research Logistics Quarterly}, 9\penalty0
+  (3--4):\penalty0 181--186, 1962.
 
-\bibitem[Cowell et~al.(1999)Cowell, Dawid, Lauritzen, and Spiegelhalter]{cowell99}
+\bibitem[Cowell et~al.(1999)Cowell, Dawid, Lauritzen, and
+  Spiegelhalter]{cowell99}
 Cowell, R.~G., Dawid, A.~P., Lauritzen, S.~L., and Spiegelhalter, D.~J.
 \newblock \emph{Probabilistic Networks and Expert Systems}.
 \newblock Springer, 1999.
@@ -48,12 +60,15 @@ Cowell, R.~G., Dawid, A.~P., Lauritzen, S.~L., and Spiegelhalter, D.~J.
 \bibitem[Cozman(2000)]{cozman2000credal}
 Cozman, F.~G.
 \newblock Credal networks.
-\newblock \emph{Artificial Intelligence}, 120\penalty0 (2):\penalty0 199--233, 2000.
+\newblock \emph{Artificial Intelligence}, 120\penalty0 (2):\penalty0 199--233,
+  2000.
 
 \bibitem[Cozman(2023)]{cozman23a}
 Cozman, F.~G.
 \newblock {M}arkov conditions and factorization in logical credal networks.
-\newblock In \emph{Proceedings of the 13th International Symposium on Imprecise Probability: Theories and Applications (ISIPTA)}, volume 215 of \emph{Proceedings of Machine Learning Research}, pp.\  130--140, 2023.
+\newblock In \emph{Proceedings of the 13th International Symposium on Imprecise
+  Probability: Theories and Applications (ISIPTA)}, volume 215 of
+  \emph{Proceedings of Machine Learning Research}, pp.\  130--140, 2023.
 
 \bibitem[Darwiche(2003)]{darwiche2003differential}
 Darwiche, A.
@@ -67,60 +82,70 @@ Darwiche, A.
 
 \bibitem[De~Raedt et~al.(2007)De~Raedt, Kimmig, and Toivonen]{problog}
 De~Raedt, L., Kimmig, A., and Toivonen, H.
-\newblock {ProbLog}: A probabilistic {P}rolog and its application in link discovery.
-\newblock In \emph{Proceedings of the 20th International Joint Conference on Artificial Intelligence (IJCAI)}, pp.\  2462--2467, 2007.
+\newblock {ProbLog}: A probabilistic {P}rolog and its application in link
+  discovery.
+\newblock In \emph{Proceedings of the 20th International Joint Conference on
+  Artificial Intelligence (IJCAI)}, pp.\  2462--2467, 2007.
 
 \bibitem[Dechter(1996)]{dechter-bucket}
 Dechter, R.
 \newblock Bucket elimination: A unifying framework for probabilistic inference.
-\newblock In \emph{Proceedings of the 12th Conference on Uncertainty in Artificial Intelligence (UAI)}, pp.\  211--219, 1996.
+\newblock In \emph{Proceedings of the 12th Conference on Uncertainty in
+  Artificial Intelligence (UAI)}, pp.\  211--219, 1996.
 
 \bibitem[Dechter(2003)]{dechter-book}
 Dechter, R.
 \newblock \emph{Constraint Processing}.
 \newblock Morgan Kaufmann, 2003.
 
-\bibitem[Ducamp et~al.(2020)Ducamp, Gonzales, and Wuillemin]{pyagrum}
-Ducamp, G., Gonzales, C., and Wuillemin, P.-H.
-\newblock {aGrUM/pyAgrum}: A toolbox to build models and algorithms for probabilistic graphical models in {Python}.
-\newblock In \emph{Proceedings of the 10th International Conference on Probabilistic Graphical Models (PGM)}, volume 138 of \emph{Proceedings of Machine Learning Research}, pp.\  609--612, 2020.
-
 \bibitem[Fagiuoli \& Zaffalon(1998)Fagiuoli and Zaffalon]{2u}
 Fagiuoli, E. and Zaffalon, M.
-\newblock {2U}: An exact interval propagation algorithm for polytrees with binary variables.
-\newblock \emph{Artificial Intelligence}, 106\penalty0 (1):\penalty0 77--107, 1998.
+\newblock {2U}: An exact interval propagation algorithm for polytrees with
+  binary variables.
+\newblock \emph{Artificial Intelligence}, 106\penalty0 (1):\penalty0 77--107,
+  1998.
 
 \bibitem[Huangfu \& Hall(2018)Huangfu and Hall]{highs}
 Huangfu, Q. and Hall, J. A.~J.
 \newblock Parallelizing the dual revised simplex method.
-\newblock \emph{Mathematical Programming Computation}, 10\penalty0 (1):\penalty0 119--142, 2018.
+\newblock \emph{Mathematical Programming Computation}, 10\penalty0
+  (1):\penalty0 119--142, 2018.
 
 \bibitem[Ide \& Cozman(2008)Ide and Cozman]{l2u}
 Ide, J.~S. and Cozman, F.~G.
 \newblock Approximate algorithms for credal networks with binary variables.
-\newblock \emph{International Journal of Approximate Reasoning}, 48\penalty0 (1):\penalty0 275--296, 2008.
+\newblock \emph{International Journal of Approximate Reasoning}, 48\penalty0
+  (1):\penalty0 275--296, 2008.
 
 \bibitem[Jensen et~al.(1990)Jensen, Lauritzen, and Olesen]{jensen90}
 Jensen, F.~V., Lauritzen, S.~L., and Olesen, K.~G.
-\newblock {B}ayesian updating in causal probabilistic networks by local computations.
-\newblock \emph{Computational Statistics Quarterly}, 4:\penalty0 269--282, 1990.
+\newblock {B}ayesian updating in causal probabilistic networks by local
+  computations.
+\newblock \emph{Computational Statistics Quarterly}, 4:\penalty0 269--282,
+  1990.
 
-\bibitem[Kschischang et~al.(2001)Kschischang, Frey, and Loeliger]{kschischang2001factor}
+\bibitem[Kschischang et~al.(2001)Kschischang, Frey, and
+  Loeliger]{kschischang2001factor}
 Kschischang, F.~R., Frey, B.~J., and Loeliger, H.-A.
 \newblock Factor graphs and the sum-product algorithm.
-\newblock \emph{IEEE Transactions on Information Theory}, 47\penalty0 (2):\penalty0 498--519, 2001.
+\newblock \emph{IEEE Transactions on Information Theory}, 47\penalty0
+  (2):\penalty0 498--519, 2001.
 
 \bibitem[Lauritzen(1996)]{lauritzen96}
 Lauritzen, S.~L.
 \newblock \emph{Graphical Models}.
 \newblock Oxford University Press, 1996.
 
-\bibitem[Lauritzen \& Spiegelhalter(1988)Lauritzen and Spiegelhalter]{spiegelhalter88}
+\bibitem[Lauritzen \& Spiegelhalter(1988)Lauritzen and
+  Spiegelhalter]{spiegelhalter88}
 Lauritzen, S.~L. and Spiegelhalter, D.~J.
-\newblock Local computations with probabilities on graphical structures and their application to expert systems.
-\newblock \emph{Journal of the Royal Statistical Society, Series B}, 50\penalty0 (2):\penalty0 157--224, 1988.
+\newblock Local computations with probabilities on graphical structures and
+  their application to expert systems.
+\newblock \emph{Journal of the Royal Statistical Society, Series B},
+  50\penalty0 (2):\penalty0 157--224, 1988.
 
-\bibitem[Lauritzen et~al.(1990)Lauritzen, Dawid, Larsen, and Leimer]{lauritzen1990}
+\bibitem[Lauritzen et~al.(1990)Lauritzen, Dawid, Larsen, and
+  Leimer]{lauritzen1990}
 Lauritzen, S.~L., Dawid, A.~P., Larsen, B.~N., and Leimer, H.-G.
 \newblock Independence properties of directed {M}arkov fields.
 \newblock \emph{Networks}, 20\penalty0 (5):\penalty0 491--505, 1990.
@@ -130,40 +155,55 @@ Levi, I.
 \newblock \emph{The Enterprise of Knowledge}.
 \newblock MIT Press, 1980.
 
-\bibitem[Manhaeve et~al.(2021)Manhaeve, Duman{\v{c}}i{\'c}, Kimmig, Demeester, and De~Raedt]{manhaeve2018deepproblog}
-Manhaeve, R., Duman{\v{c}}i{\'c}, S., Kimmig, A., Demeester, T., and De~Raedt, L.
+\bibitem[Manhaeve et~al.(2021)Manhaeve, Duman{\v{c}}i{\'c}, Kimmig, Demeester,
+  and De~Raedt]{manhaeve2018deepproblog}
+Manhaeve, R., Duman{\v{c}}i{\'c}, S., Kimmig, A., Demeester, T., and De~Raedt,
+  L.
 \newblock Neural probabilistic logic programming in {DeepProbLog}.
 \newblock \emph{Artificial Intelligence}, 298:\penalty0 103504, 2021.
 
-\bibitem[Marinescu et~al.(2022)Marinescu, Qian, Gray, Bhattacharjya, Barahona, Gao, Riegel, and Sahu]{marinescu2022neurips}
-Marinescu, R., Qian, H., Gray, A., Bhattacharjya, D., Barahona, F., Gao, T., Riegel, R., and Sahu, P.
+\bibitem[Marinescu et~al.(2022)Marinescu, Qian, Gray, Bhattacharjya, Barahona,
+  Gao, Riegel, and Sahu]{marinescu2022neurips}
+Marinescu, R., Qian, H., Gray, A., Bhattacharjya, D., Barahona, F., Gao, T.,
+  Riegel, R., and Sahu, P.
 \newblock Logical credal networks.
-\newblock In \emph{Advances in Neural Information Processing Systems 35 (NeurIPS)}, 2022.
+\newblock In \emph{Advances in Neural Information Processing Systems 35
+  (NeurIPS)}, 2022.
 
-\bibitem[Marinescu et~al.(2023)Marinescu, Qian, Gray, Bhattacharjya, Barahona, Gao, and Riegel]{marinescu2023lcn}
-Marinescu, R., Qian, H., Gray, A., Bhattacharjya, D., Barahona, F., Gao, T., and Riegel, R.
+\bibitem[Marinescu et~al.(2023)Marinescu, Qian, Gray, Bhattacharjya, Barahona,
+  Gao, and Riegel]{marinescu2023lcn}
+Marinescu, R., Qian, H., Gray, A., Bhattacharjya, D., Barahona, F., Gao, T.,
+  and Riegel, R.
 \newblock Approximate inference in logical credal networks.
-\newblock In \emph{Proceedings of the 32nd International Joint Conference on Artificial Intelligence (IJCAI)}, 2023.
+\newblock In \emph{Proceedings of the 32nd International Joint Conference on
+  Artificial Intelligence (IJCAI)}, 2023.
 
-\bibitem[Marinescu et~al.(2024)Marinescu, Cozman, Bhattacharjya, Lee, and Gray]{marinescu2024neurips}
+\bibitem[Marinescu et~al.(2024)Marinescu, Cozman, Bhattacharjya, Lee, and
+  Gray]{marinescu2024neurips}
 Marinescu, R., Cozman, F.~G., Bhattacharjya, D., Lee, J., and Gray, A.
 \newblock Abductive reasoning in logical credal networks.
-\newblock In \emph{Advances in Neural Information Processing Systems 37 (NeurIPS)}, 2024.
+\newblock In \emph{Advances in Neural Information Processing Systems 37
+  (NeurIPS)}, 2024.
 
 \bibitem[Mau{\'a} \& Cozman(2020)Mau{\'a} and Cozman]{maua2020ijar}
 Mau{\'a}, D.~D. and Cozman, F.~G.
-\newblock Thirty years of credal networks: Specification, algorithms and complexity.
-\newblock \emph{International Journal of Approximate Reasoning}, 126:\penalty0 133--157, 2020.
+\newblock Thirty years of credal networks: Specification, algorithms and
+  complexity.
+\newblock \emph{International Journal of Approximate Reasoning}, 126:\penalty0
+  133--157, 2020.
 
 \bibitem[Mau{\'a} et~al.(2012)Mau{\'a}, de~Campos, and Zaffalon]{maua2012ijar}
 Mau{\'a}, D.~D., de~Campos, C.~P., and Zaffalon, M.
 \newblock Updating credal networks is approximable in polynomial time.
-\newblock \emph{International Journal of Approximate Reasoning}, 53\penalty0 (8):\penalty0 1183--1199, 2012.
+\newblock \emph{International Journal of Approximate Reasoning}, 53\penalty0
+  (8):\penalty0 1183--1199, 2012.
 
-\bibitem[Mau{\'a} et~al.(2014)Mau{\'a}, de~Campos, Benavoli, and Antonucci]{maua2014jair}
+\bibitem[Mau{\'a} et~al.(2014)Mau{\'a}, de~Campos, Benavoli, and
+  Antonucci]{maua2014jair}
 Mau{\'a}, D.~D., de~Campos, C.~P., Benavoli, A., and Antonucci, A.
 \newblock Probabilistic inference in credal networks: New complexity results.
-\newblock \emph{Journal of Artificial Intelligence Research}, 50:\penalty0 603--637, 2014.
+\newblock \emph{Journal of Artificial Intelligence Research}, 50:\penalty0
+  603--637, 2014.
 
 \bibitem[Pearl(1988)]{pearl88}
 Pearl, J.
@@ -177,12 +217,15 @@ Richardson, M. and Domingos, P.
 
 \bibitem[W{\"a}chter \& Biegler(2006)W{\"a}chter and Biegler]{ipopt}
 W{\"a}chter, A. and Biegler, L.~T.
-\newblock On the implementation of an interior-point filter line-search algorithm for large-scale nonlinear programming.
-\newblock \emph{Mathematical Programming}, 106\penalty0 (1):\penalty0 25--57, 2006.
+\newblock On the implementation of an interior-point filter line-search
+  algorithm for large-scale nonlinear programming.
+\newblock \emph{Mathematical Programming}, 106\penalty0 (1):\penalty0 25--57,
+  2006.
 
 \bibitem[Zhang \& Poole(1996)Zhang and Poole]{zhang-poole96}
 Zhang, N.~L. and Poole, D.
 \newblock Exploiting causal independence in {B}ayesian network inference.
-\newblock \emph{Journal of Artificial Intelligence Research}, 5:\penalty0 301--328, 1996.
+\newblock \emph{Journal of Artificial Intelligence Research}, 5:\penalty0
+  301--328, 1996.
 
 \end{thebibliography}

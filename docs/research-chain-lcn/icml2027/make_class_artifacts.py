@@ -6,15 +6,17 @@
 Writes outputs_v2/class-*.tex, figs_v2/class-*.pdf (+ png/ previews) and
 outputs_v2/csv/class_*.csv, plus outputs_v2/numbers_class.tex (macros).
 
-Per (problem class, method) it reports the MAE of the LOWER and of the UPPER
-bound separately, each with a 95% confidence interval by instance-level
-bootstrap (atoms of one instance are correlated, so instances are
-resampled), on the certified, structurally exact endpoints of the CJT (SCIP)
+Per (problem class, method) it reports endpoint-weighted MAE of the LOWER
+and UPPER bound separately, with actual 95% percentile intervals from a
+base-model bootstrap (all evidence assignments and nested NR variants stay
+together), on the certified, structurally exact endpoints of the CJT (SCIP)
 reference -- also from reference runs that timed out. Scored runs need an ok
 record; inconsistent instances are dropped (as in make_artifacts.py).
 """
 import collections
+import argparse
 import math
+import json
 import os
 import re
 import statistics as st
@@ -35,6 +37,7 @@ FIG = os.path.join(HERE, "figs_v2")
 CSV = os.path.join(OUT, "csv")
 N_BOOT = 2000
 NUMBERS = []
+RESULTS_DIR = os.path.join(REPO, "results")
 
 # ----------------------------------------------------------------------
 # problem classes
@@ -80,24 +83,8 @@ SET_PREF = ["chain_graph_tau", "cg_lp", "cg_nonconvex", "chain_graph", "real",
 
 
 def fingerprint(path):
-    """Numeric fingerprint of an instance (its sentence bounds, atom names
-    stripped). Equal fingerprints = the same LCN up to renaming: the
-    generator's Wildfire Evacuation instances are isomorphic copies of its
-    Alarm Cascade ones, and many cg_lp instances also appear in
-    chain_graph_tau; such duplicates are counted once (dedupe)."""
-    if path not in _fp_cache:
-        import hashlib
-        p = path if os.path.isabs(path) else os.path.join(REPO, path)
-        try:
-            lines = [ln for ln in open(p) if ln.strip()
-                     and not ln.startswith("#")]
-        except OSError:
-            lines = [path]
-        sk = ";".join(" ".join(re.findall(
-            r"(?<![A-Za-z_])\d+\.\d+|(?<![A-Za-z_\d])[01](?![\d.])",
-            ln.split(":", 1)[-1])) for ln in lines)
-        _fp_cache[path] = hashlib.md5(sk.encode()).hexdigest()
-    return _fp_cache[path]
+    """Conservative identity preserving formulas, bounds and dependence flags."""
+    return ar.model_identity(path)
 
 
 def dedupe(keys, meta):
@@ -191,7 +178,7 @@ def classify(rec):
 # per-endpoint errors
 # ----------------------------------------------------------------------
 
-def collect(recs):
+def collect(recs, planned_records=()):
     """Per (instance key, run): lists of lower / upper errors on certified
     reference endpoints, plus outer/inner flags; and solved counters.
     Returns (E, meta, solved): E[(key, run)] = dict(lb, ub, outer, inner,
@@ -199,8 +186,18 @@ def collect(recs):
     status."""
     by = collections.defaultdict(dict)
     TIMES.clear()
-    for r in recs:
+    POPULATION.clear()
+    for r in planned_records:
         k = ar._instance_key(r)
+        POPULATION[k] = r
+        by[k]
+    for original in recs:
+        r = dict(original)
+        ar._normalize_status(r)
+        k = ar._instance_key(r)
+        old = POPULATION.get(k)
+        if old is None or ar.requested_endpoint_count(r) > ar.requested_endpoint_count(old):
+            POPULATION[k] = r
         TIMES[(k, r["run"])] = _eff_time(r)
         if r["run"] == REF:
             by[k].setdefault("_all", []).append(r)   # solved status only
@@ -214,29 +211,32 @@ def collect(recs):
     for k, d in by.items():
         for r in d.get("_all", []):
             solved[(k, r["run"])] = r["status"]
-        ref = d.get(REF)
-        if ref is None:
-            continue
-        meta[k] = classify(ref)
-        ev = set(ref.get("evidence") or {})
+        exemplar = POPULATION[k]
+        meta[k] = classify(exemplar)
+        ref = d.get(REF) or {"run": REF, "marginals": {}, "status": "error"}
+        ref_cert = ar.certified_endpoints(ref)
+        ref["_analysis_solves"] = {(s.get("atom"), s.get("sense")): s
+                                   for s in ref.get("cjt_solves") or []}
+        ev = set(exemplar.get("evidence") or {})
         cand = {n: x for n, x in d.items() if n not in (REF, "_all")}
         cand[ar.VACUOUS] = {"run": ar.VACUOUS, "marginals": {
             a: {"lower": [0.0, 0.0], "upper": [1.0, 1.0]}
-            for a in ref.get("marginals", {})}}
+            for a in ar.requested_atoms(exemplar)}}
         for run, rec in cand.items():
             e = {"lb": [], "ub": [], "outer": [], "inner": [],
                  "time": rec.get("total_time"),
                  # error over ALL endpoints: an uncertified reference endpoint
                  # enters through its sound bracket as (min, max) error
                  "lb_all_lo": [], "lb_all_hi": [], "ub_all_lo": [],
-                 "ub_all_hi": []}
+                 "ub_all_hi": [], "lb_by_atom": {}, "ub_by_atom": {}}
             for a in ref.get("marginals", {}):
                 if a in ev:
                     continue
                 r_, a_ = ar._interval(ref, a), ar._interval(rec, a)
                 if r_ is None or a_ is None:
                     continue
-                lo_ok, hi_ok = ar._cert(ref, a)
+                lo_ok, hi_ok = ref_cert.get(a, (False, False)) \
+                    if ref_cert is not None else (True, True)
                 for side, sense, ok_, av, rv in (("lb", "min", lo_ok, a_[0],
                                                   r_[0]),
                                                  ("ub", "max", hi_ok, a_[1],
@@ -252,8 +252,10 @@ def collect(recs):
                     e[f"{side}_all_hi"].append(err[1])
                 if lo_ok:
                     e["lb"].append(abs(r_[0] - a_[0]))
+                    e["lb_by_atom"][a] = abs(r_[0] - a_[0])
                 if hi_ok:
                     e["ub"].append(abs(a_[1] - r_[1]))
+                    e["ub_by_atom"][a] = abs(a_[1] - r_[1])
                 if lo_ok and hi_ok:
                     e["outer"].append(a_[0] <= r_[0] + 1e-4 and
                                       a_[1] >= r_[1] - 1e-4)
@@ -266,6 +268,7 @@ def collect(recs):
 
 
 TIMES = {}
+POPULATION = {}  # attempted/planned tasks, including missing-reference cases
 
 
 def _eff_time(r):
@@ -278,22 +281,37 @@ def _eff_time(r):
 
 
 def _boot(groups, seed=0):
-    """Pooled mean of a list of per-instance error lists and the half-width
-    of its 95% instance-bootstrap CI; (nan, nan) if empty."""
+    """Endpoint-weighted mean, actual 95% cluster-percentile limits, and SD."""
     groups = [g for g in groups if g]
     if not groups:
-        return float("nan"), float("nan"), float("nan")
+        return float("nan"), (float("nan"), float("nan")), float("nan")
     s = np.array([sum(g) for g in groups], dtype=float)
     c = np.array([len(g) for g in groups], dtype=float)
     mean = s.sum() / c.sum()
     sd = float(np.std(np.concatenate([np.asarray(g, float) for g in groups])))
     if len(groups) < 2:
-        return mean, float("nan"), sd
+        return mean, (float("nan"), float("nan")), sd
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(groups), size=(N_BOOT, len(groups)))
     bm = s[idx].sum(1) / c[idx].sum(1)
     lo, hi = np.percentile(bm, [2.5, 97.5])
-    return mean, 0.5 * (hi - lo), sd
+    return mean, (float(lo), float(hi)), sd
+
+
+def _cluster_errors(E, keys, run, sides):
+    grouped = collections.defaultdict(list)
+    for k in keys:
+        if (k, run) in E:
+            for side in sides:
+                grouped[ar.bootstrap_cluster_key(k)].extend(E[(k, run)][side])
+    return list(grouped.values())
+
+
+def _ci_band(stats, side):
+    """Actual asymmetric percentile limits, with no band for one cluster."""
+    return tuple(np.array([s[f"ci_{side}"][i]
+                           if math.isfinite(s[f"ci_{side}"][i])
+                           else s[f"mae_{side}"] for s in stats]) for i in (0, 1))
 
 
 def cell_stats(E, solved, keys, run):
@@ -304,15 +322,18 @@ def cell_stats(E, solved, keys, run):
     ins = [x for k in keys if (k, run) in E for x in E[(k, run)]["inner"]]
     st_ = [solved.get((k, run)) for k in keys]
     st_ = [s for s in st_ if s is not None]
-    ml, cl, sl = _boot(lbs)
-    mu, cu, su = _boot(ubs)
-    ma, ca, _sa = _boot([E[(k, run)]["lb"] + E[(k, run)]["ub"]
-                         for k in keys if (k, run) in E])
+    ml, cl, sl = _boot(_cluster_errors(E, keys, run, ("lb",)))
+    mu, cu, su = _boot(_cluster_errors(E, keys, run, ("ub",)))
+    ma, ca, _sa = _boot(_cluster_errors(E, keys, run, ("lb", "ub")))
     allerr = [x for g in lbs + ubs for x in g]
     times = [E[(k, run)]["time"] for k in keys if (k, run) in E
              and E[(k, run)]["time"] is not None]
     return {"mae_lb": ml, "ci_lb": cl, "sd_lb": sl, "mae_ub": mu,
             "ci_ub": cu, "sd_ub": su, "mae_all": ma, "ci_all": ca,
+            "ci_lb_lo": cl[0], "ci_lb_hi": cl[1],
+            "ci_ub_lo": cu[0], "ci_ub_hi": cu[1],
+            "ci_all_lo": ca[0], "ci_all_hi": ca[1],
+            "n_scored_lb": sum(map(len, lbs)), "n_scored_ub": sum(map(len, ubs)),
             "max": max(allerr) if allerr else float("nan"),
             "outer": (sum(outs) / len(outs)) if outs else float("nan"),
             "inner": (sum(ins) / len(ins)) if ins else float("nan"),
@@ -321,18 +342,257 @@ def cell_stats(E, solved, keys, run):
             "time": st.median(times) if times else float("nan")}
 
 
-def coverage(recs_ref, keys):
+def coverage(recs_ref, keys, side=None):
     ce = ne = 0
     for k in keys:
         r = recs_ref.get(k)
+        exemplar = POPULATION.get(k) or r
+        if exemplar is not None:
+            ne += ar.requested_endpoint_count(exemplar) // (2 if side else 1)
         if r is None:
             continue
         ev = set(r.get("evidence") or {})
         for a, (lo, hi) in (ar.certified_endpoints(r) or {}).items():
             if a not in ev:
-                ce += int(lo) + int(hi)
-                ne += 2
+                ce += int(lo) if side == "lb" else int(hi) if side == "ub" else int(lo) + int(hi)
     return ce / ne if ne else float("nan")
+
+
+CUT_RUN = "cjt_scip_cut"
+
+
+def _cut_task_identity(rec):
+    """Conservative query identity, independent of returned output/success.
+
+    The generic instance key omits the actual evidence assignment. Pairing
+    additionally needs that assignment and the complete requested atom set;
+    returned marginals alone cannot establish a request after a failed run.
+    """
+    evidence = rec.get("evidence")
+    if not isinstance(evidence, dict):
+        return None, "unknown_evidence"
+    atoms = rec.get("requested_atoms", rec.get("atoms_subset"))
+    if atoms is None:
+        atoms = ar.instance_atoms(rec.get("instance", ""))
+        if not atoms:
+            atoms = rec.get("cjt_atom_structural")
+    if atoms is None or (not atoms and ar.requested_endpoint_count(rec)):
+        return None, "unknown_request"
+    atoms = frozenset(atoms) - set(evidence)
+    if len(atoms) * 2 != ar.requested_endpoint_count(rec):
+        return None, "unknown_request"
+    # Keep the source model identifier as well as its signature: alpha-renamed
+    # copies can use the same atom names with a different name correspondence.
+    # Pairing them would require translating evidence and queries explicitly.
+    identity = (rec.get("benchmark"), os.path.normpath(rec.get("instance", "")),
+                ar.model_identity(rec.get("instance", "")),
+                ar.evidence_level(rec),
+                json.dumps(evidence, sort_keys=True, separators=(",", ":")),
+                tuple(sorted(atoms)))
+    return identity, None
+
+
+def _cut_task_records(recs):
+    """Final archived record per actual query, preserving unpairable attempts.
+
+    Repeated records of one query use the same last-record convention as the
+    rest of this analysis. Different evidence assignments under one level
+    remain separate. Normalization rejects incomplete successful outputs but
+    never removes their attempted tasks from a matched denominator.
+    """
+    by = {REF: {}, CUT_RUN: {}}
+    for original in recs:
+        run = original.get("run")
+        if run not in by:
+            continue
+        rec = dict(original)
+        ar._normalize_status(rec)
+        identity, reason = _cut_task_identity(rec)
+        key = identity if identity is not None else (
+            "unpairable", run, ar._instance_key(rec),
+            json.dumps(rec.get("evidence"), sort_keys=True), reason)
+        by[run][key] = rec
+    return by
+
+
+def paired_cut_comparison(recs, meta):
+    """One shared matched-task summary for the table, prose and audit CSV.
+
+    Intersection is formed before looking at statuses. Unknown requests and
+    evidence, mismatched assignments/requests, and missing counterpart runs
+    stay unmatched. No absent record is counted as a failed attempt.
+    """
+    indexed = collections.defaultdict(list)
+    for rec in recs:
+        if rec.get("run") in (REF, CUT_RUN):
+            indexed[ar._instance_key(rec)].append(rec)
+    rows = []
+    for cls, variant, keys in _layout_f_columns(meta, "evid"):
+        by = _cut_task_records(r for k in keys for r in indexed[k])
+        matched = set(by[REF]) & set(by[CUT_RUN])
+        row = dict(cls=cls, variant=variant, evidence="evid", matched_n=len(matched))
+        for label, run, other in (("uncut", REF, CUT_RUN), ("cut", CUT_RUN, REF)):
+            records = by[run]
+            unmatched = set(records) - matched
+            def status(rec):
+                value = rec.get("status")
+                return value if value in ("ok", "timeout", "memory", "error") else "unknown"
+            statuses = collections.Counter(status(records[k]) for k in matched)
+            unmatched_statuses = collections.Counter(
+                status(records[k]) for k in unmatched)
+            row.update({f"{label}_attempted": len(records),
+                        f"{label}_complete": sum(r.get("status") == "ok" for r in records.values()),
+                        f"{label}_paired_complete": statuses["ok"],
+                        f"{label}_paired_rate": statuses["ok"] / len(matched) if matched else float("nan"),
+                        f"{label}_unmatched": len(unmatched),
+                        f"{label}_unmatched_complete": unmatched_statuses["ok"]})
+            other_keys = {ar._instance_key(r) for r in by[other].values()}
+            row[f"{label}_unmatched_missing_counterpart"] = sum(
+                ar._instance_key(records[k]) not in other_keys for k in unmatched)
+            row[f"{label}_unmatched_query_mismatch_or_unknown"] = sum(
+                ar._instance_key(records[k]) in other_keys for k in unmatched)
+            for status in ("timeout", "memory", "error", "unknown"):
+                row[f"{label}_paired_{status}"] = statuses[status]
+                row[f"{label}_unmatched_{status}"] = unmatched_statuses[status]
+        rows.append(row)
+    return rows
+
+
+cut_provenance = ar.cut_provenance
+
+
+def _selected_solves(rec):
+    """Unique endpoint summaries; duplicate summaries have unknown provenance."""
+    out = {}
+    for solve in rec.get("cjt_solves") or []:
+        key = (solve.get("atom"), solve.get("sense"))
+        out[key] = solve if key not in out else None
+    return out
+
+
+def cut_sensitivity(recs, meta):
+    """Certified endpoint counts with application and binding kept separate."""
+    indexed = collections.defaultdict(list)
+    for rec in recs:
+        if rec.get("run") in (REF, CUT_RUN):
+            indexed[ar._instance_key(rec)].append(rec)
+    rows = []
+    for ev in ("ev0", "evid"):
+        for cls, variant, keys in _layout_f_columns(meta, ev):
+            by = _cut_task_records(r for k in keys for r in indexed[k])
+            for run in (REF, CUT_RUN):
+                counts = collections.Counter()
+                for identity, rec in by[run].items():
+                    counts["attempted"] += 1
+                    counts["expected_endpoints"] += ar.requested_endpoint_count(rec)
+                    selected = _selected_solves(rec)
+                    other = by[REF].get(identity) if run == CUT_RUN else None
+                    other_cert = (ar.certified_endpoints(other) or {}) if other else {}
+                    other_solves = _selected_solves(other) if other else {}
+                    for atom, pair in (ar.certified_endpoints(rec) or {}).items():
+                        if atom in (rec.get("evidence") or {}):
+                            continue
+                        for i, sense in enumerate(("min", "max")):
+                            if not pair[i]:
+                                continue
+                            counts["numerically_certified"] += 1
+                            provenance = cut_provenance(rec, selected.get((atom, sense)))
+                            application = provenance["application"]
+                            counts[application] += 1
+                            if application == "applied":
+                                counts["applied_" + provenance["binding"]] += 1
+                                counts["applied_validation_" + provenance["validation"]] += 1
+                            independent_uncut = (other_cert.get(atom, (False, False))[i]
+                                and cut_provenance(other, other_solves.get((atom, sense)))["application"] == "no_cut")
+                            counts["with_independently_certified_uncut"] += int(independent_uncut)
+                row = dict(cls=cls, variant=variant, evidence=ev, run=run)
+                for name in ("attempted", "expected_endpoints", "numerically_certified",
+                             "applied", "no_cut", "unknown", "applied_binding",
+                             "applied_nonbinding", "applied_unknown",
+                             "applied_validation_validated", "applied_validation_unvalidated",
+                             "applied_validation_unknown", "with_independently_certified_uncut"):
+                    row[name] = counts[name]
+                row["cut_dependent"] = counts["applied"]
+                row["independent_of_cve_cut"] = counts["no_cut"]
+                rows.append(row)
+    return rows
+
+
+def analysis_audits(E, meta, solved, recs, runs=None):
+    """Population accounting, common-support comparisons, and cut dependence.
+
+    Counts concern attempted tasks in the supplied snapshot, or a larger
+    manifest population supplied to collect(). They never infer that missing
+    records were attempted. Common-support MAEs use identical atom endpoints.
+    """
+    population_runs = list(runs or dict.fromkeys(AUDIT_RUNS + ["exact_ipopt"] + mk.GLOBAL))
+    runs = list(runs or AUDIT_RUNS)
+    indexed = {(ar._instance_key(r), r["run"]): r for r in recs}
+    population_rows, common_rows = [], []
+    for ev in ("ev0", "evid"):
+        for cls, sub, keys in _layout_f_columns(meta, ev):
+            expected = sum(ar.requested_endpoint_count(POPULATION[k]) for k in keys)
+            no_ref = sum(not indexed.get((k, REF), {}).get("marginals")
+                         or indexed.get((k, REF), {}).get("status") not in ("ok", "timeout")
+                         for k in keys)
+            for run in population_runs:
+                statuses = [solved.get((k, run)) for k in keys]
+                valid = sum(len(ar.requested_atoms(POPULATION[k]) & {
+                    a for a, m in (indexed.get((k, run), {}).get("marginals") or {}).items()
+                    if ar.valid_interval(m)}) * 2 for k in keys)
+                population_rows.append(dict(
+                    cls=cls, variant=sub, evidence=ev, run=run,
+                    population_tasks=len(keys), expected_endpoints=expected,
+                    attempted=sum(s is not None for s in statuses),
+                    not_recorded=sum(s is None for s in statuses),
+                    complete=sum(s == "ok" for s in statuses),
+                    timeout=sum(s == "timeout" for s in statuses),
+                    memory=sum(s == "memory" for s in statuses),
+                    error=sum(s == "error" for s in statuses),
+                    missing_reference_tasks=no_ref, valid_returned_endpoints=valid,
+                    scored_lower=sum(len(E.get((k, run), {}).get("lb", [])) for k in keys),
+                    scored_upper=sum(len(E.get((k, run), {}).get("ub", [])) for k in keys)))
+            for side in ("lb", "ub"):
+                matched = []
+                for k in keys:
+                    maps = [E.get((k, run), {}).get(f"{side}_by_atom", {}) for run in runs]
+                    atoms = set.intersection(*(set(m) for m in maps)) if maps else set()
+                    matched.extend((k, a) for a in sorted(atoms))
+                for run in runs:
+                    values = [E[(k, run)][f"{side}_by_atom"][a] for k, a in matched]
+                    common_rows.append(dict(cls=cls, variant=sub, evidence=ev,
+                        side=side, run=run, matched_endpoints=len(values),
+                        matched_base_models=len({ar.bootstrap_cluster_key(k) for k, _a in matched}),
+                        mae=st.mean(values) if values else float("nan")))
+    return population_rows, common_rows, cut_sensitivity(recs, meta)
+
+
+def fixed_evidence_support(E, meta, runs=None):
+    """Sensitivity on common methods and identical unobserved atom queries
+    across evidence levels; report the surviving intersection explicitly."""
+    runs = list(runs or AUDIT_RUNS)
+    rows = []
+    for variant, panel in evidence_panels(meta).items():
+        levels = list(panel)
+        by_file = collections.defaultdict(dict)
+        for level, keys in panel.items():
+            for k in keys:
+                by_file[(k[0], k[2])][level] = k
+        for side in ("lb", "ub"):
+            support = []
+            for levels_by_file in by_file.values():
+                maps = [E.get((levels_by_file[level], run), {}).get(f"{side}_by_atom", {})
+                        for level in levels for run in runs]
+                common = set.intersection(*(set(m) for m in maps)) if maps else set()
+                support.extend((levels_by_file, atom) for atom in sorted(common))
+            for level in levels:
+                for run in runs:
+                    values = [E[(ks[level], run)][f"{side}_by_atom"][a] for ks, a in support]
+                    rows.append(dict(variant=variant, evidence=level, side=side, run=run,
+                        original_model_files=len(by_file), matched_endpoints=len(values),
+                        matched_base_models=len({ar.bootstrap_cluster_key(ks[level]) for ks, _a in support}),
+                        mae=st.mean(values) if values else float("nan")))
+    return rows
 
 
 # ----------------------------------------------------------------------
@@ -341,22 +601,25 @@ def coverage(recs_ref, keys):
 
 SHORT = {"cjt_ipopt": "CJT$_\\mathrm{ip}$", "exact_ipopt": "Exact$_\\mathrm{ip}$",
          "ariel": "ARIEL", "cve": "CVE", "cve_eps_0.1": "CVE$_\\varepsilon$",
-         "ivbp": "IVBP", "cdve": "CDVE", "l2u": "L2U", "cnmc": "CN-MC",
+         "ivbp": "IVBP", "cdve": "CDVE",
          ar.VACUOUS: "vacuous $[0,1]$", "cjt_couenne": "CJT$_\\mathrm{Cou}$",
          "cjt_scip": "CJT$_\\mathrm{SCIP}$"}
 MAIN_RUNS = ["cve", "cdve", "ivbp", "ariel", "cjt_ipopt"]
+AUDIT_RUNS = ["cve", "cve_eps_0.1", "cdve", "ivbp", "ariel", "cjt_ipopt"]
 ALL_RUNS = ["cjt_ipopt", "exact_ipopt", "ariel", "cve", "cve_eps_0.1", "ivbp",
-            "cdve", "l2u", "cnmc", ar.VACUOUS]
+            "cdve", ar.VACUOUS]
 
 
 def fmt(mean, ci, solved=None, runs=None):
     if mean is None or (isinstance(mean, float) and math.isnan(mean)):
         return "--"
     s = f"{mean:.3f}"
-    if ci is not None and not math.isnan(ci):
-        s += f"$_{{\\pm{ci:.3f}}}$"
     if runs and solved is not None and solved < 0.995 * runs:
         s += f"$^{{{100 * solved / runs:.0f}}}$"
+    if ci is not None and all(math.isfinite(x) for x in ci):
+        # A second line keeps eight endpoint columns legible at page width.
+        s = (r"\shortstack[r]{" + s + r"\\[-1pt]{\scriptsize $"
+             + f"[{ci[0]:.3f},{ci[1]:.3f}]" + r"$}}")
     return s
 
 
@@ -496,7 +759,7 @@ def _layout_f_columns(meta, ev="ev0"):
 # instances and the reference certifies no bound beyond 6 voters.
 F_REALISTIC = [c for c in REALISTIC_PAPER if c != "Supreme Court"]
 F_MAE_RUNS = ["cjt_ipopt", "ariel", "cve", "cve_eps_0.1", "ivbp", "cdve",
-              "l2u", "cnmc", ar.VACUOUS]
+              ar.VACUOUS]
 F_TIME_RUNS = [REF] + F_MAE_RUNS[:-1]
 
 
@@ -560,9 +823,13 @@ def table_instances(meta, ref_by_key, path):
         if g != prev:
             body.append([f"\\multicolumn{{8}}{{l}}{{\\emph{{{g}}}}}"])
             prev = g
-        recs = [ref_by_key[k] for k in keys if k in ref_by_key]
+        recs = [POPULATION.get(k) or ref_by_key[k] for k in keys
+                if k in POPULATION or k in ref_by_key]
         n = [r["num_vars"] for r in recs if r.get("num_vars") is not None]
-        w = [r["nlp_stats"]["max_cluster_atoms"] - 1 for r in recs
+        # Constructed widths belong to CJT, not the method selected as the
+        # generic population exemplar (which may have no cluster statistics).
+        width_recs = [ref_by_key[k] for k in keys if k in ref_by_key]
+        w = [r["nlp_stats"]["max_cluster_atoms"] - 1 for r in width_recs
              if (r.get("nlp_stats") or {}).get("max_cluster_atoms")]
         sent = [_n_sentences(k[2]) for k in keys]
         name = {"BN": "BN-based", "Emer.": "Emergency", "Health.": "Healthcare",
@@ -725,7 +992,7 @@ def summary_numbers(E, meta, solved, ref_by_key):
     for t in ("Rktree", "Rdag"):
         note(f"sumcvesolved{t}", f"{solved_pct(t, 'cve'):.0f}")
     note("sumloopyR", rng([mae(t, r) for t in ("Rktree", "Rdag")
-                           for r in ("ivbp", "l2u")]))
+                           for r in ("ivbp",)]))
     note("sumarielRloopy", rng([mae(t, "ariel") for t in ("Rktree", "Rdag")]))
     # almost-realizable: every compiled method loose
     note("sumcompNR", rng([mae(t, r) for t in nrtags for r in _SUM_COMPILED]))
@@ -779,37 +1046,95 @@ def _tabular(path, cols, header, rows, groups=None):
         f.write("\\bottomrule\n\\end{tabular}\n")
 
 
+def table_support_sensitivity(common_rows, fixed_rows, path):
+    """Publish the existing six-method intersections without re-pairing data.
+
+    The CSV summaries remain the source of the displayed counts and MAEs.
+    Common-method support may change with evidence; fixed-evidence support
+    holds across all four displayed levels. Lower/upper supports are separate.
+    """
+    common = {(r["variant"], r["evidence"], r["side"], r["run"]): r
+              for r in common_rows if r["cls"] == "Realistic"}
+    fixed = {(r["variant"], r["evidence"], r["side"], r["run"]): r
+             for r in fixed_rows}
+
+    def cells(index, variant, evidence):
+        result = []
+        for side in ("lb", "ub"):
+            rows = [index[(variant, evidence, side, run)] for run in AUDIT_RUNS]
+            counts = {(r["matched_endpoints"], r["matched_base_models"]) for r in rows}
+            if len(counts) != 1:
+                raise ValueError("Sensitivity summaries do not share method support")
+            endpoints, bases = counts.pop()
+            result.append(f"{endpoints:,} ({bases:,})")
+            for run in ("cve", "ariel"):
+                value = index[(variant, evidence, side, run)]["mae"]
+                result.append(f"{value:.5f}" if math.isfinite(value) else "--")
+        return result
+
+    body = [[r"\multicolumn{8}{l}{\emph{(a) Common query endpoints across methods}}"]]
+    for variant, label in (("BN", "BN-based"), ("Emer.", "Emergency"),
+                           ("Health.", "Healthcare"), ("Oper.", "Operations")):
+        for evidence, evlabel in (("ev0", "none"), ("evid", "pooled")):
+            body.append([label, evlabel] + cells(common, variant, evidence))
+    body += ["MID", [r"\multicolumn{8}{l}{\emph{(b) Fixed query endpoints across methods and evidence levels}}"]]
+    levels = (("ev0", "$0$"), ("ev1", "$1$"), ("ev3", "$3$"),
+              ("evp10", r"$\lceil0.1n\rceil$"))
+    for variant, label in (("D", "Dense synthetic"), ("real", "Realistic")):
+        # A fixed-support claim must not silently mix different populations.
+        for side in ("lb", "ub"):
+            counts = {(fixed[(variant, ev, side, run)]["matched_endpoints"],
+                       fixed[(variant, ev, side, run)]["matched_base_models"])
+                      for ev, _ in levels for run in AUDIT_RUNS}
+            if len(counts) != 1:
+                raise ValueError("Fixed-evidence support changes across displayed levels")
+        for evidence, evlabel in levels:
+            body.append([label, evlabel] + cells(fixed, variant, evidence))
+        files = {fixed[(variant, ev, side, run)]["original_model_files"]
+                 for ev, _ in levels for side in ("lb", "ub") for run in AUDIT_RUNS}
+        if len(files) != 1:
+            raise ValueError("Fixed-evidence summaries disagree on original model files")
+        note("support" + ("dense" if variant == "D" else "real") + "files",
+             f"{files.pop():,}")
+    bases = [fixed[("real", "ev0", side, "cve")]["matched_base_models"]
+             for side in ("lb", "ub")]
+    note("supportrealmodels", str(min(bases)) if min(bases) == max(bases)
+         else f"{min(bases)}\\mbox{{--}}{max(bases)}")
+    _tabular(path, "llrrrrrr",
+             ["Population", "Evidence", "$N$ ($B$)", "CVE", "ARIEL",
+              "$N$ ($B$)", "CVE", "ARIEL"], body,
+             [("", 2), ("Lower endpoint", 3), ("Upper endpoint", 3)])
+
+
 def table_cert(recs, meta, solved):
-    """Certification per problem (sub)class of Table 3: share of instances
-    with every bound certified within the hour, for CJT (SCIP) without and
-    with evidence, CJT with the CVE objective cut under evidence, and the
-    2^n joint program (n <= 15, over the instances it was run on)."""
-    def rate(keys, run):
+    """Completed/attempted, with a shared matched evidence denominator."""
+    def fraction(keys, run):
         st_ = [solved.get((k, run)) for k in keys]
         st_ = [x for x in st_ if x is not None]
-        return pct(sum(x == "ok" for x in st_) / len(st_)) if st_ else "--"
-    ev_cols = {(g, sub): k for g, sub, k in _layout_f_columns(meta, "evid")}
+        return f"{sum(x == 'ok' for x in st_)}/{len(st_)}" if st_ else "--"
+    comparisons = {(r["cls"], r["variant"]): r for r in paired_cut_comparison(recs, meta)}
     name = {"BN": "BN-based", "Emer.": "Emergency", "Health.": "Healthcare",
             "Oper.": "Operations"}
     body, prev = [], None
     for g, sub, k0 in _layout_f_columns(meta, "ev0"):
         if g != prev:
-            body.append([f"\\multicolumn{{7}}{{l}}{{\\emph{{{g}}}}}"])
+            body.append([f"\\multicolumn{{6}}{{l}}{{\\emph{{{g}}}}}"])
             prev = g
-        k1 = ev_cols.get((g, sub), [])
-        body.append(["\\quad " + name.get(sub, sub), rate(k0, REF),
-                     rate(k1, REF), rate(k1, "cjt_scip_cut"),
-                     rate(k0, "exact_scip"), str(len(k0)),
-                     str(len(k1)) if k1 else "--"])
+        comparison = comparisons.get((g, sub), {})
+        n = comparison.get("matched_n", 0)
+        body.append(["\\quad " + name.get(sub, sub), fraction(k0, REF),
+                     str(n),
+                     f"{comparison['uncut_paired_complete']}/{n}" if n else "--",
+                     f"{comparison['cut_paired_complete']}/{n}" if n else "--",
+                     fraction(k0, "exact_scip")])
 
     def two(a, b):              # two-line column header
         return f"\\begin{{tabular}}[b]{{@{{}}c@{{}}}}{a}\\\\{b}\\end{{tabular}}"
-    _tabular(os.path.join(OUT, "class-cert.tex"), "lcccccc",
-             ["", two("no", "evidence"), two("with", "evidence"),
-              two("evidence,", "CVE cut"), two("no", "evidence"),
-              two("no", "evidence"), two("with", "evidence")],
-             body, [("", 1), ("CJT (SCIP)", 3), ("Exact (SCIP)", 1),
-                    ("instances", 2)])
+    _tabular(os.path.join(OUT, "class-cert.tex"), "lccccc",
+             ["", two("no", "evidence"), "$N$", "uncut", "CVE cut",
+              two("no", "evidence")],
+             body, [("", 1), ("CJT (SCIP)", 1),
+                    ("CJT (SCIP), paired evidence", 3), ("Exact (SCIP)", 1)])
 
 
 def _pct_cov(cv):
@@ -877,7 +1202,7 @@ def table_matrix(E, meta, solved, rows, path, runs=MAIN_RUNS):
              [("", 2)] + [(SHORT[r], 2) for r in runs])
 
 
-BN_RUNS = ["cjt_ipopt", "ariel", "cve", "cdve", "ivbp", "l2u", "cnmc"]
+BN_RUNS = ["cjt_ipopt", "ariel", "cve", "cdve", "ivbp"]
 
 
 def table_bn(E, meta, solved, ref_by_key, bn, path_stem):
@@ -899,7 +1224,8 @@ def table_bn(E, meta, solved, ref_by_key, bn, path_stem):
              [("", 1)] + [(SHORT[r], 2) for r in BN_RUNS])
     body = []
     for nm, ks in rows:
-        line = [nm, str(ref_by_key[ks[0]].get("num_vars", "--")),
+        line = [nm, str((POPULATION.get(ks[0]) or ref_by_key.get(ks[0], {}))
+                       .get("num_vars", "--")),
                 pct(coverage(ref_by_key, ks))]
         for run in [REF] + BN_RUNS:
             st_ = solved.get((ks[0], run))
@@ -958,10 +1284,11 @@ def table_engines(recs, meta, solved, path_stem):
                 ce = ne = 0
                 for r in rs:
                     evs = set(r.get("evidence") or {})
+                    ne += ar.requested_endpoint_count(r)
                     for a, (lo, hi) in (ar.certified_endpoints(r) or
                                         {}).items():
                         if a not in evs:
-                            ce, ne = ce + int(lo) + int(hi), ne + 2
+                            ce += int(lo) + int(hi)
                 stats[(e, g, sub)] = (
                     len(rs), sum(r["status"] == "ok" for r in rs) / len(rs),
                     ce / ne if ne else float("nan"),
@@ -1030,8 +1357,8 @@ def table_stats(E, meta, solved, ev="ev0"):
     """Paired Wilcoxon of per-instance MAE, ARIEL against CVE, lower and
     upper bound separately (instances both solved), for the problem
     (sub)classes of Table 3. With evidence (ev="evid") the evidence levels of
-    one instance file are not independent, so its differences are averaged
-    over them and each file is one pair."""
+    one base model are not independent, so its differences are averaged
+    over them and each base model is one pair."""
     from scipy.stats import wilcoxon
     body, prev = [], None
     name = {"BN": "BN-based", "Emer.": "Emergency", "Health.": "Healthcare",
@@ -1046,7 +1373,7 @@ def table_stats(E, meta, solved, ev="ev0"):
             for k in keys:
                 a, c = E.get((k, "ariel")), E.get((k, "cve"))
                 if a and c and a[side] and c[side]:
-                    per_file[(k[0], k[2])].append(
+                    per_file[ar.bootstrap_cluster_key(k)].append(
                         sum(a[side]) / len(a[side])
                         - sum(c[side]) / len(c[side]))
             d = [sum(v) / len(v) for v in per_file.values()]
@@ -1128,7 +1455,7 @@ def _ev_panel(ax, E, solved, ref_by_key, panel, side, ticks=True,
     ax.set_xticks(xs)
     ax.set_xlim(-0.25, len(xs) - 0.75)
     if ticks:
-        cov = [coverage(ref_by_key, panel[lv]) for lv in levels]
+        cov = [coverage(ref_by_key, panel[lv], side=side) for lv in levels]
         ax.set_xticklabels([f"{xlab[lv]}\n{100 * cv:.0f}%"
                             for lv, cv in zip(levels, cov)], fontsize=fontsize)
     else:
@@ -1264,13 +1591,15 @@ def fig_cactus(keep, meta, solved, ref_by_key):
     plt.close(fig)
 
 
-# Figure cactus-cjt: CJT (SCIP) coverage on R, D, NR and the application LCNs
+# Figure cactus-cjt: CJT (SCIP) coverage on R, D, NR and the realistic LCNs
+# (BN-based and the three application domains)
 CJT_COVER_GROUPS = (
     ("Synthetic LCNs", (
         ("R", lambda m: m["cls"] in TOPO.values() and m["sub"] == "sparse"),
         ("D", lambda m: m["cls"] in TOPO.values() and m["sub"] == "dense"),
         ("NR", lambda m: m["cls"] == "Almost-realizable"))),
     ("Realistic LCNs", (
+        ("BN-based", lambda m: m["cls"] == "BN-based (IJCAI 2023)"),
         ("Emergency response", lambda m: m["cls"] == "Emergency response"
          and m["sub"] == "chain-graph reading"),
         ("Healthcare", lambda m: m["cls"] == "Healthcare"
@@ -1283,14 +1612,14 @@ CJT_COVER_GROUPS = (
 def fig_cactus_cjt(meta, solved):
     """Column width, no evidence: share of instances on which CJT (SCIP)
     certifies every bound within t seconds, inconsistent ones excluded; one
-    panel for the synthetic (R, D, NR) and one for the realistic application
-    LCNs (Emergency response, Healthcare, Operations); one curve per class
+    panel for the synthetic (R, D, NR) and one for the realistic LCNs
+    (BN-based, Emergency response, Healthcare, Operations); one curve per class
     (each distinct LCN once per class) and a black curve for the whole panel
     (each distinct LCN once). Writes
     the cactuscjt... macros (counts per panel)."""
     import matplotlib.pyplot as plt
     ev0 = [k for k, m in meta.items() if k[1] == "ev0" and m.get("cls")]
-    fig, axes = plt.subplots(1, 2, figsize=(3.4, 2.5), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(3.4, 2.65), sharey=True)
     for ax, (title, groups), tag in zip(axes, CJT_COVER_GROUPS,
                                         ("syn", "real")):
         curves, union = [], {}
@@ -1331,7 +1660,7 @@ def fig_cactus_cjt(meta, solved):
                   handletextpad=0.4, labelspacing=0.2, borderaxespad=0)
     axes[0].set_ylabel("instances fully certified [%]", fontsize=6.5,
                        color=mk.INK)
-    fig.subplots_adjust(left=0.14, right=0.98, top=0.91, bottom=0.37,
+    fig.subplots_adjust(left=0.14, right=0.98, top=0.915, bottom=0.40,
                         wspace=0.1)
     mk._save(fig, FIG, "cactus-cjt")
     plt.close(fig)
@@ -1388,18 +1717,16 @@ def fig_nr(E, meta, solved):
                     col, mark, ls = mk.STYLE[run]
                     cs = [cell_stats(E, solved, groups[mm], run) for mm in ms]
                     y = np.array([x[f"mae_{side}"] for x in cs])
-                    e = np.array([0 if math.isnan(x[f"ci_{side}"]) else
-                                  x[f"ci_{side}"] for x in cs])
+                    lo, hi = _ci_band(cs, side)
                     ok = ~np.isnan(y)
                     if not ok.any():
                         continue
                     xs = np.array(ms)[ok]
-                    top = max(top, float(np.max(y[ok] + e[ok])))
+                    top = max(top, float(np.max(hi[ok])))
                     ax.plot(xs, y[ok], color=col, marker=mark, linestyle=ls,
                             lw=1.4, ms=4, mec="white", mew=0.6, zorder=3,
                             label=mk.lab(run))
-                    ax.fill_between(xs, np.maximum(0, y[ok] - e[ok]),
-                                    y[ok] + e[ok], color=col, alpha=0.12,
+                    ax.fill_between(xs, lo[ok], hi[ok], color=col, alpha=0.12,
                                     lw=0)
                 ax.set_xticks(ms)
                 mk._style_axes(ax)
@@ -1454,18 +1781,16 @@ def fig_size(E, meta, solved, sub="dense", name="class-size"):
                 col, mark, ls = mk.STYLE[run]
                 vals = [cell_stats(E, solved, pts[n], run) for n in ns]
                 y = np.array([v[f"mae_{side}"] for v in vals])
-                e = np.array([0 if math.isnan(v[f"ci_{side}"]) else
-                              v[f"ci_{side}"] for v in vals])
+                lo, hi = _ci_band(vals, side)
                 ok = ~np.isnan(y)
                 if not ok.any():
                     continue
                 xs = np.array(ns)[ok]
-                top = max(top, float(np.max(y[ok] + e[ok])))
+                top = max(top, float(np.max(hi[ok])))
                 ax.plot(xs, y[ok], color=col, marker=mark, linestyle=ls,
                         lw=1.4, ms=4, mec="white", mew=0.6, zorder=3,
                         label=mk.lab(run))
-                ax.fill_between(xs, np.maximum(0, y[ok] - e[ok]),
-                                y[ok] + e[ok], color=col, alpha=0.12, lw=0)
+                ax.fill_between(xs, lo[ok], hi[ok], color=col, alpha=0.12, lw=0)
             ax.set_xscale("log")
             ax.set_xticks([5, 10, 20, 50, 100])
             ax.set_xticklabels(["5", "10", "20", "50", "100"])
@@ -1498,7 +1823,7 @@ def fig_size(E, meta, solved, sub="dense", name="class-size"):
 # macro written here, on the same instance keys as the tables, so the text
 # follows the archive. Keys are letters only (write_numbers maps digits).
 
-COMPILED = ["cve", "cve_eps_0.1", "ivbp", "cdve", "l2u"]
+COMPILED = ["cve", "cve_eps_0.1", "ivbp", "cdve"]
 
 
 def m2(x):
@@ -1549,6 +1874,50 @@ def _ref_widths(meta, ref_by_key, pred):
     return ws
 
 
+def cut_comparison_numbers(recs, meta):
+    """Numerical prose from exactly the summaries used by the table/CSVs."""
+    paired = {(r["cls"], r["variant"]): r for r in paired_cut_comparison(recs, meta)}
+    dense = [(t, "D") for t in ("Trees", "Polytrees", "$k$-Trees", "DAGs")]
+    apps = [("Realistic", s) for s in ("Emer.", "Health.", "Oper.")]
+    real = [("Realistic", "BN")] + apps
+
+    def rates(keys, method):
+        return [paired[k][f"{method}_paired_rate"] for k in keys if k in paired]
+
+    for tag, keys, method in (
+            ("certevD", dense, "uncut"), ("certevDcut", dense, "cut"),
+            ("certevDcutnok", [k for k in dense if k[0] != "$k$-Trees"], "cut"),
+            ("certevkD", [("$k$-Trees", "D")], "uncut"),
+            ("certevkDcut", [("$k$-Trees", "D")], "cut"),
+            ("certevreal", real, "uncut"),
+            ("certevBN", [("Realistic", "BN")], "uncut"),
+            ("certevBNcut", [("Realistic", "BN")], "cut"),
+            ("certevappscut", apps, "cut")):
+        values = rates(keys, method)
+        note(tag, rng(values, pc) if values else "--")
+    for cls, tag in (("Trees", "tree"), ("Polytrees", "polytree")):
+        row = paired.get((cls, "D"))
+        if row:
+            for field, suffix in (("matched_n", "n"), ("uncut_paired_complete", "uncut"),
+                                  ("cut_paired_complete", "cut"),
+                                  ("cut_unmatched", "cutonly")):
+                note(f"paired{tag}{suffix}", f"{row[field]:,}")
+    counts = collections.Counter()
+    for row in cut_sensitivity(recs, meta):
+        if row["evidence"] == "evid" and row["run"] == CUT_RUN:
+            counts.update({k: v for k, v in row.items() if isinstance(v, int)})
+    for tag, field in (("cutcertified", "numerically_certified"),
+                       ("cutapplied", "applied"), ("cutnocut", "no_cut"),
+                       ("cutunknown", "unknown"), ("cutbinding", "applied_binding"),
+                       ("cutnonbinding", "applied_nonbinding"),
+                       ("cutunknownbinding", "applied_unknown"),
+                       ("cutindependentuncut", "with_independently_certified_uncut")):
+        note(tag, f"{counts[field]:,}")
+    total = counts["numerically_certified"]
+    note("cutbindingpct", pc(counts["applied_binding"] / total) if total else "--")
+    note("cutappliedpct", pc(counts["applied"] / total) if total else "--")
+
+
 def prose_numbers(keep, E, meta, solved, ref_by_key):
     topo = ("Trees", "Polytrees", "$k$-Trees", "DAGs")
     c0, c1 = _cols(meta, "ev0"), _cols(meta, "evid")
@@ -1567,7 +1936,7 @@ def prose_numbers(keep, E, meta, solved, ref_by_key):
             note(f"width{tag}geeight", pc(sum(w >= 0.8 for w in ws) / len(ws)))
     # --- consistency
     incons = {(b, i) for (b, i), v in ar.load_consistency(
-        os.path.join(REPO, "results")).items() if v == "inconsistent"
+        RESULTS_DIR).items() if v == "inconsistent"
         and b in ("chain_graph_tau", "cg_lp", "cg_nonconvex")}
     note("inconsapp", str(len({fingerprint(i) for _b, i in incons})))
     # --- CJT structure and SCIP numerics (every CJT (SCIP) run scored)
@@ -1596,29 +1965,7 @@ def prose_numbers(keep, E, meta, solved, ref_by_key):
                           for s in apps], pc))
     note("certDall", "every" if all(_rate(c0[(t, "D")], REF, solved) == 1
                                     for t in topo[:3]) else "not every")
-    dense = [(t, "D") for t in topo]
-    note("certevD", rng([_rate(c1[c], REF, solved) for c in dense], pc))
-    note("certevDcut", rng([_rate(c1[c], "cjt_scip_cut", solved)
-                            for c in dense], pc))
-    note("certevDcutnok", rng([_rate(c1[c], "cjt_scip_cut", solved)
-                               for c in dense if c[0] != "$k$-Trees"], pc))
-    note("certevkD", pc(_rate(c1[("$k$-Trees", "D")], REF, solved)))
-    note("certevkDcut", pc(_rate(c1[("$k$-Trees", "D")], "cjt_scip_cut",
-                                 solved)))
-    note("certevreal", rng([_rate(c1[("Realistic", s)], REF, solved)
-                            for s in real], pc))
-    note("certevBN", pc(_rate(c1[("Realistic", "BN")], REF, solved)))
-    note("certevBNcut", pc(_rate(c1[("Realistic", "BN")], "cjt_scip_cut",
-                                 solved)))
-    note("certevappscut", rng([_rate(c1[("Realistic", s)], "cjt_scip_cut",
-                                     solved) for s in apps], pc))
-    # CVE-cut certificates that rest on a binding cut
-    cut = [s for r in keep if r["run"] == "cjt_scip_cut"
-           for s in r.get("cjt_solves") or [] if s.get("certified")]
-    note("cutcertified", f"{len(cut):,}")
-    note("cutbinding", f"{sum(bool(s.get('cut_binding')) for s in cut):,}")
-    note("cutbindingpct", pc(sum(bool(s.get("cut_binding")) for s in cut)
-                             / len(cut)))
+    cut_comparison_numbers(keep, meta)
     # --- cactus (Figure main)
     small = [b for b in mk.FR + mk.DENSE if "small" in b]
     sub = mk.subset(keep, ev="ev0", benches=small)
@@ -1660,7 +2007,7 @@ def prose_numbers(keep, E, meta, solved, ref_by_key):
             okk = [r["total_time"] for r in g[k_] if r["status"] == "ok"]
             note(f"sweep{tag}time{t_}", _num(st.mean(okk)) if okk else "--")
     incons_all = {(b, i) for (b, i), v in ar.load_consistency(
-        os.path.join(REPO, "results")).items() if v == "inconsistent"}
+        RESULTS_DIR).items() if v == "inconsistent"}
     nc = [r for r in cj if r["benchmark"] == "cg_nonconvex"
           and ar.evidence_level(r) == "ev0"
           and (r["benchmark"], r["instance"]) not in incons_all]
@@ -1699,13 +2046,13 @@ def prose_numbers(keep, E, meta, solved, ref_by_key):
     def maev(g, s, run, side):
         return cs(c1[(g, s)], run)[f"mae_{side}"]
     note("evcompappslb", rng([maev("Realistic", s, r, "lb") for s in apps
-                              for r in COMPILED if r != "l2u"]))
+                              for r in COMPILED]))
     note("evcompappsub", rng([maev("Realistic", s, r, "ub") for s in apps
-                              for r in COMPILED if r != "l2u"]))
+                              for r in COMPILED]))
     note("evcomprealub", rng([maev("Realistic", "BN", r, "ub")
-                              for r in COMPILED if r != "l2u"]))
+                              for r in COMPILED]))
     note("evcomprealalllb", rng([maev("Realistic", s, r, "lb") for s in real
-                                 for r in COMPILED if r != "l2u"]))
+                                 for r in COMPILED]))
     note("evarielappslb", rng([maev("Realistic", s, "ariel", "lb")
                                for s in apps]))
     note("evarielappsub", rng([maev("Realistic", s, "ariel", "ub")
@@ -1731,19 +2078,11 @@ def prose_numbers(keep, E, meta, solved, ref_by_key):
     note("evarielsynub", rng([maev(t, v, "ariel", "ub") for t, v in syn
                               if v != "R"]))
     note("evarielsynRlb", rng([maev(t, "R", "ariel", "lb") for t in topo]))
-    note("evcnmc", rng([maev(g, s, "cnmc", side) for (g, s) in c1
-                        for side in ("lb", "ub")]))
     # realistic panel of Figure evidence-main: upper bounds certified at K=3
     panels = evidence_panels(meta)
     if "real" in panels and "ev3" in panels["real"]:
-        ce = ne = 0
-        for k in panels["real"]["ev3"]:
-            r = ref_by_key.get(k)
-            ev = set(r.get("evidence") or {})
-            for a, (_lo, hi) in (ar.certified_endpoints(r) or {}).items():
-                if a not in ev:
-                    ce, ne = ce + int(hi), ne + 1
-        note("evrealthreeub", pc(ce / ne))
+        note("evrealthreeub", pc(coverage(
+            ref_by_key, panels["real"]["ev3"], side="ub")))
     # --- Wilcoxon, ARIEL vs CVE, application domains (largest p)
     from scipy.stats import wilcoxon
     ps = []
@@ -1954,21 +2293,41 @@ def _nr_curves(E, meta, solved):
 _REC = {}
 
 
-def main():
+def main(argv=None):
+    global OUT, FIG, CSV, RESULTS_DIR
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--results-dir", default=os.path.join(REPO, "results"))
+    parser.add_argument("--output-dir", default=HERE)
+    args = parser.parse_args(argv)
+    RESULTS_DIR = os.path.abspath(args.results_dir)
+    output_dir = os.path.abspath(args.output_dir)
+    OUT, FIG = os.path.join(output_dir, "outputs_v2"), os.path.join(output_dir, "figs_v2")
+    CSV = os.path.join(OUT, "csv")
+    NUMBERS.clear()
     import matplotlib
     matplotlib.use("Agg")
     for d in (OUT, FIG, CSV):
         os.makedirs(d, exist_ok=True)
-    _recs, keep, _cons = mk.load(os.path.join(REPO, "results"))
+    _recs, keep, _cons = mk.load(RESULTS_DIR)
     E, meta, solved = collect(keep)
     ref_by_key = {}
     for r in keep:
-        if r["run"] == REF and r["status"] in ("ok", "timeout"):
+        if r["run"] == REF:
             ref_by_key[ar._instance_key(r)] = r
-    print(f"{len(meta)} scored instance-levels")
+    print(f"{len(meta)} attempted/planned instance-levels")
     _REC.clear()
     _REC.update({(ar._instance_key(r), r["run"]): r for r in keep
                  if r["status"] == "ok"})
+    population_rows, common_rows, cut_rows = analysis_audits(E, meta, solved, keep)
+    fixed_rows = fixed_evidence_support(E, meta)
+    for name, rows in (("population_audit", population_rows),
+                       ("common_support", common_rows), ("cut_sensitivity", cut_rows)):
+        ar.write_csv(rows, os.path.join(CSV, name + ".csv"))
+    ar.write_csv(fixed_rows, os.path.join(CSV, "fixed_evidence_support.csv"))
+    table_support_sensitivity(common_rows, fixed_rows,
+                              os.path.join(OUT, "class-support-sensitivity.tex"))
+    ar.write_csv(paired_cut_comparison(keep, meta),
+                 os.path.join(CSV, "paired_cut_comparison.csv"))
 
     # appendix: one table per variant (R, D, NR, realistic) and evidence
     for ev, tag in (("ev0", "ev0"), ("evid", "ev")):

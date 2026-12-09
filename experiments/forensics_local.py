@@ -4,7 +4,8 @@ For every (instance, evidence level) of a CSV with columns benchmark,
 evidence_level, instance, atom (a guarantee-violations CSV of
 make_artifacts.py, or its engine-disagreement CSV), re-solve only the flagged
 atoms with ``cjt_scip_ft1e-09``: SCIP numerics/feastol 1e-9, every primal
-point re-checked in exact rational arithmetic (``exact_check`` per solve).
+point's residuals evaluated in rational arithmetic (``exact_check`` per solve,
+with a numerical acceptance tolerance, not an exact-feasibility certificate).
 The evidence is taken from the instance's own ``cjt_scip`` record, so the
 problem is identical. Records go to
 
@@ -19,8 +20,8 @@ need checking, which keeps an evidence instance within minutes.
 
 ``--run`` picks another tight re-solve, e.g. ``cjt_scip_ft1e-08`` for the
 endpoints on which SCIP aborts at 1e-9 (LP Error -6); make_artifacts.py
-reads every ``cjt_scip_ft*`` re-solve and prefers a certified, exactly
-checked one.
+reads every ``cjt_scip_ft*`` re-solve and prefers a numerically certified one
+whose rationally evaluated residuals pass the documented check tolerance.
 """
 import argparse
 import collections

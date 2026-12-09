@@ -1,0 +1,17 @@
+cls,variant,evidence,matched_n,uncut_attempted,uncut_complete,uncut_paired_complete,uncut_paired_rate,uncut_unmatched,uncut_unmatched_complete,uncut_unmatched_missing_counterpart,uncut_unmatched_query_mismatch_or_unknown,uncut_paired_timeout,uncut_unmatched_timeout,uncut_paired_memory,uncut_unmatched_memory,uncut_paired_error,uncut_unmatched_error,uncut_paired_unknown,uncut_unmatched_unknown,cut_attempted,cut_complete,cut_paired_complete,cut_paired_rate,cut_unmatched,cut_unmatched_complete,cut_unmatched_missing_counterpart,cut_unmatched_query_mismatch_or_unknown,cut_paired_timeout,cut_unmatched_timeout,cut_paired_memory,cut_unmatched_memory,cut_paired_error,cut_unmatched_error,cut_paired_unknown,cut_unmatched_unknown
+Trees,R,evid,300,300,98,98,0.32666667,0,0,0,0,202,0,0,0,0,0,0,0,300,121,121,0.40333333,0,0,0,0,179,0,0,0,0,0,0,0
+Trees,D,evid,300,300,59,59,0.19666667,0,0,0,0,241,0,0,0,0,0,0,0,420,169,169,0.56333333,120,0,120,0,131,120,0,0,0,0,0,0
+Trees,NR,evid,660,660,69,69,0.10454545,0,0,0,0,591,0,0,0,0,0,0,0,660,131,131,0.19848485,0,0,0,0,529,0,0,0,0,0,0,0
+Polytrees,R,evid,300,300,64,64,0.21333333,0,0,0,0,236,0,0,0,0,0,0,0,300,133,133,0.44333333,0,0,0,0,167,0,0,0,0,0,0,0
+Polytrees,D,evid,300,300,39,39,0.13,0,0,0,0,261,0,0,0,0,0,0,0,420,170,170,0.56666667,120,0,120,0,130,120,0,0,0,0,0,0
+Polytrees,NR,evid,660,660,18,18,0.02727273,0,0,0,0,642,0,0,0,0,0,0,0,660,104,104,0.15757576,0,0,0,0,556,0,0,0,0,0,0,0
+$k$-Trees,R,evid,300,300,274,274,0.91333333,0,0,0,0,21,0,5,0,0,0,0,0,300,272,272,0.90666667,0,0,0,0,23,0,5,0,0,0,0,0
+$k$-Trees,D,evid,300,300,24,24,0.08,0,0,0,0,272,0,4,0,0,0,0,0,300,55,55,0.18333333,0,0,0,0,242,0,3,0,0,0,0,0
+$k$-Trees,NR,evid,660,660,286,286,0.43333333,0,0,0,0,364,0,10,0,0,0,0,0,660,285,285,0.43181818,0,0,0,0,365,0,10,0,0,0,0,0
+DAGs,R,evid,300,300,95,95,0.31666667,0,0,0,0,205,0,0,0,0,0,0,0,300,168,168,0.56,0,0,0,0,132,0,0,0,0,0,0,0
+DAGs,D,evid,300,300,24,24,0.08,0,0,0,0,276,0,0,0,0,0,0,0,300,150,150,0.5,0,0,0,0,150,0,0,0,0,0,0,0
+DAGs,NR,evid,840,840,142,142,0.16904762,0,0,0,0,698,0,0,0,0,0,0,0,840,235,235,0.2797619,0,0,0,0,605,0,0,0,0,0,0,0
+Realistic,BN,evid,30,30,4,4,0.13333333,0,0,0,0,26,0,0,0,0,0,0,0,30,8,8,0.26666667,0,0,0,0,22,0,0,0,0,0,0,0
+Realistic,Emer.,evid,379,379,36,36,0.09498681,0,0,0,0,309,0,34,0,0,0,0,0,379,37,37,0.09762533,0,0,0,0,308,0,34,0,0,0,0,0
+Realistic,Health.,evid,355,355,27,27,0.07605634,0,0,0,0,305,0,23,0,0,0,0,0,355,27,27,0.07605634,0,0,0,0,306,0,22,0,0,0,0,0
+Realistic,Oper.,evid,87,87,9,9,0.10344828,0,0,0,0,77,0,1,0,0,0,0,0,87,9,9,0.10344828,0,0,0,0,77,0,1,0,0,0,0,0

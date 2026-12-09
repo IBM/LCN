@@ -160,6 +160,24 @@ def test_fptas_inner_bounds_within_one_plus_eps(path, with_evidence):
             assert hi / (1 + eps) - _TOL <= ahi <= hi + _TOL, (a, eps)
 
 
+@pytest.mark.parametrize("epsilon", [None, 0.01, 0.1, 1.0])
+def test_impossible_evidence_convention_and_possible_evidence_control(tmp_path,
+                                                                    epsilon):
+    # Independent A is fair and E is always false. The same compiled model
+    # must return the empty-query convention at E=1 and the fair marginal at
+    # E=0, for both exact elimination and every reported approximation budget.
+    path = tmp_path / "impossible_evidence.lcn"
+    path.write_text("a: 0.5 <= P(A) <= 0.5 ; True\n"
+                    "e: 0.0 <= P(E) <= 0.0 ; True\n")
+    cnv, _ = _cnv(str(path))
+    for evidence, expected in [({"E": 1}, (0.0, 1.0)),
+                               ({"E": 0}, (0.5, 0.5))]:
+        result = _quiet(CredalVE(cnv).run, evidence=evidence,
+                        epsilon=epsilon, verbosity=0)
+        lo, hi = result["A"][0][1], result["A"][1][1]
+        assert (lo, hi) == pytest.approx(expected, abs=_TOL)
+
+
 def test_epsilon_zero_and_none_are_exact():
     cnv, _ = _cnv(os.path.join(_ROOT, "examples", "alarm.lcn"))
     a = _quiet(CredalVE(cnv).run, evidence={"E": 1}, verbosity=0)

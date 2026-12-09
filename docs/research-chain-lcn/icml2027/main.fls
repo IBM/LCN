@@ -2,7 +2,7 @@ PWD /Users/radu/git/IBM/LCN/docs/research-chain-lcn/icml2027
 INPUT /usr/local/texlive/2026/texmf.cnf
 INPUT /usr/local/texlive/2026/texmf-dist/web2c/texmf.cnf
 INPUT /usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt
-INPUT /Users/radu/git/IBM/LCN/docs/research-chain-lcn/icml2027/main.tex
+INPUT main.tex
 OUTPUT main.log
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/base/article.cls
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/base/article.cls
@@ -411,6 +411,8 @@ INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmr8r.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/vf/adobe/times/ptmri8t.vf
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmri8r.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmr8t.tfm
+INPUT /usr/local/texlive/2026/texmf-dist/fonts/vf/adobe/times/ptmb8t.vf
+INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmb8r.tfm
 INPUT ./figs/fig-lcn2.png
 INPUT ./figs/fig-lcn2.png
 INPUT ./figs/fig-lcn2.png
@@ -427,8 +429,6 @@ INPUT ./figs/fig-lcn2-st.png
 INPUT ./figs/fig-lcn2-st.png
 INPUT ./figs/fig-lcn2-st.png
 INPUT ./figs/fig-lcn2-st.png
-INPUT /usr/local/texlive/2026/texmf-dist/fonts/vf/adobe/times/ptmb8t.vf
-INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmb8r.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/vf/adobe/times/ptmri8t.vf
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmri8r.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/psnfss/t1pcr.fd
@@ -451,13 +451,13 @@ INPUT outputs_v2/class-summary.tex
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmri8t.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/vf/adobe/courier/pcrr8t.vf
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/courier/pcrr8r.tfm
-INPUT ./figs_v2/class-evidence-main.pdf
-INPUT ./figs_v2/class-evidence-main.pdf
-INPUT ./figs_v2/class-evidence-main.pdf
-INPUT ./figs_v2/class-evidence-main.pdf
-INPUT ./figs_v2/class-evidence-main.pdf
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/vf/adobe/times/ptmri8t.vf
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmri8r.tfm
+INPUT ./figs_v2/class-evidence-main.pdf
+INPUT ./figs_v2/class-evidence-main.pdf
+INPUT ./figs_v2/class-evidence-main.pdf
+INPUT ./figs_v2/class-evidence-main.pdf
+INPUT ./figs_v2/class-evidence-main.pdf
 INPUT ./main.bbl
 INPUT ./main.bbl
 INPUT main.bbl
@@ -478,6 +478,9 @@ INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmrc8t.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/cm/cmti10.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/cm/cmti7.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/cm/cmti7.tfm
+INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/courier/pcrro8t.tfm
+INPUT /usr/local/texlive/2026/texmf-dist/fonts/vf/adobe/courier/pcrro8t.vf
+INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/courier/pcrro8r.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/cm/cmti9.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/cm/cmti7.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmrc8t.tfm
@@ -506,6 +509,9 @@ INPUT ./figs/fig-flp.png
 INPUT ./figs/fig-flp.png
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmbi8t.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/times/ptmbi8t.tfm
+INPUT ./outputs_v2/class-court-stress.tex
+INPUT ./outputs_v2/class-court-stress.tex
+INPUT outputs_v2/class-court-stress.tex
 INPUT ./outputs_v2/class-instances.tex
 INPUT ./outputs_v2/class-instances.tex
 INPUT outputs_v2/class-instances.tex
@@ -609,6 +615,9 @@ INPUT ./figs_v2/class-evidence.pdf
 INPUT ./figs_v2/class-evidence.pdf
 INPUT ./figs_v2/class-evidence.pdf
 INPUT ./figs_v2/class-evidence.pdf
+INPUT ./outputs_v2/class-support-sensitivity.tex
+INPUT ./outputs_v2/class-support-sensitivity.tex
+INPUT outputs_v2/class-support-sensitivity.tex
 INPUT ./outputs_v2/class-stats.tex
 INPUT ./outputs_v2/class-stats.tex
 INPUT outputs_v2/class-stats.tex
@@ -645,6 +654,7 @@ INPUT /usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/symbols/msa
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm7.pfb
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/type1/urw/courier/ucrr8a.pfb
+INPUT /usr/local/texlive/2026/texmf-dist/fonts/type1/urw/courier/ucrro8a.pfb
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/type1/urw/times/utmb8a.pfb
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/type1/urw/times/utmbi8a.pfb
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/type1/urw/times/utmr8a.pfb

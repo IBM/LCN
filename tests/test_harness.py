@@ -219,7 +219,8 @@ def test_per_instance_evidence_is_deterministic():
 def _rec(run, marg, **extra):
     r = {"run": run, "algorithm": R.parse_run(run)[0], "status": "ok",
          "instance": "i.lcn", "benchmark": "b", "evidence_atoms": 0,
-         "evidence": {}, "graph_type": "tree_fr", "num_vars": 2,
+         "evidence": {}, "graph_type": "tree_fr",
+         "num_vars": len(set(marg) | set(extra.get("evidence") or {})),
          "build_time": 0.0, "run_time": 0.0, "total_time": 0.0,
          "marginals": {a: {"lower": [1 - hi, lo], "upper": [1 - lo, hi]}
                        for a, (lo, hi) in marg.items()}}
@@ -307,7 +308,8 @@ def test_evidence_atoms_are_not_scored_and_solved_counts():
                evidence={"e": 1}, evidence_atoms=1)
     cve = _rec("cve", {"x": (0.2, 0.6), "e": (0.0, 1.0)},
                evidence={"e": 1}, evidence_atoms=1)
-    tout = dict(_rec("cdve", {}, evidence_atoms=1), status="timeout")
+    tout = dict(_rec("cdve", {}, evidence_atoms=1, evidence={"e": 1},
+                     num_vars=2), status="timeout")
     rows, _ = ar.analyze([ref, cve, tout], verbose=False)
     r = _row(rows, "cve")
     assert r["n_atoms"] == 1 and r["evidence"] == "ev1" and r["viol"] == 0
@@ -530,11 +532,12 @@ def test_merge_resolved_overlays_per_atom_exact_records():
     assert ref["marginals"]["x"]["upper"][1] == pytest.approx(1.0)
 
 
-def test_cut_binding_certificates_can_be_distrusted():
+def test_applied_cut_certificates_can_be_distrusted():
     rec = _rec("cjt_scip_cut", {"x": (0.2, 0.4)}, cjt_structurally_exact=True,
                cjt_solves=[{"atom": "x", "sense": "min", "certified": True,
-                            "cut_binding": True},
-                           {"atom": "x", "sense": "max", "certified": True}])
+                            "cut_applied": True, "cut_binding": False},
+                           {"atom": "x", "sense": "max", "certified": True,
+                            "cut_applied": False}])
     assert ar.certified_endpoints(rec)["x"] == (True, True)
     ar.TRUST_CUTS = False
     try:
@@ -610,7 +613,9 @@ def test_common_restricts_to_instances_solved_by_all():
 def test_out_of_range_output_is_an_error():
     rec = _rec("cdve", {"x": (-56.3, 57.3)})
     ar._normalize_status(rec)
-    assert rec["status"] == "error" and not rec["marginals"]
+    assert rec["status"] == "error" and rec["output_issues"]
+    assert rec["marginals"]  # retain the raw values for forensic inspection
+    assert ar._interval(rec, "x") is None
     ok = _rec("cdve", {"x": (0.2, 0.6)})
     ar._normalize_status(ok)
     assert ok["status"] == "ok"

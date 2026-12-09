@@ -32,6 +32,7 @@ Usage:
 import os
 import argparse
 import json
+import math
 import multiprocessing
 import signal
 import sys
@@ -99,6 +100,18 @@ def identity(algorithm, kwargs):
     return {"run": name, "algorithm": algorithm,
             "params": params_of(algorithm, kwargs),
             "guarantee": guarantee(name)}
+
+
+def _compilation_method(cnv):
+    """Compiler provenance of the intervals/vertices used by this run.
+
+    Legacy .vtx files do not record their compiler mode. Their companion .cn
+    (if any) supplies structure on a vertex-cache hit, but cannot establish
+    how the cached vertices were compiled.
+    """
+    if cnv.loaded_vertices_from_cache:
+        return "cached_or_unknown"
+    return getattr(cnv.cn, "compilation_method", "cached_or_unknown")
 
 
 def _compute_induced_width(cn):
@@ -328,19 +341,56 @@ def _apply_timeout_rule(result, algorithm, kwargs):
     return result
 
 
+def _validate_requested_output(result, requested_atoms, tol=1e-6):
+    """Reject incomplete or invalid probability intervals, preserving raw data.
+
+    In particular an untouched sampler sentinel [1, 0] is not an inner
+    interval. Checking both binary states also catches malformed adapters.
+    """
+    requested = set(requested_atoms)
+    marginals = result.get("marginals") or {}
+    issues = [f"missing atom: {a}" for a in sorted(requested - set(marginals))]
+    for atom, marginal in marginals.items():
+        try:
+            lower, upper = marginal["lower"], marginal["upper"]
+            valid = len(lower) == len(upper) == 2
+            values = [float(v) for v in list(lower) + list(upper)]
+            valid = valid and all(math.isfinite(v) and -tol <= v <= 1 + tol
+                                  for v in values)
+            valid = valid and all(float(lo) <= float(hi) + tol
+                                  for lo, hi in zip(lower, upper))
+            valid = valid and sum(map(float, lower)) <= 1 + tol \
+                and sum(map(float, upper)) >= 1 - tol
+        except (KeyError, TypeError, ValueError, OverflowError):
+            valid = False
+        if not valid:
+            issues.append(f"invalid probability interval: {atom}")
+    result["requested_atoms"] = sorted(requested)
+    result["output_validation"] = {"valid": not issues, "issues": issues,
+                                   "tolerance": tol}
+    if issues:
+        result["status"] = "error"
+        result["error"] = "; ".join(issues)
+    return result
+
+
 def _cve_cut(lcn_file, evidence, budget, memory_limit_gb=None):
-    """Valid objective cuts for cjt_*_cut: CVE's interval on every atom, when
+    """Numerical CVE objective cuts for cjt_*_cut, when
     D_LCN provably factorizes (``cn_factorizing`` True, always for DAG-
     structured LCNs). Then every member of D_LCN is in the strong extension
     (prop:inclusion), so CVE's exact strong-extension interval contains the
-    D_LCN interval of P(a | e) and bounds each CJT endpoint from outside.
+    D_LCN interval of P(a | e) in exact arithmetic. The floating-point CVE
+    interval and fixed padding are not validated outward-error certificates;
+    these runs are numerical assists, not independent validation of CVE.
     Only under evidence (without it CJT certifies readily). CVE runs in its
     own process with ``budget`` seconds; any failure means no cut.
 
     Returns {"used", "reason", "time", "factorizing", "bounds"}, bounds =
     {atom: (lo, hi)} of P(atom=1 | e) or None."""
     info = {"used": False, "reason": None, "time": None,
-            "factorizing": None, "bounds": None}
+            "factorizing": None, "bounds": None,
+            "source": "floating_point_cve", "independently_validated": False,
+            "padding_is_error_bound": False}
     if not evidence:
         info["reason"] = "no evidence"
         return info
@@ -361,7 +411,10 @@ def _cve_cut(lcn_file, evidence, budget, memory_limit_gb=None):
         if a in evidence:
             continue
         try:
-            bounds[a] = (float(m["lower"][1]), float(m["upper"][1]))
+            lo, hi = float(m["lower"][1]), float(m["upper"][1])
+            if not (math.isfinite(lo) and math.isfinite(hi) and 0 <= lo <= hi <= 1):
+                continue
+            bounds[a] = (lo, hi)
         except (KeyError, IndexError, TypeError, ValueError):
             continue
     info["bounds"] = bounds or None
@@ -572,6 +625,7 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
                        n_jobs=n_jobs)
 
             result["build_time"] = round(compile_time, 4)
+            result["compilation_method"] = cn.compilation_method
             result["run_time"] = 0.0
             result["induced_width"] = _compute_induced_width(cn)
             result["cn_path"] = cn_path
@@ -649,6 +703,7 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
             n_vertices = sum(len(vs) for cfgs in cnv.extreme_points.values()
                              for vs in cfgs.values())
             result["build_time"] = round(cnv.build_time, 4)
+            result["compilation_method"] = _compilation_method(cnv)
             result["run_time"] = 0.0
             result["induced_width"] = _compute_induced_width(cnv)
             result["vtx_path"] = vtx_path
@@ -748,6 +803,7 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
                 lcn_file=lcn_file, cache=use_cache, verbosity=verbosity,
                 use_highs=use_highs)
             result["build_time"] = round(cnv.build_time, 4)
+            result["compilation_method"] = _compilation_method(cnv)
             result["induced_width"] = _compute_induced_width(cnv)
             # Surface cache provenance for analysis (both cache layers).
             result["loaded_from_cache"] = bool(cnv.loaded_from_cache)
@@ -759,8 +815,9 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
                 result["enumeration_time"] = round(cnv.enumeration_time, 4)
             # Whether D_LCN provably factorizes along the component DAG: True
             # (certified, always for DAG-structured LCNs) or None (unknown).
-            # The compiled bounds are guaranteed outer for D_LCN only when
-            # True (prop:inclusion); the analysis must not claim more.
+            # Transferring exact/outer compiled bounds also requires an LCN
+            # member with positive evidence probability (consistency for
+            # marginals) and validated outer local sets (prop:inclusion).
             try:
                 from lcn.inference.marginal.cn.realizability import (
                     factorizing_certified,
@@ -861,6 +918,10 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
                 result["cjt_evidence_route"] = getattr(algo, "evidence_route", None)
                 result["cjt_certified"] = algo.certified
                 result["cjt_exact"] = algo.exact
+                result["cjt_certificate_kind"] = "numerical_solver_tolerances"
+                result["cjt_independently_validated_dual"] = False
+                result["cjt_atom_guarantees"] = {
+                    a: st.get("bound_character") for a, st in algo.atom_status.items()}
                 # Per atom: is the atom's own route (shared tree or augmented
                 # tree) structurally exact (H1-H4)? A certified endpoint is a
                 # valid reference only if this holds too.
@@ -870,7 +931,12 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
                 result["cjt_solves"] = [
                     {k: s.get(k) for k in ("atom", "sense", "value", "primal", "dual",
                                            "gap", "termination", "certified",
-                                           "cut", "cut_binding",
+                                           "cut", "cut_binding", "cut_applied",
+                                           "cut_provenance_schema",
+                                           "cert_tol", "feasibility_tolerance",
+                                           "certificate_kind", "dual_validated",
+                                           "cut_validated", "independent_of_cve",
+                                           "reported_policy",
                                            "exact_check", "attempts",
                                            "seconds")
                      if k in s}
@@ -888,6 +954,11 @@ def _run_single_impl(lcn_file, algorithm, evidence=None, verbosity=0, **kwargs):
         result["total_time"] = round(
             result["build_time"] + result["run_time"], 4)
         result["marginals"] = _marginals_to_dict(marginals)
+        if algorithm not in STAGES and algorithm != "consistency":
+            requested = set(lcn_model.atoms) - set(evidence)
+            if kwargs.get("atoms") is not None:
+                requested &= set(kwargs["atoms"])
+            _validate_requested_output(result, requested)
         _apply_timeout_rule(result, algorithm, kwargs)
 
     except Exception as e:

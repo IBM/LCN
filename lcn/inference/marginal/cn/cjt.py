@@ -37,12 +37,12 @@
 #     Charnes-Cooper form (variables scaled by 1 / P(e)), which is exact without
 #     a denominator floor; when a and e share no cluster (H4) a tree augmented by
 #     their node set is built for that atom.
-#   * Solving. SCIP; an endpoint not certified within the time limit is reported
-#     by its dual bound, so every interval is an outer bound, exact when H1-H4
-#     hold and both endpoints are certified. ipopt is available as a local
-#     (uncertified, inner-bound) backend.
+#   * Solving. SCIP; an endpoint not numerically certified within the time
+#     limit uses its dual bound. Floating-point certificates are not validated
+#     proofs. Relaxed conditional routes return [0,1] unless original-model
+#     evidence feasibility is established. ipopt is a local backend.
 #
-# See the CJT appendix of docs/research-chain-lcn/iclr2027/iclr_2027.tex for the
+# See the CJT appendix of docs/research-chain-lcn/icml2027/main.tex for the
 # formulation and the proofs.
 
 import logging
@@ -1127,10 +1127,28 @@ def _clamp_unit(v, tol=1e-4):
     return v
 
 
-# Slack of the objective cut: the cut lies this far (absolute, probability
-# units) on the outer side of the CVE bound, so CVE's own floating-point error
-# never cuts off the optimum.
+# Engineering padding of the objective cut (absolute probability units).
+# This is NOT a proved bound on CVE's floating-point error, especially under
+# rare evidence. Cut-dependent certificates are labelled accordingly.
 _CUT_SLACK = 1e-6
+
+
+def _reported_interval(lo, hi, *, structural, certified, evidence, global_solver=True):
+    """Do not transfer conditional relaxation bounds to impossible evidence.
+
+    A positive-evidence point in a relaxation need not correspond to any LCN
+    member. Without structural exactness we cannot exclude the convention's
+    impossible-evidence answer [0, 1], so return that conservative interval.
+    Numerical solver certification remains distinct from a rigorous proof.
+    """
+    if evidence and not structural:
+        return 0.0, 1.0, False, "vacuous_evidence_feasibility_unknown"
+    if not global_solver:
+        return lo, hi, False, ("local_inner_if_feasible" if structural else
+                               "unverified_local")
+    character = ("numerically_exact" if structural and certified else
+                 "numerical_outer")
+    return lo, hi, certified, character
 
 
 def _solve_sense(model, jt, obj_expr, csize, sense, solver, time_limit,
@@ -1140,13 +1158,14 @@ def _solve_sense(model, jt, obj_expr, csize, sense, solver, time_limit,
     Solve one sense (min/max) with the chosen backend; return the endpoint value
     or None (=> the caller reports the vacuous endpoint).
 
-    SCIP: the returned endpoint is always SOUND. If SCIP certifies global
+    SCIP: the returned endpoint uses its numerical global bound. If SCIP certifies global
     optimality (termination optimal, or gap <= gap_tol) the optimum is returned;
     otherwise (time limit, node limit, ...) its DUAL bound is returned instead of
     the incumbent -- the incumbent of an unfinished min lies ABOVE the true
     minimum, so reporting it would make the interval an unsound inner bound.
     The dual bound is <= the true min (resp. >= the true max), so the interval
-    stays an outer bound, just possibly loose.
+    stays an outer bound in exact arithmetic. Floating-point solver outcomes
+    remain numerical certificates, not independently validated dual proofs.
 
     ``status_out`` (optional list) receives one dict per call:
     {sense, value, primal, dual, gap, termination, certified}. ipopt solves are
@@ -1161,12 +1180,15 @@ def _solve_sense(model, jt, obj_expr, csize, sense, solver, time_limit,
     gets the row objective >= lo - _CUT_SLACK, the max solve objective <= hi +
     _CUT_SLACK. The optimum is unchanged, but the dual bound starts at the cut,
     so the solve certifies as soon as a primal point reaches it. The record
-    carries ``cut`` and ``cut_binding`` (dual within 1e-6 of the cut: the
-    certificate then rests on the cut's validity).
+    carries ``cut_applied`` and ``cut`` when an objective constraint was added.
+    Every applied cut is a dependency unless its validity is established;
+    ``cut_binding`` (dual within 1e-6 of the cut) is only a diagnostic. A
+    nonbinding invalid cut can also remove the original optimum.
 
-    ``verify``: after a global solve with an incumbent, check that point in
-    exact rational arithmetic (``global_solvers.exact_violation``) and record
-    the result as ``exact_check`` (review M5 forensics).
+    ``verify``: after a global solve with an incumbent, evaluate its residuals
+    in rational arithmetic (``global_solvers.exact_violation``) and record
+    the result as ``exact_check`` for archive compatibility. Passing the
+    residual tolerance is numerical evidence, not exact primal feasibility.
     """
     if hasattr(model, 'objective'):
         model.del_component('objective')
@@ -1187,8 +1209,16 @@ def _solve_sense(model, jt, obj_expr, csize, sense, solver, time_limit,
     def _record(**kw):
         if status_out is not None:
             d = dict(sense=sense, **kw)
+            d["certificate_kind"] = ("numerical_solver_tolerances"
+                                     if solver in GLOBAL_SOLVERS else "local_solver")
+            d["feasibility_tolerance"] = feastol  # None means solver default
+            d["dual_validated"] = False
+            d["cut_provenance_schema"] = "cjt-objective-cut-v1"
+            d["cut_applied"] = cut_val is not None
+            d["independent_of_cve"] = cut_val is None
             if cut_val is not None:
                 d["cut"] = cut_val
+                d["cut_validated"] = False
                 dv = kw.get("dual")
                 d["cut_binding"] = bool(dv is not None
                                         and abs(dv - cut_val) <= 1e-6)
@@ -2058,7 +2088,8 @@ class CredalJT:
     LMC discharged with nothing relaxed, query and evidence co-hosted) the global
     optimum of the cluster program is the exact LCN bound; ``d5_exact`` records
     whether the structure satisfies H1-H3, ``certified`` whether every endpoint
-    was certified by SCIP, and ``exact`` both. When the query and the evidence
+    meets the numerical solver tolerances, and ``exact`` both (legacy field
+    name, not an independently validated proof). When the query and the evidence
     share no cluster, a tree augmented by their node set is built for that atom.
     Only when a tree exceeds the cluster budget (or a sentence cannot be hosted)
     does the engine fall back to the direct 2^n formulation, solved locally and
@@ -2104,7 +2135,9 @@ class CredalJT:
                 limits (see build_and_solve_jt_nlp).
             cert_tol: absolute primal-dual tolerance (probability units) under
                 which a SCIP endpoint counts as certified. Uncertified endpoints
-                are reported as SCIP's dual bound, so they are always sound.
+                use SCIP's numerical dual bound; floating-point soundness is
+                not independently validated. Relaxed conditional routes return
+                [0, 1] when LCN evidence feasibility has not been established.
             verbosity: 0 silent, 1 summary, 2 also prints the junction tree
                 with the detailed separator-consistency messages, and the
                 solver's own progress.
@@ -2113,7 +2146,9 @@ class CredalJT:
                 on P(atom=1 | evidence) over D_LCN (e.g. CVE's interval when
                 D_LCN provably factorizes). Each becomes an objective cut of
                 the global solves (see ``_solve_sense``); the optimum is
-                unchanged. Per-solve records carry ``cut`` / ``cut_binding``.
+                unchanged when the supplied bounds are valid. Per-solve records
+                distinguish cut application from binding; a nonbinding cut
+                still depends on the supplied bound's validity.
         """
         evidence = evidence or {}
         evidence_set = set(evidence.keys())
@@ -2238,9 +2273,16 @@ class CredalJT:
                 cert = bool(st_lo["certified"] and st_hi["certified"])
                 lo = 0.0 if lo is None else max(0.0, lo)
                 hi = 1.0 if hi is None else min(1.0, hi)
+                lo, hi, cert, character = _reported_interval(
+                    lo, hi, structural=structural, certified=cert,
+                    evidence=evidence, global_solver=solver in GLOBAL_SOLVERS)
+                if character == "vacuous_evidence_feasibility_unknown":
+                    for status in (st_lo, st_hi):
+                        status["reported_policy"] = character
                 self.atom_status[atom] = {
                     "exact": bool(structural and cert), "certified": cert,
-                    "structural": bool(structural), "route": route}
+                    "structural": bool(structural), "route": route,
+                    "bound_character": character}
                 self.singleton_marginals[atom] = (lo, hi)
                 if verbosity > 1:
                     print(f"  [CJT] P({atom}=1 | {evidence}) = "

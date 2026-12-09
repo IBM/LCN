@@ -1,0 +1,543 @@
+benchmark,evidence_level,instance,atom,sense,reason
+dag_large_fr,ev0,dag_fr_tw3_n10_10.lcn,x0,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n10_10.lcn,x1,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n10_10.lcn,x3,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n30_7.lcn,x10,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n30_7.lcn,x2,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n30_7.lcn,x3,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x0,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x10,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x11,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x14,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x17,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x17,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x18,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x19,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x26,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x26,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x30,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x36,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x39,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x39,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x3,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x3,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x41,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x45,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x46,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x49,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x49,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x4,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x6,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n50_7.lcn,x7,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n100_4.lcn,x12,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n100_4.lcn,x13,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n100_4.lcn,x18,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n100_4.lcn,x25,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n100_4.lcn,x34,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n100_4.lcn,x40,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n100_4.lcn,x40,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n100_4.lcn,x49,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n100_4.lcn,x49,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n100_4.lcn,x53,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n100_4.lcn,x67,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n100_4.lcn,x70,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n100_4.lcn,x71,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev0,dag_fr_tw3_n100_4.lcn,x73,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev1,dag_fr_tw3_n20_10.lcn,x3,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev1,dag_fr_tw3_n20_2.lcn,x0,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev1,dag_fr_tw3_n20_2.lcn,x0,min,reference differs from tighter re-solve beyond tolerance
+dag_large_fr,ev1,dag_fr_tw3_n20_4.lcn,x10,min,reference differs from tighter re-solve beyond tolerance
+dag_large_fr,ev1,dag_fr_tw3_n20_4.lcn,x2,min,reference differs from tighter re-solve beyond tolerance
+dag_large_fr,ev1,dag_fr_tw3_n20_4.lcn,x8,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev1,dag_fr_tw3_n20_4.lcn,x9,min,reference differs from tighter re-solve beyond tolerance
+dag_large_fr,ev1,dag_fr_tw3_n30_10.lcn,x20,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev1,dag_fr_tw3_n30_10.lcn,x20,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev1,dag_fr_tw3_n10_7.lcn,x1,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,ev1,dag_fr_tw3_n10_7.lcn,x1,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,evp10,dag_fr_tw3_n10_7.lcn,x1,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr,evp10,dag_fr_tw3_n10_7.lcn,x1,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar,ev0,dag_fr_tw3_ar_n20_6.lcn,x4,max,reference differs from tighter re-solve beyond tolerance
+dag_large_fr_ar,ev0,dag_fr_tw3_ar_n20_9.lcn,x19,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar,ev0,dag_fr_tw3_ar_n20_9.lcn,x6,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar,ev0,dag_fr_tw3_ar_n20_9.lcn,x7,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar,ev0,dag_fr_tw3_ar_n20_9.lcn,x8,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar,ev0,dag_fr_tw3_ar_n20_9.lcn,x9,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar,ev0,dag_fr_tw3_ar_n10_2.lcn,x2,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar,ev0,dag_fr_tw3_ar_n10_2.lcn,x4,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar,ev0,dag_fr_tw3_ar_n10_2.lcn,x6,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar,ev0,dag_fr_tw3_ar_n10_2.lcn,x6,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n20_1.lcn,x11,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n20_1.lcn,x11,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n20_1.lcn,x12,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n20_1.lcn,x15,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n20_1.lcn,x3,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n30_1.lcn,x0,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n30_1.lcn,x11,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n30_1.lcn,x12,max,reference differs from tighter re-solve beyond tolerance
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n30_1.lcn,x15,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n30_1.lcn,x16,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n30_1.lcn,x17,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n30_1.lcn,x19,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n30_1.lcn,x19,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n30_1.lcn,x25,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n30_1.lcn,x8,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n10_2.lcn,x2,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n10_2.lcn,x4,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n10_2.lcn,x4,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_large_fr_ar_e3,ev0,dag_fr_tw3_ar_n10_2.lcn,x6,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr,ev1,dag_fr_tw3_n9_9.lcn,x0,min,reference differs from tighter re-solve beyond tolerance
+dag_small_fr,ev1,dag_fr_tw3_n9_9.lcn,x2,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr,ev1,dag_fr_tw3_n5_9.lcn,x0,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr,ev1,dag_fr_tw3_n5_9.lcn,x4,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr,ev1,dag_fr_tw3_n5_9.lcn,x4,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr,ev3,dag_fr_tw3_n7_5.lcn,x0,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr,ev3,dag_fr_tw3_n7_5.lcn,x0,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr,ev3,dag_fr_tw3_n7_5.lcn,x2,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr,ev3,dag_fr_tw3_n7_5.lcn,x2,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr,ev3,dag_fr_tw3_n7_5.lcn,x3,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev0,dag_fr_tw3_ar_n9_8.lcn,x5,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev0,dag_fr_tw3_ar_n9_8.lcn,x6,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n8_4.lcn,x1,max,reference differs from tighter re-solve beyond tolerance
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n8_4.lcn,x1,min,reference differs from tighter re-solve beyond tolerance
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n8_4.lcn,x2,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n8_4.lcn,x3,max,reference differs from tighter re-solve beyond tolerance
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n8_4.lcn,x4,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n8_4.lcn,x6,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n8_4.lcn,x7,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n9_2.lcn,x1,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n9_2.lcn,x6,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n10_5.lcn,x2,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n10_5.lcn,x2,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n10_5.lcn,x3,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n10_5.lcn,x4,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n10_5.lcn,x6,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n10_5.lcn,x9,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n10_5.lcn,x9,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n10_8.lcn,x6,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+dag_small_fr_ar,ev1,dag_fr_tw3_ar_n10_8.lcn,x8,max,reference differs from tighter re-solve beyond tolerance
+ktree_large_fr,ev1,ktree_fr_k3_n30_10.lcn,x11,max,reference differs from tighter re-solve beyond tolerance
+ktree_small_fr_ar,ev1,ktree_fr_k3_ar_n5_3.lcn,x3,max,reference differs from tighter re-solve beyond tolerance
+ktree_small_fr_ar,ev1,ktree_fr_k3_ar_n5_3.lcn,x3,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+ktree_small_fr_ar,ev3,ktree_fr_k3_ar_n6_10.lcn,x0,max,reference differs from tighter re-solve beyond tolerance
+ktree_small_fr_ar,ev3,ktree_fr_k3_ar_n6_10.lcn,x0,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+ktree_small_fr_ar,ev3,ktree_fr_k3_ar_n6_10.lcn,x2,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+ktree_small_fr_ar,ev3,ktree_fr_k3_ar_n6_10.lcn,x2,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+ktree_small_fr_ar,ev3,ktree_fr_k3_ar_n6_3.lcn,x0,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+ktree_small_fr_ar,ev3,ktree_fr_k3_ar_n6_3.lcn,x0,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+ktree_small_fr_ar,ev3,ktree_fr_k3_ar_n6_3.lcn,x2,min,reference differs from tighter re-solve beyond tolerance
+ktree_small_fr_ar,ev3,ktree_fr_k3_ar_n6_3.lcn,x3,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+ktree_small_fr_ar,ev3,ktree_fr_k3_ar_n7_1.lcn,x0,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+ktree_small_fr_ar,ev3,ktree_fr_k3_ar_n7_1.lcn,x2,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+ktree_small_fr_ar,ev3,ktree_fr_k3_ar_n7_1.lcn,x4,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+ktree_small_fr_ar,ev3,ktree_fr_k3_ar_n7_1.lcn,x4,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+ktree_small_fr_ar,ev3,ktree_fr_k3_ar_n7_1.lcn,x6,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+ktree_small_fr_ar,ev3,ktree_fr_k3_ar_n7_1.lcn,x6,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+nr_dag_large_ar,ev0,dag_nrmix_m2_d10_n20_6.lcn,x4,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+nr_polytree,ev0,polytree_nrmix_m4_d10_n20_5.lcn,x11,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+nr_tree,ev0,tree_nrmix_m4_d10_n20_6.lcn,x9,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n20_1.lcn,x3,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n20_2.lcn,x0,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n20_2.lcn,x11,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n20_2.lcn,x19,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n20_4.lcn,x13,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n20_9.lcn,x11,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n20_9.lcn,x12,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n20_9.lcn,x17,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n20_9.lcn,x17,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n20_9.lcn,x18,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n30_1.lcn,x14,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n30_1.lcn,x14,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n30_1.lcn,x15,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n30_1.lcn,x27,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n30_1.lcn,x27,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n30_1.lcn,x29,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n30_1.lcn,x29,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n30_1.lcn,x3,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n30_1.lcn,x3,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n30_1.lcn,x5,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n30_1.lcn,x5,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n30_5.lcn,x2,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n30_7.lcn,x17,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n30_7.lcn,x26,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n30_7.lcn,x2,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x13,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x13,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x14,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x15,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x16,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x17,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x17,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x18,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x20,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x27,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x27,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x2,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x2,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x33,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x33,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x38,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x3,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n40_3.lcn,x6,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n40_5.lcn,x13,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n40_5.lcn,x13,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n40_8.lcn,x13,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n40_8.lcn,x5,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n40_8.lcn,x5,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n40_9.lcn,x9,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n40_9.lcn,x9,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n50_3.lcn,x24,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n50_3.lcn,x24,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n50_3.lcn,x32,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n50_3.lcn,x32,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n50_3.lcn,x37,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n50_3.lcn,x49,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n50_3.lcn,x7,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n50_5.lcn,x1,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n50_5.lcn,x1,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n50_5.lcn,x25,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n50_5.lcn,x30,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n50_5.lcn,x37,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n50_5.lcn,x40,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n50_8.lcn,x2,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n50_8.lcn,x43,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n50_9.lcn,x33,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n100_4.lcn,x1,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n100_4.lcn,x32,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n100_4.lcn,x45,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n100_4.lcn,x70,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n100_4.lcn,x83,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n100_4.lcn,x94,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n100_4.lcn,x94,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n100_6.lcn,x10,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n100_6.lcn,x10,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n100_6.lcn,x22,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n100_6.lcn,x22,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n100_6.lcn,x28,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n100_6.lcn,x38,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n100_6.lcn,x66,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n100_6.lcn,x68,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n100_6.lcn,x72,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n100_6.lcn,x76,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n100_6.lcn,x76,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n100_6.lcn,x7,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n100_6.lcn,x83,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n100_6.lcn,x86,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n100_8.lcn,x11,min,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n100_8.lcn,x16,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,ev1,polytree_fr_n100_8.lcn,x29,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr,ev1,polytree_fr_n100_8.lcn,x38,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,evp10,polytree_fr_n20_9.lcn,x11,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,evp10,polytree_fr_n20_9.lcn,x11,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr,evp10,polytree_fr_n20_9.lcn,x18,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr_ar,ev1,polytree_fr_ar_n20_8.lcn,x12,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr_ar,ev1,polytree_fr_ar_n20_8.lcn,x12,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr_ar,ev1,polytree_fr_ar_n20_8.lcn,x17,max,reference differs from tighter re-solve beyond tolerance
+polytree_large_fr_ar,ev1,polytree_fr_ar_n20_8.lcn,x18,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr_ar,ev1,polytree_fr_ar_n20_8.lcn,x18,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr_ar,ev1,polytree_fr_ar_n20_8.lcn,x4,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr_ar,ev1,polytree_fr_ar_n20_8.lcn,x4,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_large_fr_ar,ev1,polytree_fr_ar_n50_1.lcn,x49,max,reference differs from tighter re-solve beyond tolerance
+polytree_small_fr,ev1,polytree_fr_n9_1.lcn,x2,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_small_fr,ev1,polytree_fr_n9_1.lcn,x2,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_small_fr,ev1,polytree_fr_n10_1.lcn,x1,max,reference differs from tighter re-solve beyond tolerance
+polytree_small_fr,ev1,polytree_fr_n10_3.lcn,x5,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_small_fr,ev3,polytree_fr_n10_8.lcn,x1,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_small_fr_ar,ev1,polytree_fr_ar_n6_4.lcn,x3,max,reference differs from tighter re-solve beyond tolerance
+polytree_small_fr_ar,ev1,polytree_fr_ar_n6_4.lcn,x3,min,reference differs from tighter re-solve beyond tolerance
+polytree_small_fr_ar,ev1,polytree_fr_ar_n6_4.lcn,x5,min,reference differs from tighter re-solve beyond tolerance
+polytree_small_fr_ar,ev1,polytree_fr_ar_n8_1.lcn,x1,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_small_fr_ar,ev1,polytree_fr_ar_n8_1.lcn,x1,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_small_fr_ar,ev1,polytree_fr_ar_n8_1.lcn,x3,min,reference differs from tighter re-solve beyond tolerance
+polytree_small_fr_ar,ev1,polytree_fr_ar_n8_1.lcn,x4,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_small_fr_ar,ev1,polytree_fr_ar_n8_1.lcn,x4,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_small_fr_ar,ev1,polytree_fr_ar_n8_1.lcn,x6,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_small_fr_ar,ev1,polytree_fr_ar_n8_1.lcn,x6,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_small_fr_ar,ev1,polytree_fr_ar_n8_1.lcn,x7,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_small_fr_ar,ev1,polytree_fr_ar_n8_1.lcn,x7,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+polytree_small_fr_ar,ev1,polytree_fr_ar_n5_9.lcn,x0,min,reference differs from tighter re-solve beyond tolerance
+polytree_small_fr_ar,ev1,polytree_fr_ar_n5_9.lcn,x2,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n20_10.lcn,x0,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n20_2.lcn,x10,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n20_6.lcn,x14,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n20_6.lcn,x14,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n20_6.lcn,x15,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n20_6.lcn,x2,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n20_6.lcn,x2,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n20_6.lcn,x6,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n30_7.lcn,x10,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n30_7.lcn,x6,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n30_7.lcn,x6,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n30_7.lcn,x7,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n30_7.lcn,x7,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n10_2.lcn,x9,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n40_1.lcn,x14,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n40_1.lcn,x19,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n40_1.lcn,x19,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n40_10.lcn,x33,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n40_10.lcn,x33,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n40_5.lcn,x9,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n40_5.lcn,x9,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n40_7.lcn,x0,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_1.lcn,x11,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n50_1.lcn,x20,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_1.lcn,x20,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_1.lcn,x32,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_1.lcn,x34,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_1.lcn,x38,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n50_1.lcn,x42,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n50_1.lcn,x42,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n50_1.lcn,x45,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n50_1.lcn,x45,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x11,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x13,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x1,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x23,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x25,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x28,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x29,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x30,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x31,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x31,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x33,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x33,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x3,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x3,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x40,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x43,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x46,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x46,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x5,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_5.lcn,x5,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n50_6.lcn,x22,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_6.lcn,x22,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n50_9.lcn,x44,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n100_5.lcn,x65,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,ev1,tree_fr_n100_8.lcn,x67,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n10_5.lcn,x2,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,ev1,tree_fr_n10_5.lcn,x3,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,evp10,tree_fr_n20_10.lcn,x8,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,evp10,tree_fr_n20_6.lcn,x14,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,evp10,tree_fr_n20_6.lcn,x14,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr,evp10,tree_fr_n10_2.lcn,x9,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,evp10,tree_fr_n10_5.lcn,x2,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr,evp10,tree_fr_n10_5.lcn,x3,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr_ar,ev1,tree_fr_ar_n20_6.lcn,x12,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_6.lcn,x14,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_6.lcn,x14,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_6.lcn,x17,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_6.lcn,x18,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_6.lcn,x19,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_6.lcn,x9,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_9.lcn,x15,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_9.lcn,x19,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_9.lcn,x19,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_9.lcn,x1,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_9.lcn,x1,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_9.lcn,x5,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_9.lcn,x5,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_9.lcn,x6,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_9.lcn,x6,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_9.lcn,x7,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n20_9.lcn,x8,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x11,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x12,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x12,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x15,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x15,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x16,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x22,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x22,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x23,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x23,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x28,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x30,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x30,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x32,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x32,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x46,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x46,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x47,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x47,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x48,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x49,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x4,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x5,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x7,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x7,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x9,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n50_1.lcn,x9,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x0,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x0,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x12,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x12,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x13,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x13,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x14,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x14,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x15,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x16,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x16,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x17,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x17,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x18,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x18,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x19,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x19,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x1,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x1,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x20,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x20,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x21,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x21,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x23,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x23,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x24,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x24,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x25,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x25,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x26,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x26,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x27,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x27,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x29,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x29,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x2,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x2,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x30,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x31,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x31,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x33,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x33,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x34,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x34,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x35,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x35,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x36,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x36,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x38,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x38,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x39,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x39,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x40,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x40,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x41,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x41,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x43,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x43,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x44,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x44,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x45,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x45,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x46,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x46,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x47,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x47,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x48,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x48,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x49,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x49,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x4,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x4,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x50,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x50,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x51,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x51,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x52,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x52,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x53,max,reference differs from tighter re-solve beyond tolerance
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x55,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x55,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x56,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x56,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x57,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x57,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x58,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x58,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x59,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x59,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x5,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x5,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x61,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x61,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x62,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x62,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x63,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x63,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x64,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x64,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x65,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x65,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x67,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x67,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x68,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x68,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x69,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x69,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x6,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x6,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x72,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x72,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x73,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x73,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x75,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x75,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x76,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x76,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x77,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x77,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x79,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x79,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x7,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x80,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x81,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x81,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x82,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x82,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x83,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x83,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x85,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x85,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x86,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x86,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x87,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x87,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x88,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x88,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x89,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x8,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x8,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x90,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x90,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x92,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x92,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x93,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x93,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x94,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x94,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x95,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x95,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x96,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x96,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x97,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x97,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x98,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x98,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x99,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x99,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x9,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n100_5.lcn,x9,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n10_6.lcn,x7,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,ev1,tree_fr_ar_n10_6.lcn,x7,min,reference differs from tighter re-solve beyond tolerance
+tree_large_fr_ar,evp10,tree_fr_ar_n10_6.lcn,x7,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_large_fr_ar,evp10,tree_fr_ar_n10_6.lcn,x7,min,reference differs from tighter re-solve beyond tolerance
+tree_small_fr,ev1,tree_fr_n6_2.lcn,x5,min,reference differs from tighter re-solve beyond tolerance
+tree_small_fr,ev1,tree_fr_n6_4.lcn,x0,max,reference differs from tighter re-solve beyond tolerance
+tree_small_fr,ev1,tree_fr_n6_4.lcn,x0,min,reference differs from tighter re-solve beyond tolerance
+tree_small_fr,ev1,tree_fr_n9_10.lcn,x2,min,reference differs from tighter re-solve beyond tolerance
+tree_small_fr,ev1,tree_fr_n9_9.lcn,x4,min,reference differs from tighter re-solve beyond tolerance
+tree_small_fr,ev1,tree_fr_n10_3.lcn,x0,min,reference differs from tighter re-solve beyond tolerance
+tree_small_fr,ev1,tree_fr_n10_3.lcn,x3,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_small_fr,ev1,tree_fr_n10_3.lcn,x7,min,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_small_fr,ev1,tree_fr_n10_4.lcn,x0,max,reference differs from tighter re-solve beyond tolerance
+tree_small_fr,ev1,tree_fr_n10_4.lcn,x4,max,targeted re-solve unresolved or numerical residual check unavailable/failed
+tree_small_fr_ar,ev1,tree_fr_ar_n10_10.lcn,x1,min,reference differs from tighter re-solve beyond tolerance

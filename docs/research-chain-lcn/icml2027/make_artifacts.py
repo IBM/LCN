@@ -3,10 +3,8 @@
     /proj/guardian/radu/envs/lcn/bin/python \
         docs/research-chain-lcn/icml2027/make_artifacts.py [--results-dir results]
 
-Writes LaTeX tables to icml2027/outputs_v2/ and PDF figures to figs_v2/ (the
-current main.tex keeps using outputs/ and figs/ until the section is
-reorganized), plus outputs_v2/numbers.tex (\\newcommand macros for every
-number quoted in the text) and outputs_v2/csv/ (the underlying rows).
+Writes validation tables and outputs_v2/numbers.tex, plus the underlying
+CSV records. The class and width generators produce the other artifacts.
 
 Rules (EXPERIMENTS.md): one time limit of 1 h per instance; a global-solver
 run (SCIP/Couenne) whose marginals are not all certified is a timeout. The
@@ -39,10 +37,10 @@ NR_AR = ["nr_tree_large_ar", "nr_polytree_large_ar", "nr_ktree_large_ar",
 SWEEP = ["ktree_sweep_fr_ar", "dag_tw_sweep_fr_ar"]
 REAL = ["real", "chain_graph_tau", "chain_graph", "cg_lp", "cg_nonconvex",
         "cg_random", "prior_work"]
-# Not reported in the paper: the Supreme Court models (cg_court). Their
-# records stay in the archive but are dropped at load time, so no table,
-# figure, CSV or macro counts them.
+# These compound stress models are reported separately by stress_table,
+# rather than pooled into the main application-inspired classes.
 EXCLUDED_SETS = {"cg_court"}
+EXCLUDED_METHODS = {"l2u", "cnmc"}
 COMP = ["compound_examples", "strong_evidence"]
 BLOCKS = collections.OrderedDict([
     ("fr", FR), ("dense", DENSE + DENSE_E3), ("nr", NR + NR_AR),
@@ -53,7 +51,7 @@ BLOCK_LABEL = {"fr": "Realizable", "dense": "Dense", "nr": "Non-realizable",
 GLOBAL = ["cjt_scip", "cjt_scip_cut", "cjt_couenne", "exact_scip",
           "exact_scip_ord", "exact_couenne"]
 METHODS = ["cjt_ipopt", "exact_ipopt", "ariel", "cve", "cve_eps_0.1",
-           "ivbp", "cdve", "l2u", "cnmc"]
+           "ivbp", "cdve"]
 # One identity per method in every figure (dataviz: color follows the entity;
 # fixed slot order; marker + line style as the secondary encoding).
 PAL = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17",
@@ -133,11 +131,13 @@ def tex_table(path, cols, header, rows, caption=None, label=None,
 # data
 # ----------------------------------------------------------------------
 
-def load(results):
+def load(results, audit=True):
     """(all records, records scored, consistency verdicts), without the sets
     of EXCLUDED_SETS; records on inconsistent instances are not scored."""
     recs, _ = ar.load_records(results)
-    recs = [r for r in recs if r.get("benchmark") not in EXCLUDED_SETS]
+    recs = [r for r in recs if r.get("benchmark") not in EXCLUDED_SETS
+            and r.get("algorithm") not in EXCLUDED_METHODS
+            and r.get("run") not in EXCLUDED_METHODS]
     cons = {k: v for k, v in ar.load_consistency(results).items()
             if k[0] not in EXCLUDED_SETS}
     incons = {k for k, v in cons.items() if v == "inconsistent"}
@@ -145,7 +145,181 @@ def load(results):
             if (r.get("benchmark"), r.get("instance")) not in incons
             and (r.get("benchmark"), os.path.basename(r.get("instance", "")))
             not in incons]
-    return recs, keep, cons
+    froot = os.path.join(os.path.dirname(os.path.abspath(results)),
+                         "results_forensics")
+    return recs, (audit_reference(keep, load_forensics(froot))
+                  if audit else keep), cons
+
+
+_LEGACY_RESIDUAL_FIELDS = {
+    "max_violation", "n_violated", "n_rows", "n_skipped", "objective"}
+_LEGACY_FORENSIC_RUNS = {"cjt_scip_ft1e-09": 1e-9,
+                         "cjt_scip_ft1e-08": 1e-8}
+_LEGACY_RESIDUAL_TOLERANCE = 1e-9  # exact_violation default, NOT SCIP feastol
+
+
+def _finite_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) \
+        and math.isfinite(value)
+
+
+def _known_legacy_residual_record(record, check):
+    """Recognize the archived CJT forensic writer, not arbitrary old checks.
+
+    Both named SCIP re-solve settings called exact_violation(model) without a
+    checker-tolerance argument. Thus BOTH inherited 1e-9, independently of the
+    solver feasibility setting. Other runs or checker schemas inherit nothing.
+    """
+    params = record.get("params") or {}
+    run = record.get("run")
+    return (run in _LEGACY_FORENSIC_RUNS and record.get("algorithm") == "cjt"
+            and params.get("solver") == "scip"
+            and params.get("feastol") == _LEGACY_FORENSIC_RUNS[run]
+            and isinstance(check, dict) and set(check) == _LEGACY_RESIDUAL_FIELDS)
+
+
+def residual_check_summary(solve):
+    """Classify rational residual evaluation, never exact-original feasibility.
+
+    A passing numerical residual check is usable for the numerical incumbent
+    policy only. Missing/partial checks remain unknown. Old metadata is usable
+    only after load_forensics recognizes the documented CJT run AND schema.
+    Its legacy row counts establish completeness under that writer contract;
+    unset-variable counts and exact zero cannot be reconstructed from the old
+    floating-point maximum. No result validates a dual or a global optimum.
+    """
+    check = solve.get("exact_check")
+    result = dict(classification="unknown", numerical_pass=False, tolerance=None,
+                  tolerance_source="unknown", max_residual=None,
+                  zero_residual_for_encoded_model=None, complete=False,
+                  completeness_source="unknown", n_rows=None, n_skipped=None,
+                  n_unset_variables=None, coefficient_representation="unknown",
+                  reason="missing residual check")
+    if not isinstance(check, dict):
+        return result
+    result.update(max_residual=check.get("max_violation"),
+                  n_rows=check.get("n_rows"), n_skipped=check.get("n_skipped"),
+                  n_unset_variables=check.get("n_unset_variables"))
+    current = check.get("check_schema") == "rational_residual_v1"
+    legacy = (solve.get("_legacy_residual_writer") is True
+              and set(check) == _LEGACY_RESIDUAL_FIELDS)
+    count_keys = ["n_rows", "n_skipped", "n_violated"]
+    if current:
+        count_keys += ["n_bounds_checked", "n_bounds_skipped", "n_unset_variables",
+                       "n_nonfinite_variables"]
+    if any(not isinstance(check.get(k), int) or isinstance(check.get(k), bool)
+           or check[k] < 0 for k in count_keys):
+        result["reason"] = "missing or invalid checker counts"
+        return result
+    if current:
+        result.update(tolerance=check.get("tolerance"), tolerance_source="explicit",
+                      completeness_source="explicit_checker_metadata",
+                      coefficient_representation=check.get("coefficient_representation", "unknown"))
+        complete = (check.get("complete") is True and check.get("n_skipped") == 0
+                    and check.get("n_bounds_skipped") == 0
+                    and check.get("n_unset_variables") == 0
+                    and check.get("n_nonfinite_variables") == 0
+                    and (check.get("n_rows", 0) + check.get("n_bounds_checked", 0)) > 0)
+    elif legacy:
+        result.update(tolerance=_LEGACY_RESIDUAL_TOLERANCE,
+                      tolerance_source="inherited_cjt_forensics_checker_default",
+                      completeness_source="legacy_cjt_row_counts",
+                      coefficient_representation="legacy_pyomo_encoded_binary_float_coefficients")
+        complete = (check.get("n_rows", 0) > 0 and check.get("n_skipped") == 0)
+    else:
+        result["reason"] = "unrecognized checker schema or missing legacy provenance"
+        return result
+    result["complete"] = complete
+    if not complete:
+        result["reason"] = "incomplete check, skipped rows/bounds, or unset/nonfinite variable"
+        return result
+    maximum, tolerance = result["max_residual"], result["tolerance"]
+    if not (_finite_number(maximum) and maximum >= 0
+            and _finite_number(tolerance) and tolerance >= 0):
+        result["reason"] = "nonfinite or negative residual/tolerance"
+        return result
+    if current:
+        from fractions import Fraction
+        try:
+            exact_maximum = Fraction(check["max_violation_exact"])
+            exact_tolerance = Fraction(check["tolerance_exact"])
+            consistent_floats = (float(exact_maximum) == maximum
+                                 and float(exact_tolerance) == tolerance)
+        except (KeyError, TypeError, ValueError, ZeroDivisionError, OverflowError):
+            result["reason"] = "missing or invalid exact residual representation"
+            return result
+        zero = exact_maximum == 0
+        within = exact_maximum <= exact_tolerance
+        if (not consistent_floats or exact_maximum < 0 or exact_tolerance < 0
+                or check.get("zero_residual_for_encoded_model") is not zero
+                or check.get("residual_within_tolerance") is not within):
+            result["reason"] = "inconsistent encoded residual metadata"
+            return result
+        result["zero_residual_for_encoded_model"] = zero
+    else:
+        within = maximum <= tolerance
+        # A positive rounded residual cannot originate from exact zero. A
+        # rounded zero, however, does not prove exact zero (possible underflow).
+        if maximum > 0:
+            result["zero_residual_for_encoded_model"] = False
+    if not within or maximum > tolerance or check.get("n_violated") != 0:
+        result.update(classification="above_tolerance", reason="residual check exceeds tolerance")
+        return result
+    if not _finite_number(solve.get("primal")):
+        result["reason"] = "missing or nonfinite incumbent"
+        return result
+    result.update(classification="numerical_pass", numerical_pass=True,
+                  reason="complete residual check within numerical tolerance")
+    return result
+
+
+def numerical_residual_checked(solve):
+    """A finite incumbent with a complete rational residual check within tol."""
+    return residual_check_summary(solve)["numerical_pass"]
+
+
+def audit_reference(records, forensics):
+    """Mask questioned reference endpoints without editing archived runs.
+
+    Historical run times/statuses remain available. A targeted endpoint is
+    retained as a numerical point reference only if its tighter re-solve has
+    a numerical certificate, a complete residual check within tolerance, and
+    agrees within TOL. This policy establishes neither exact feasibility nor
+    independently validated optimality. Other endpoints remain unresolved.
+    """
+    audited = []
+    for rec in records:
+        if rec.get("run") != REF:
+            audited.append(rec)
+            continue
+        key = (rec.get("benchmark"), ar.evidence_level(rec),
+               os.path.basename(rec.get("instance", "")))
+        checks = forensics.get(key, {})
+        excluded = {}
+        for solve in rec.get("cjt_solves") or []:
+            endpoint = (solve["atom"], solve["sense"])
+            checked = checks.get(endpoint)
+            if checked is None and key not in forensics:
+                continue
+            if checked is None:
+                if checks:
+                    continue
+                checked = {}
+            value = checked.get("value")
+            original = solve.get("value")
+            if not checked.get("_numerical_agreement_eligible"):
+                reason = "targeted re-solve unresolved or numerical residual check unavailable/failed"
+            elif value is None or original is None:
+                reason = "targeted re-solve has no comparable value"
+            elif abs(float(value) - float(original)) > TOL:
+                reason = "reference differs from tighter re-solve beyond tolerance"
+            else:
+                continue
+            excluded[":".join(endpoint)] = reason
+        if excluded:
+            rec = dict(rec, reference_audit_excluded=excluded)
+        audited.append(rec)
+    return audited
 
 
 def evgroup(r):
@@ -294,7 +468,7 @@ def engine_disagreements(keep, csvdir):
     import csv
     with open(os.path.join(csvdir, "engine_disagreements.csv"), "w",
               newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["benchmark", "evidence_level", "instance", "atom",
                     "endpoint", "scip", "couenne"])
         w.writerows(rows)
@@ -307,9 +481,10 @@ def engine_disagreements(keep, csvdir):
 def couenne_evidence(keep):
     """Why Couenne never certifies under evidence: on the fully realizable
     sets, its endpoints that Couenne itself reports optimal (or within the
-    gap tolerance) against CDVE, whose bounds are attained by members of
-    D_LCN; a minimum above CDVE's (a maximum below it) by more than TOL is
-    tighter than attainable."""
+    gap tolerance) against CDVE's computed row-product values. In exact
+    arithmetic those products belong to D_LCN on these classes; this numerical
+    comparison flags potentially over-tight endpoints without proving exact
+    attainability of the floating-point point."""
     fr_like = set(FR + DENSE + DENSE_E3)
     cd = {ar._instance_key(r): r["marginals"] for r in keep
           if r["run"] == "cdve" and r["benchmark"] in fr_like
@@ -376,14 +551,14 @@ def load_forensics(root):
     """{(benchmark, level, basename): {(atom, sense): solve}} of the tight
     re-solves (``cjt_scip_ft*``: SCIP feastol 1e-9, or 1e-8 where SCIP
     aborts at 1e-9). Per endpoint the strongest solve wins: certified with a
-    primal point passing the exact-arithmetic check, then any solve with a
+    finite incumbent passing a numerical residual check, then any solve with a
     bound, then none; ties go to a targeted re-solve (``*.atoms.*``) over a
     per-instance one, then to the tighter feastol."""
     import glob
     import json
 
-    def rank(sv, good):
-        return 2 if good else int(any(sv.get(x) is not None
+    def rank(sv, numerical_agreement_eligible):
+        return 2 if numerical_agreement_eligible else int(any(sv.get(x) is not None
                                       for x in ("dual", "primal", "value")))
 
     out = collections.defaultdict(dict)
@@ -391,32 +566,105 @@ def load_forensics(root):
                    key=lambda p: (".atoms." in p, "_ft1e-09" in p))
     for p in paths:                                    # later wins ties
         with open(p) as f:
-            r = json.loads(f.readline())
-        if r.get("benchmark") in EXCLUDED_SETS:
-            continue
-        k = (r["benchmark"], r["evidence_level"],
-             os.path.basename(r["instance"]))
-        for sv in r.get("cjt_solves") or []:
-            e = (sv["atom"], sv["sense"])
-            good = bool(sv.get("certified")) and not (
-                sv.get("exact_check") or {}).get("n_violated")
-            old = out[k].get(e)
-            if old is None or rank(sv, good) >= old["_rank"]:
-                out[k][e] = dict(sv, _good=good, _rank=rank(sv, good),
-                                 _run=r.get("run"))
+            records = [json.loads(line) for line in f if line.strip()]
+        for r in records:
+            if r.get("benchmark") in EXCLUDED_SETS:
+                continue
+            k = (r["benchmark"], r["evidence_level"],
+                 os.path.basename(r["instance"]))
+            out.setdefault(k, {})  # retain attempts returning no endpoint
+            for sv in r.get("cjt_solves") or []:
+                # Attach interpreted provenance to our copy, not archived data.
+                sv = dict(sv, _legacy_residual_writer=_known_legacy_residual_record(
+                    r, sv.get("exact_check")))
+                e = (sv["atom"], sv["sense"])
+                eligible = (bool(sv.get("certified"))
+                            and numerical_residual_checked(sv)
+                            and _finite_number(sv.get("value")))
+                old = out[k].get(e)
+                if old is None or rank(sv, eligible) >= old["_rank"]:
+                    out[k][e] = dict(sv, _numerical_agreement_eligible=eligible,
+                                     _rank=rank(sv, eligible),
+                                     _run=r.get("run"))
     return out
 
 
+def forensic_bracket(solve, sense):
+    """Numerical bracket using an incumbent only after its residual check.
+
+    Missing primal values leave the opposite side open to 0 or 1. A primal
+    alone never establishes global exclusion, and no interval here is called
+    an independently verified dual certificate.
+    """
+    if not solve:
+        return None
+    dual = solve.get("dual")
+    primal = solve.get("primal") if numerical_residual_checked(solve) else None
+    valid = lambda x: (isinstance(x, (int, float)) and math.isfinite(x)
+                       and -TOL <= x <= 1 + TOL)
+    if not valid(dual) and not valid(primal):
+        return None
+    if sense == "min":
+        lo, hi = (dual if valid(dual) else 0.0,
+                  primal if valid(primal) else 1.0)
+    else:
+        lo, hi = (primal if valid(primal) else 0.0,
+                  dual if valid(dual) else 1.0)
+    if lo > hi + TOL:
+        return None
+    return max(0.0, min(lo, hi)), min(1.0, max(lo, hi))
+
+
+def forensic_check_audit(forensics, csvdir):
+    """Audit selected endpoint checks without relabeling them exact feasibility.
+
+    Selection follows load_forensics. The numerical-pass count includes
+    uncertified solves; numerical_reference_eligible additionally requires the
+    solver certificate and a finite reported value. Zero residual always means
+    zero in the encoded polynomial model, never nominal-input/global validity.
+    """
+    import csv
+    rows = []
+    for (benchmark, level, instance), endpoints in sorted(forensics.items()):
+        for (atom, sense), solve in sorted(endpoints.items()):
+            summary = residual_check_summary(solve)
+            rows.append(dict(
+                benchmark=benchmark, evidence_level=level, instance=instance,
+                atom=atom, sense=sense, run=solve.get("_run"),
+                **summary,
+                max_residual_exact=(solve.get("exact_check") or {}).get("max_violation_exact"),
+                numerical_certificate=bool(solve.get("certified")),
+                numerical_reference_eligible=bool(solve.get("_numerical_agreement_eligible")),
+                finite_incumbent=_finite_number(solve.get("primal")),
+                dual_independently_validated=False))
+    fields = ["benchmark", "evidence_level", "instance", "atom", "sense", "run",
+              "classification", "numerical_pass", "tolerance", "tolerance_source",
+              "max_residual", "max_residual_exact", "zero_residual_for_encoded_model",
+              "complete", "completeness_source", "n_rows", "n_skipped",
+              "n_unset_variables", "coefficient_representation", "reason",
+              "numerical_certificate", "numerical_reference_eligible", "finite_incumbent",
+              "dual_independently_validated"]
+    with open(os.path.join(csvdir, "forensic_check_audit.csv"), "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    note("forensiccheckstotal", str(len(rows)))
+    note("forensicchecksnumerical", str(sum(r["numerical_pass"] for r in rows)))
+    note("forensicchecksnumericalcertified", str(sum(r["numerical_reference_eligible"] for r in rows)))
+    note("forensicchecksencodedzero", str(sum(r["zero_residual_for_encoded_model"] is True for r in rows)))
+    note("forensicchecksunknown", str(sum(r["classification"] == "unknown" for r in rows)))
+    note("forensiccheckspositivepassed", str(sum(r["numerical_pass"] and
+         r["zero_residual_for_encoded_model"] is False for r in rows)))
+    return rows
+
+
 def classify_forensics(viol, disagree, froot, csvdir):
-    """Attribute every violation and engine disagreement to the tight
-    re-solve. A violation is *resolved* when the flagged method agrees with
-    the certified tight optimum within TOL (the original reference endpoint
-    was off by solver tolerance), *in bracket* when the re-solve is not
-    certified but its sound bracket contains the method's value, *method
-    outer* when the method's value lies on the loose side (below the true
-    minimum, above the true maximum: sound, only its tightness claim fails),
-    otherwise *unexplained*; *missing* if no re-solve exists."""
+    """Compare flags with tighter numerical solves, without treating an
+    incumbent as a proof of optimality. 'Numerical agreement' means agreement
+    with a numerically certified re-solve and a residual-checked incumbent.
+    Bracket-compatible and missing cases remain unresolved."""
     fx = load_forensics(froot)
+    forensic_check_audit(fx, csvdir)
     cats, refside = collections.Counter(), collections.Counter()
     brk = collections.Counter()
     ref_off, resid, slack, mouter = 0.0, 0.0, 0.0, 0.0
@@ -430,47 +678,39 @@ def classify_forensics(viol, disagree, froot, csvdir):
         s = fx.get((b, lvl, inst), {}).get((atom, sense))
         val, bound = float(val), float(bound)
         lo = hi = None
-        if s is not None and s["_good"]:
+        if s is not None and s["_numerical_agreement_eligible"]:
             lo = hi = float(s["value"])
         elif s is not None:
-            ends = [s.get(x) for x in ("dual", "primal", "value")]
-            ends = [float(x) for x in ends if x is not None]
-            if ends:
-                lo, hi = min(ends), max(ends)
-                # a minimum's bracket is [dual, incumbent], a maximum's
-                # [incumbent, dual]; a missing incumbent leaves it open
-                if s.get("primal") is None:
-                    lo, hi = (lo, 1.0) if sense == "min" else (0.0, hi)
+            bracket = forensic_bracket(s, sense)
+            if bracket is not None:
+                lo, hi = bracket
         if lo is None:
             cat = "missing"
         elif lo - TOL <= val <= hi + TOL:
-            cat = "resolved" if s["_good"] else "bracket"
-            if s["_good"]:
+            cat = "numericalagreement" if s["_numerical_agreement_eligible"] else "bracket"
+            if s["_numerical_agreement_eligible"]:
                 t = lo
                 ref_off = max(ref_off, abs(bound - t))
                 resid = max(resid, abs(val - t))
-                # was the original reference endpoint loose (outer) or
-                # tighter than the true bound?
+                # Position relative to the tighter numerical comparison.
                 if abs(bound - t) > 1e-6:
                     refside["outer" if (bound < t) == (sense == "min")
                             else "tighter"] += 1
             else:
                 slack = max(slack, lo - val, val - hi, 0.0)
-                # how much the unfinished re-solve says: its incumbent (an
-                # attained point at the tight tolerance) at the method's
-                # value, possibly passing the exact check; its dual bound
-                # within TOL of the method's value (proves the method sound)
+                # Incumbent agreement is numerical evidence only: even a
+                # residual-check pass need not be an exactly feasible point.
                 inc, dual = s.get("primal"), s.get("dual")
                 if inc is not None and abs(float(inc) - val) <= TOL:
                     brk["inc"] += 1
-                    if not (s.get("exact_check") or {}).get("n_violated"):
-                        brk["incexact"] += 1
+                    if numerical_residual_checked(s):
+                        brk["incresidual"] += 1
                 if dual is not None and (
                         float(dual) >= val - TOL if sense == "min"
                         else float(dual) <= val + TOL):
                     brk["dual"] += 1
         elif (val < lo) if sense == "min" else (val > hi):
-            # the method is loose (sound), only its tightness claim fails
+            # Outward relative to the numerical comparison, not a soundness proof.
             cat = "methodouter"
             mouter = max(mouter, lo - val if val < lo else val - hi)
         else:
@@ -482,22 +722,24 @@ def classify_forensics(viol, disagree, froot, csvdir):
     import csv
     with open(os.path.join(csvdir, "violations_forensics.csv"), "w",
               newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["benchmark", "evidence_level", "instance", "run", "atom",
                     "endpoint", "value", "bound", "tight_lo", "tight_hi",
                     "class"])
         w.writerows(rows)
     note("forensicsinst", str(len(insts)))
-    for c in ("resolved", "bracket", "methodouter", "unexplained",
+    for c in ("numericalagreement", "bracket", "methodouter", "unexplained",
               "missing"):
         note(f"forensics{c}", str(cats[c]))
     note("forensicsrefoff", _sci(ref_off))
     note("forensicsslack", _sci(slack))
-    for c in ("inc", "incexact", "dual"):
+    for c in ("inc", "incresidual", "dual"):
         note(f"forensicsbracket{c}", str(brk[c]))
     missing = {(x[0], x[1], x[2], x[4], x[5]) for x in rows
                if x[-1] == "missing"}
     note("forensicsmissingendpoints", str(len(missing)))
+    note("forensicsunresolved", str(cats["bracket"] + cats["missing"]
+                                    + cats["unexplained"]))
     note("forensicsmethodoutermax", _sci(mouter))
     for c in ("methodouter", "unexplained"):
         note(f"forensics{c}runs", ", ".join(
@@ -506,12 +748,9 @@ def classify_forensics(viol, disagree, froot, csvdir):
     for c in ("outer", "tighter"):
         note(f"forensicsref{c}", str(refside[c]))
     note("forensicsresid", _sci(resid))
-    # Couenne vs SCIP: which engine does the tight re-solve side with?
-    # A certified tight optimum t decides directly. Otherwise the re-solve's
-    # sound bracket (min: [dual, incumbent], max: [incumbent, dual]) decides
-    # which engine values are possible. A wrong value is "outer" when it lies
-    # on the loose side (below the true minimum, above the true maximum):
-    # sound, merely not tight. A "tighter" one would be a false certificate.
+    # Couenne vs SCIP: which value agrees with the tighter numerical solve or
+    # numerical bracket? "Outer" and "tighter" describe this comparison only;
+    # neither residual checking nor the numerical dual proves the true optimum.
     side, wrong = collections.Counter(), collections.Counter()
     worst_wrong = 0.0
     for b, lvl, inst, atom, endpoint, scip, cou in disagree:
@@ -520,14 +759,14 @@ def classify_forensics(viol, disagree, froot, csvdir):
         if s is None:
             side["open"] += 1
             continue
-        if s["_good"]:
+        if s["_numerical_agreement_eligible"]:
             lo = hi = float(s["value"])
         else:
-            d, p = s.get("dual"), s.get("primal")
-            if d is None or p is None:
+            bracket = forensic_bracket(s, sense)
+            if bracket is None:
                 side["open"] += 1
                 continue
-            lo, hi = sorted((float(d), float(p)))
+            lo, hi = bracket
         vals = {"scip": float(scip), "couenne": float(cou)}
         ok = {e: lo - TOL <= v <= hi + TOL for e, v in vals.items()}
         if ok["scip"] == ok["couenne"]:
@@ -578,18 +817,72 @@ def _legend_below(ax, ncol=3):
               bbox_to_anchor=(0.5, -0.22), ncol=ncol, handlelength=2.6)
 
 
+def reference_audit_table(records, csvdir):
+    rows = []
+    for rec in records:
+        for endpoint, reason in sorted(
+                (rec.get("reference_audit_excluded") or {}).items()):
+            atom, sense = endpoint.rsplit(":", 1)
+            rows.append({"benchmark": rec["benchmark"],
+                         "evidence_level": ar.evidence_level(rec),
+                         "instance": os.path.basename(rec["instance"]),
+                         "atom": atom, "sense": sense, "reason": reason})
+    import csv
+    with open(os.path.join(csvdir, "reference_audit.csv"), "w",
+              newline="") as f:
+        writer = csv.DictWriter(f, lineterminator="\n", fieldnames=[
+            "benchmark", "evidence_level", "instance", "atom", "sense", "reason"])
+        writer.writeheader()
+        writer.writerows(rows)
+    note("referenceauditexcluded", str(len(rows)))
+    note("referenceauditinstances", str(len({
+        (r["benchmark"], r["evidence_level"], r["instance"]) for r in rows})))
+
+
+def stress_table(results, out, csvdir):
+    """Retain the difficult archived compound family as a failure analysis.
+
+    This is an attempted-run summary, including all evidence levels and all
+    archived models; it makes no accuracy claim from missing reference values.
+    """
+    records, _ = ar.load_records(os.path.join(results, "cg_court"))
+    runs = ["cjt_scip", "cjt_couenne", "cjt_ipopt", "exact_scip",
+            "exact_scip_ord", "cve", "cve_eps_0.1", "ivbp", "cdve", "ariel"]
+    rows, csvrows = [], []
+    for run in runs:
+        cells = []
+        for ev in ("ev0", "evid"):
+            group = [r for r in records
+                     if r.get("run") == run and evgroup(r) == ev]
+            good = sum(r.get("status") == "ok"
+                       and not ar.output_validation_errors(r) for r in group)
+            cells.append(f"{good}/{len(group)}" if group else "--")
+            csvrows.append({"run": run, "evidence": ev,
+                            "attempted": len(group), "successful": good})
+        if any(cell != "--" for cell in cells):
+            rows.append([lab(run), *cells])
+    tex_table(os.path.join(out, "class-court-stress.tex"), "lrr",
+              ["Method", "No evidence", "With evidence"], rows)
+    ar.write_csv(csvrows, os.path.join(csvdir, "court_stress.csv"))
+    note("courtinstances", str(len({r["instance"] for r in records})))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--results-dir", default=os.path.join(REPO, "results"))
+    ap.add_argument("--output-dir", default=HERE,
+                    help="Paper artifact root (outputs_v2/ and figs_v2/)")
     args = ap.parse_args()
-    out = os.path.join(HERE, "outputs_v2")
-    figdir = os.path.join(HERE, "figs_v2")
+    out = os.path.join(args.output_dir, "outputs_v2")
+    figdir = os.path.join(args.output_dir, "figs_v2")
     csvdir = os.path.join(out, "csv")
     for d in (out, figdir, csvdir):
         os.makedirs(d, exist_ok=True)
     import matplotlib
     matplotlib.use("Agg")
-    recs, keep, cons = load(args.results_dir)
+    # Forensics describe historical flags; primary accuracy uses the masked
+    # reference returned by load(..., audit=True) in the class generator.
+    recs, keep, cons = load(args.results_dir, audit=False)
     print(f"{len(recs)} records, {len(recs) - len(keep)} on inconsistent "
           f"instances dropped from scoring")
     note("nrecords", str(len(recs)))
@@ -606,6 +899,11 @@ def main():
     classify_forensics(viol, disagree, os.path.join(
         os.path.dirname(args.results_dir.rstrip(os.sep)), "results_forensics"),
         csvdir)
+    audited = audit_reference(keep, load_forensics(os.path.join(
+        os.path.dirname(os.path.abspath(args.results_dir)),
+        "results_forensics")))
+    reference_audit_table(audited, csvdir)
+    stress_table(args.results_dir, out, csvdir)
     with open(os.path.join(out, "numbers.tex"), "w") as f:
         f.write("% generated by make_artifacts.py -- do not edit\n")
         for k, v in NUMBERS:

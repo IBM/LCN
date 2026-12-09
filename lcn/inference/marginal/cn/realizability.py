@@ -140,85 +140,40 @@ def families_of(cnv) -> List[Dict]:
     return out
 
 
-def _family_tables_random(cnv, rng):
-    """One random table per family (Dirichlet rows), as arrays over
-    [node] + parents in node-state space."""
-    import numpy as np
-    bn = cnv.bn_min
-    tabs = {}
-    for nid in bn.nodes():
-        node = bn.variable(nid).name()
-        par = [bn.variable(p).name() for p in sorted(bn.parents(nid))]
-        k = bn.variable(nid).domainSize()
-        shape = (k,) + tuple(bn.variable(bn.idFromName(p)).domainSize()
-                             for p in par)
-        T = rng.dirichlet(np.ones(k) * 0.7, size=int(np.prod(shape[1:])))
-        tabs[node] = (par, T.T.reshape(shape))
-    return tabs
-
-
 def lmc_factorized(lcn, cnv, trials: int = 3, max_atoms: int = 14,
                    tol: float = 1e-9):
-    """Whether every LMC assertion of the LCN holds for EVERY product of
-    family tables of the compiled network -- i.e. whether the free product
-    of the strong extension satisfies the LMC (paper: prop:suff). True for
-    every DAG-structured LCN; for compound nodes it fails exactly when the
-    LMC constrains a family's table (e.g. C _|_ E | D inside a root path
-    C - D - E). Decided by evaluating the assertions on random products
-    (generic tables: a polynomial identity that holds on random points holds
-    everywhere with probability one) when the LCN has at most ``max_atoms``
-    atoms; None (unknown) above that."""
-    import numpy as np
-    na = cnv.cn.node_atoms
-    if all(len(a) == 1 for a in na.values()):
-        return True
-    atoms = sorted({a for ats in na.values() for a in ats})
-    if len(atoms) > max_atoms:
+    """Decide whether all unrestricted products of family tables obey the LMC.
+
+    Expand each compound node into an ordered complete atom DAG: each atom
+    has every parent-component atom and the earlier atoms of its own component
+    as parents. The chain rule, including arbitrary conditionals at null events,
+    identifies the products of this DAG with the original component products.
+    DAG d-separation is sound and complete for universal CI implications, so
+    checking every LMC assertion is a deterministic product-Markov test.
+
+    ``trials``, ``max_atoms`` and ``tol`` are retained for API compatibility;
+    they no longer control a random numerical test or limit certification.
+    """
+    import networkx as nx
+
+    graph = nx.DiGraph()
+    for family in families_of(cnv):
+        children = sorted(family["child"])
+        graph.add_nodes_from(children)
+        for i, atom in enumerate(children):
+            graph.add_edges_from((parent, atom)
+                                 for parent in family["parents"] + children[:i])
+    if not nx.is_directed_acyclic_graph(graph):
         return None
     if lcn.independencies is None:
         lcn.local_markov_condition()
-    assertions = lcn.independencies.get_assertions()
-    nodes = list(na)
-    rng = np.random.default_rng(0)
-    for _ in range(trials):
-        tabs = _family_tables_random(cnv, rng)
-        # joint over node states, then over atoms
-        joint = {}
-        for states in itertools.product(*[range(2 ** len(na[v]))
-                                          for v in nodes]):
-            st = dict(zip(nodes, states))
-            pr = 1.0
-            for v in nodes:
-                par, T = tabs[v]
-                pr *= T[(st[v],) + tuple(st[p] for p in par)]
-            asg = {}
-            for v in nodes:
-                for i, a in enumerate(na[v]):
-                    asg[a] = (st[v] >> (len(na[v]) - 1 - i)) & 1
-            joint[tuple(asg[a] for a in atoms)] = pr
-        P = np.zeros((2,) * len(atoms))
-        for key, pr in joint.items():
-            P[key] = pr
-        ax = {a: i for i, a in enumerate(atoms)}
-
-        def marg(keep):
-            drop = tuple(i for i in range(len(atoms)) if atoms[i] not in keep)
-            m = P.sum(axis=drop) if drop else P
-            order = sorted(keep, key=lambda a: ax[a])
-            return m, order
-        for ia in assertions:
-            X, Y, S = set(ia.event1), set(ia.event2), set(ia.event3)
-            mxys, oxys = marg(X | Y | S)
-            for vals in itertools.product((0, 1), repeat=len(oxys)):
-                d = dict(zip(oxys, vals))
-                pick = lambda vs: tuple(d[a] for a in sorted(vs, key=lambda a: ax[a]))  # noqa: E731
-                ms, _ = marg(S)
-                mxs, _ = marg(X | S)
-                mys, _ = marg(Y | S)
-                lhs = mxys[tuple(vals)] * (ms[pick(S)] if S else 1.0)
-                rhs = mxs[pick(X | S)] * mys[pick(Y | S)]
-                if abs(lhs - rhs) > tol:
-                    return False
+    for assertion in lcn.independencies.get_assertions():
+        X, Y, Z = (set(assertion.event1), set(assertion.event2),
+                   set(assertion.event3))
+        if not (X | Y | Z) <= set(graph):
+            return None
+        if not nx.is_d_separator(graph, X, Y, Z):
+            return False
     return True
 
 
@@ -304,6 +259,7 @@ def realizability_report(lcn, cnv) -> Dict:
             # product-Markov: every LMC assertion holds for every product of
             # family tables (True if DAG-structured)
             "product_markov": factorized,
+            "product_markov_test": "atom_dag_d_separation",
             "locally_feasible": not infeasible,
             "infeasible_rows": infeasible,
             # prop:suff needs the EXACT local sets; a compound row whose

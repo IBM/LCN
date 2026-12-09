@@ -33,7 +33,8 @@ cjt_scip_ft1e-09`` plans one task per atom listed in the violations CSV of
 ``analyze_results.py --violations`` (and the problem endpoints of
 ``--check-duals``, written with ``--duals-csv``), re-solving it with the given
 run variant (``_ft1e-09``: SCIP numerics/feastol 1e-9, and every primal point
-checked in exact rational arithmetic, ``exact_check`` in ``cjt_solves``).
+residuals evaluated in rational arithmetic with a numerical acceptance
+tolerance, ``exact_check`` in ``cjt_solves``; this is not exact feasibility).
 """
 import argparse
 import glob

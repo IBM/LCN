@@ -61,11 +61,13 @@ Usage:
 import argparse
 import csv
 import glob
+import hashlib
 import json
 import math
 import os
 import re
 import sys
+from functools import lru_cache
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -83,6 +85,132 @@ _GROUP_FIELDS = ("benchmark", "evidence", "type", "size", "instance",
 # Exact moral treewidth per instance (treewidth sweep): the TREEWIDTH.csv
 # that tools/gen_tw_sweep.py writes next to the instances; -1 if unknown.
 _TW_CACHE = {}
+
+
+@lru_cache(maxsize=None)
+def instance_atoms(path):
+    """Read requested atom names from an LCN, without invoking any solver.
+
+    The identifier lexer matches the propositional syntax used by the archived
+    benchmarks. Missing files leave the identity unknown; output keys must not
+    be mistaken for a complete query manifest in that case.
+    """
+    if not path:
+        return frozenset()
+    if not os.path.isabs(path):
+        path = os.path.join(os.path.dirname(os.path.dirname(__file__)), path)
+    try:
+        with open(path) as handle:
+            formulas = [line.split("P(", 1)[1].rsplit(")", 1)[0]
+                        for line in handle if not line.lstrip().startswith("#")
+                        and "P(" in line]
+    except OSError:
+        return frozenset()
+    reserved = {"and", "or", "not", "xor", "iff", "implies", "true", "false"}
+    return frozenset(token for formula in formulas
+                     for token in re.findall(r"[A-Za-z_][A-Za-z_0-9]*", formula)
+                     if token.lower() not in reserved)
+
+
+def requested_atoms(rec):
+    """Known requested non-evidence atoms, independent of returned values."""
+    atoms = rec.get("requested_atoms") or instance_atoms(rec.get("instance", ""))
+    if not atoms:
+        atoms = rec.get("cjt_atom_structural") or rec.get("marginals") or {}
+    return set(atoms) - set(rec.get("evidence") or {})
+
+
+def requested_endpoint_count(rec):
+    atoms = requested_atoms(rec)
+    if rec.get("requested_atoms") is not None:
+        return 2 * len(set(rec["requested_atoms"])
+                       - set(rec.get("evidence") or {}))
+    count = max(len(atoms), max(0, int(rec.get("num_vars") or 0)
+                               - len(rec.get("evidence") or {})))
+    return 2 * count
+
+
+def valid_interval(marginal, tol=1e-6):
+    """Whether a returned probability interval has finite, ordered endpoints."""
+    if not isinstance(marginal, dict):
+        return False
+    lo, hi = marginal.get("lower"), marginal.get("upper")
+    if not isinstance(lo, (list, tuple)) or not isinstance(hi, (list, tuple)) \
+            or len(lo) < 2 or len(lo) != len(hi):
+        return False
+    try:
+        return all(math.isfinite(float(x)) and -tol <= float(x) <= 1 + tol
+                   for x in list(lo) + list(hi)) and all(
+                       float(a) <= float(b) + tol for a, b in zip(lo, hi))
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
+def output_issues(rec):
+    """Output validation errors; retain raw values for forensic inspection."""
+    marginals = rec.get("marginals") or {}
+    issues = [f"invalid interval: {a}" for a, m in marginals.items()
+              if not valid_interval(m)]
+    if rec.get("status") == "ok":
+        expected = requested_atoms(rec)
+        missing = expected - set(marginals)
+        if missing:
+            issues.append("missing atoms: " + ", ".join(sorted(missing)))
+        returned = len(set(marginals) - set(rec.get("evidence") or {}))
+        if returned * 2 < requested_endpoint_count(rec):
+            issues.append("incomplete requested atom coverage")
+    return issues
+
+
+def output_validation_errors(rec):
+    """Common API for fresh validation and recorded runtime validation issues."""
+    recorded = (rec.get("output_validation") or {}).get("issues", [])
+    return list(dict.fromkeys(list(rec.get("output_issues") or [])
+                              + list(recorded) + output_issues(rec)))
+
+
+@lru_cache(maxsize=None)
+def model_identity(path, base=False):
+    """Conservative ordered alpha-renaming identity, retaining formula syntax.
+
+    Equal probability bounds alone never establish identity. Statement order is
+    retained, so some true isomorphisms may remain separate. For bootstrap base
+    identity, the generator's appended ``nr<number>`` sentences are omitted.
+    """
+    actual = path if os.path.isabs(path) else os.path.join(
+        os.path.dirname(os.path.dirname(__file__)), path)
+    try:
+        with open(actual) as handle:
+            lines = [line.strip() for line in handle
+                     if line.strip() and not line.lstrip().startswith("#")]
+    except OSError:
+        return "path:" + os.path.normpath(path)
+    names, normalized = {}, []
+    for line in lines:
+        if base and re.match(r"nr\d+\s*:", line):
+            continue
+        body = line.split(":", 1)[-1]
+        if "P(" not in body:
+            normalized.append(body)
+            continue
+        before, formula = body.split("P(", 1)
+        formula, after = formula.rsplit(")", 1)
+        def rename(match):
+            token = match.group()
+            if token.lower() in {"and", "or", "not", "xor", "iff", "implies",
+                                  "true", "false"}:
+                return token.lower()
+            if token not in names:
+                names[token] = f"v{len(names)}"
+            return names[token]
+        formula = re.sub(r"[A-Za-z_][A-Za-z_0-9]*", rename, formula)
+        normalized.append(re.sub(r"\s+", "", before + "P(" + formula + ")" + after))
+    return hashlib.sha256("\n".join(normalized).encode()).hexdigest()
+
+
+def bootstrap_cluster_key(key):
+    """One base model carries all evidence assignments and NR variants."""
+    return model_identity(key[2], base=True)
 
 
 def _treewidth(rec):
@@ -169,13 +297,12 @@ def _normalize_status(rec):
         rec["status"] = "memory"
     # An output that is not a probability is a failure, never a result
     # (e.g. compiled methods fed by an overflowed vertex enumeration).
-    if rec.get("status") in ("ok", "timeout") and any(
-            not (-1e-6 <= x <= 1 + 1e-6)
-            for m in (rec.get("marginals") or {}).values()
-            for x in list(m.get("lower", [])) + list(m.get("upper", []))):
+    issues = output_validation_errors(rec) if rec.get("status") in ("ok", "timeout") else []
+    if issues:
+        rec.setdefault("original_status", rec.get("status"))
         rec["status"] = "error"
-        rec["error"] = "invalid output: probability outside [0, 1]"
-        rec["marginals"] = {}
+        rec["output_issues"] = issues
+        rec["error"] = "invalid output: " + "; ".join(issues)
 
 
 def evidence_level(rec):
@@ -232,17 +359,73 @@ def _group_key(rec, fields):
 # Certification and intervals
 # ----------------------------------------------------------------------
 
-# Whether an endpoint certified only because the solver's dual bound met a
-# CVE objective cut (cjt_*_cut, ``cut_binding``) counts as certified. Such a
-# certificate rests on the cut's validity, i.e. on D_LCN factorizing (checked
-# when the cut is built) and on CVE's numerics. --distrust-cuts clears it.
+# Whether to retain certificates for cut-restricted programs. With
+# --distrust-cuts, only explicitly/archivally established no-cut attempts
+# provide CJT certificates or brackets. A nonbinding cut still restricts
+# the feasible set; unknown cut provenance is never treated as independence.
 TRUST_CUTS = True
+
+
+def cut_provenance(rec, solve):
+    """Application/binding/validation of the attempt supplying an endpoint.
+
+    Archived CJT ``solve_endpoints`` keeps the entire winning attempt status
+    via ``_better``; ``attempts`` is only a retry count, not merged provenance.
+    For the recognized deepening-writer schema, _solve_sense writes ``cut``
+    iff it added the objective constraint. Missing ``cut`` therefore means
+    no cut for that schema, including failed CVE prepasses. An unfamiliar
+    record without explicit metadata remains unknown. A nonbinding cut is
+    still applied; application is never inferred from the run name.
+    """
+    unknown = dict(application="unknown", binding="unknown", validation="unknown",
+                   provenance="unknown", independent_of_cve=False)
+    if not isinstance(solve, dict):
+        return unknown
+    params = rec.get("params") or {}
+    legacy = (rec.get("algorithm") == "cjt" and params.get("solver") == "scip"
+              and isinstance(params.get("cut"), bool)
+              and rec.get("scheduler") == "deepening"
+              and isinstance(rec.get("cjt_schedule"), dict)
+              and {"passes", "slices"} <= set(rec["cjt_schedule"])
+              and isinstance(solve.get("attempts"), int)
+              and isinstance(solve.get("seconds"), (int, float))
+              and {"value", "primal", "dual", "termination", "certified"} <= set(solve))
+    explicit = solve.get("cut_applied")
+    independent = solve.get("independent_of_cve")
+    has_cut = "cut" in solve and solve["cut"] is not None
+    if isinstance(explicit, bool):
+        applied, source = explicit, "explicit_cut_applied"
+    elif isinstance(independent, bool):
+        applied, source = not independent, "explicit_independent_of_cve"
+    elif has_cut:
+        applied, source = True, "selected_attempt_cut_field"
+    elif solve.get("cut_provenance_schema") not in (None, "cjt-objective-cut-v1"):
+        return unknown
+    elif legacy:
+        applied, source = False, "archived_cjt_deepening_v1"
+    else:
+        return unknown
+    if ((not applied and (has_cut or solve.get("cut_binding") is True))
+            or (source == "archived_cjt_deepening_v1" and "cut_binding" in solve)
+            or (isinstance(independent, bool) and independent == applied)):
+        return dict(unknown, provenance="conflicting_metadata")
+    binding = solve.get("cut_binding")
+    validated = solve.get("cut_validated")
+    return dict(application="applied" if applied else "no_cut",
+                binding=("binding" if binding else "nonbinding")
+                if applied and isinstance(binding, bool) else "unknown" if applied else "not_applicable",
+                validation=("validated" if validated else "unvalidated")
+                if applied and isinstance(validated, bool) else
+                "unvalidated" if applied and legacy else "unknown" if applied else "not_applicable",
+                provenance=source, independent_of_cve=not applied)
 
 
 def certified_endpoints(rec):
     """{atom: (lower certified, upper certified)} for a certified engine's
     record; None means "treat every endpoint as certified" (runs without a
     certification notion)."""
+    if rec.get("status") not in (None, "ok", "timeout") or rec.get("output_issues"):
+        return {}
     if rec.get("cjt_solves"):
         # A CJT endpoint is a valid reference only if its solve is certified
         # AND the atom's route is structurally exact (H1-H4): a certified
@@ -252,18 +435,23 @@ def certified_endpoints(rec):
         structural = rec.get("cjt_atom_structural")
         default = bool(rec.get("cjt_structurally_exact", False))
         cert = {}
+        seen = set()
         for s in rec["cjt_solves"]:
+            seen.add((s["atom"], s["sense"]))
             ok_struct = (structural.get(s["atom"], False)
                          if structural is not None else default)
             lo, hi = cert.get(s["atom"], (True, True))
             ok = bool(s.get("certified")) and ok_struct and (
-                TRUST_CUTS or not s.get("cut_binding"))
+                TRUST_CUTS or cut_provenance(rec, s)["application"] == "no_cut")
             if s["sense"] == "min":
                 lo = lo and ok
             else:
                 hi = hi and ok
             cert[s["atom"]] = (lo, hi)
-        return cert
+        excluded = rec.get("reference_audit_excluded") or {}
+        return {a: (lo and (a, "min") in seen and f"{a}:min" not in excluded,
+                    hi and (a, "max") in seen and f"{a}:max" not in excluded)
+                for a, (lo, hi) in cert.items()}
     if rec.get("exact_status"):
         return {a: (st.get("min") == "confirmed", st.get("max") == "confirmed")
                 for a, st in rec["exact_status"].items()}
@@ -271,8 +459,8 @@ def certified_endpoints(rec):
 
 
 def _interval(rec, atom):
-    m = rec.get("marginals", {}).get(atom)
-    if not m:
+    m = (rec.get("marginals") or {}).get(atom)
+    if not valid_interval(m):
         return None
     return float(m["lower"][1]), float(m["upper"][1])
 
@@ -287,35 +475,48 @@ def _cert(rec, atom):
     if pinned:
         lo = lo or (atom, "min") in pinned
         hi = hi or (atom, "max") in pinned
-    return lo, hi
+    excluded = rec.get("reference_audit_excluded") or {}
+    return lo and f"{atom}:min" not in excluded, hi and f"{atom}:max" not in excluded
 
 
 def reference_bracket(ref, atom, sense):
-    """(L, U) containing the TRUE endpoint of ``atom`` (``sense`` "min" or
-    "max") from a CJT reference record, also when the endpoint is not
-    certified (the run timed out). A min endpoint lies in [dual, incumbent],
-    a max endpoint in [incumbent, dual]. The dual bound is sound whatever the
-    route (a relaxation's bound is still on the outer side), but the incumbent
-    is a member of D_LCN only on a structurally exact route, so otherwise the
-    far side is the trivial 1 (min) / 0 (max). A dual bound that only met a
-    CVE cut is dropped under --distrust-cuts. None if the record has no such
-    solve (e.g. a 2^n reference: its evidence program uses a P(e) floor, so
-    its dual bound is not sound for the conditional query)."""
-    solves = [x for x in (ref.get("cjt_solves") or [])
-              if x.get("atom") == atom and x.get("sense") == sense]
+    """Solver-reported numerical bracket, subject to feasibility tolerances.
+
+    In exact arithmetic a min endpoint lies in [dual, incumbent], a max
+    endpoint in [incumbent, dual]. The incumbent supplies an LCN value only
+    on a structurally exact route; otherwise the far side is 1 / 0.
+    Relaxed conditional bounds additionally require possible LCN evidence.
+    No independently verified dual certificate is inferred from the record.
+    Applied CVE cuts (binding or not) and unknown provenance are dropped under
+    --distrust-cuts; questioned audit endpoints and invalid records supply no
+    brackets either. These exclusions also prevent sandwich pinning through
+    a cut-restricted program.
+    """
+    if ref.get("status") not in (None, "ok", "timeout") or ref.get("output_issues"):
+        return None
+    if f"{atom}:{sense}" in (ref.get("reference_audit_excluded") or {}):
+        return None
+    indexed = ref.get("_analysis_solves")
+    solves = ([indexed[(atom, sense)]] if (atom, sense) in indexed else []) \
+        if indexed is not None else [x for x in (ref.get("cjt_solves") or [])
+                                     if x.get("atom") == atom and x.get("sense") == sense]
     if not solves:
+        return None
+    if not TRUST_CUTS and (len(solves) != 1 or
+            cut_provenance(ref, solves[0])["application"] != "no_cut"):
         return None
     x = solves[-1]
     structural = (ref.get("cjt_atom_structural") or {}).get(
         atom, bool(ref.get("cjt_structurally_exact", False)))
+    if ref.get("evidence") and not structural:
+        # A relaxation can introduce positive evidence that is impossible
+        # in the original LCN; its posterior need not enclose [0,1].
+        return None
     dual = x.get("dual")
     if dual is None and not x.get("certified"):
         dual = x.get("value")           # an uncertified value is the dual
-    if not TRUST_CUTS and x.get("cut_binding"):
-        dual = None
     inc = x.get("primal") if structural else None
-    if x.get("certified") and structural and x.get("value") is not None \
-            and (TRUST_CUTS or not x.get("cut_binding")):
+    if x.get("certified") and structural and x.get("value") is not None:
         v = float(x["value"])
         return v, v
     if sense == "min":
@@ -324,8 +525,9 @@ def reference_bracket(ref, atom, sense):
     else:
         lo = max(0.0, float(inc)) if inc is not None else 0.0
         hi = min(1.0, float(dual)) if dual is not None else 1.0
-    if lo > hi:                          # numerical noise: keep it sound
-        lo, hi = min(lo, hi), max(lo, hi)
+    if not (math.isfinite(lo) and math.isfinite(hi)
+            and 0 <= lo <= hi <= 1):
+        return None                     # contradictory/sentinel bounds
     return lo, hi
 
 
@@ -469,15 +671,17 @@ def _new_stats():
 
 
 def _bootstrap_ci(per_instance, n_boot=2000, seed=0):
-    """95% percentile bootstrap CI of the mean over INSTANCES (atoms of one
-    instance are correlated, so the instance is the resampling unit)."""
-    vals = [sum(v) / len(v) for v in per_instance.values() if v]
+    """Cluster-bootstrap CI of endpoint-weighted MAE, resampling base models."""
+    vals = [(sum(v), len(v)) for v in per_instance.values() if v]
     if len(vals) < 2:
         return float("nan"), float("nan")
     import random
     rng = random.Random(seed)
-    means = sorted(sum(rng.choice(vals) for _ in vals) / len(vals)
-                   for _ in range(n_boot))
+    means = []
+    for _ in range(n_boot):
+        sample = [rng.choice(vals) for _ in vals]
+        means.append(sum(s for s, _n in sample) / sum(n for _s, n in sample))
+    means.sort()
     return means[int(0.025 * n_boot)], means[int(0.975 * n_boot) - 1]
 
 
@@ -521,11 +725,10 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
         if runs is not None and rec["run"] not in runs \
                 and rec["run"] != reference:
             continue
+        rec = dict(rec)
+        _normalize_status(rec)
         solved[_group_key(rec, fields) + (rec["run"],)][rec["status"]] += 1
-        if rec["status"] == "ok" or (
-                rec["run"] == reference and rec["status"] == "timeout"
-                and rec.get("marginals")):
-            by_inst[_instance_key(rec)][rec["run"]] = rec
+        by_inst[_instance_key(rec)][rec["run"]] = rec
     scored_runs = ({r for r in runs if r != reference} if runs is not None
                    else {r["run"] for r in records if r["run"] != reference})
     # reference coverage per group: certified endpoints / all endpoints, and
@@ -535,13 +738,19 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
     stats = defaultdict(_new_stats)
     ref_times = defaultdict(list)
     violations = []
-    for (bench, k, inst), recs in sorted(by_inst.items()):
-        ref = recs.get(reference)
+    for (bench, k, inst), all_recs in sorted(by_inst.items()):
+        raw_ref = all_recs.get(reference)
+        exemplar = raw_ref or next(iter(all_recs.values()))
+        gk = _group_key(exemplar, fields)
+        n_end = max(requested_endpoint_count(r) for r in all_recs.values())
+        ref = raw_ref if raw_ref and raw_ref.get("status") in ("ok", "timeout") \
+            and raw_ref.get("marginals") else None
         if ref is None:
+            cov[gk][1] += n_end
+            cov[gk][3] += 1
             continue
-        if common and not scored_runs <= set(recs):
-            continue
-        gk = _group_key(ref, fields)
+        recs = {name: r for name, r in all_recs.items()
+                if r.get("status") == "ok" or name == reference}
         ev_ref = set(ref.get("evidence") or {})
         n_solver = sum(int(c) for atom in ref.get("marginals", {})
                        if atom not in ev_ref for c in _cert(ref, atom))
@@ -549,21 +758,22 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
                 and SANDWICH_SETS.match(bench):
             ref = apply_sandwich(ref, recs[sandwich], tol)
         pinned = ref.get("_pinned") or set()
-        n_end = n_cert = 0
+        n_cert = 0
         for atom in ref.get("marginals", {}):
             if atom in ev_ref:
                 continue
             lo_c, hi_c = _cert(ref, atom)
-            n_end += 2
             n_cert += int(lo_c) + int(hi_c)
         c4 = cov[gk]
         c4[0] += n_cert
         c4[1] += n_end
-        c4[2] += int(n_cert == n_end)
+        c4[2] += int(n_end > 0 and n_cert == n_end)
         c4[3] += 1
         c4[4] += n_solver
         c4[5] += len(pinned)
         ref_times[gk].append(ref.get("total_time", 0.0))
+        if common and not scored_runs <= set(recs):
+            continue
         evidence = set(ref.get("evidence") or {})
         cve_rec = recs.get("cve")
         # The vacuous answer [0, 1] for every atom (review C2): how much of a
@@ -598,10 +808,10 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
                     hi_ok = hi_ok and (atom, "max") not in pinned
                 if lo_ok:
                     s["lb"].append(abs(r[0] - a[0]))
-                    s["inst_err"][inst].append(abs(r[0] - a[0]))
+                    s["inst_err"][bootstrap_cluster_key((bench, k, inst))].append(abs(r[0] - a[0]))
                 if hi_ok:
                     s["ub"].append(abs(a[1] - r[1]))
-                    s["inst_err"][inst].append(abs(a[1] - r[1]))
+                    s["inst_err"][bootstrap_cluster_key((bench, k, inst))].append(abs(a[1] - r[1]))
                 # every endpoint, uncertified ones through their bracket
                 for k_, sense, ok_, av, rv in ((0, "min", lo_ok, a[0], r[0]),
                                                (1, "max", hi_ok, a[1], r[1])):
@@ -668,7 +878,8 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
                                                atom, end, val, bound))
 
     rows = []
-    keys = sorted(stats, key=lambda k: (k[:-1], order_key(k[-1])))
+    keys = sorted(set(stats) | {key for key in solved if key[-1] != reference},
+                  key=lambda k: (k[:-1], order_key(k[-1])))
     for key in keys:
         s = stats[key]
         gk, name = key[:-1], key[-1]
@@ -705,6 +916,8 @@ def analyze(records, reference=DEFAULT_REFERENCE, group_by=None,
             "ref_cov_solver": (cov[gk][4] / cov[gk][1] if cov[gk][1]
                                else float("nan")),
             "n_pinned": cov[gk][5],
+            "population_instances": cov[gk][3],
+            "population_endpoints": cov[gk][1],
             "n_bracketed": s["bracketed"],
             "mae_all_lo": _mean(s["err_all_lo"]),
             "mae_all_hi": _mean(s["err_all_hi"]),
@@ -740,10 +953,17 @@ def merge_resolved(records, reference, resolved):
                     if old is None or old.get("certified") \
                             or not s.get("certified"):
                         continue
-                    old.update({k: s[k] for k in
-                                ("value", "dual", "gap", "termination",
-                                 "certified", "cut", "cut_binding")
-                                if k in s})
+                    # The new endpoint must keep its own selected-attempt
+                    # provenance. Updating a few fields left stale cuts (and
+                    # primals) behind when the replacement added no cut.
+                    provenance = cut_provenance(new, s)
+                    old.clear()
+                    old.update(s)
+                    if provenance["application"] != "unknown":
+                        old["cut_applied"] = provenance["application"] == "applied"
+                        old["independent_of_cve"] = provenance["application"] == "no_cut"
+                    else:
+                        old["cut_provenance_schema"] = "unknown-after-merge"
                     n += _copy_endpoint(rec, new, s["atom"], s["sense"])
             elif rec.get("exact_status") and new.get("exact_status"):
                 for atom, st in new["exact_status"].items():
@@ -886,7 +1106,7 @@ def write_csv(rows, path):
     if not rows:
         return
     with open(path, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()), lineterminator="\n")
         w.writeheader()
         for r in rows:
             w.writerow({k: (round(v, 8) if isinstance(v, float) else v)
@@ -972,8 +1192,9 @@ def main():
                    help="score only instances on which every scored run has "
                         "an ok record (the same instances for every method)")
     p.add_argument("--distrust-cuts", action="store_true",
-                   help="do not count endpoints certified only through a CVE "
-                        "objective cut (cut_binding) as certified")
+                   help="retain CJT certificates/brackets only when no CVE "
+                        "objective cut was applied; exclude nonbinding cuts "
+                        "and endpoints with unknown cut provenance too")
     p.add_argument("--sandwich-inner", default=None, metavar="RUN",
                    help="pin uncertified reference endpoints where the "
                         "reference's sound bracket and RUN's attained value "
