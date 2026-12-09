@@ -142,12 +142,45 @@ Probabilistic logic frameworks such as Markov Logic Networks \citep{mln},
 ProbLog \citep{problog} and Probabilistic Soft Logic \citep{bach2017psl} combine
 logical structure with probabilistic models. Domain knowledge, however, often
 specifies probability ranges and dependencies that may be cyclic or undirected.
+Such ranges can express limited data or imprecise expert assessments without
+committing to a single probability model. For example, an emergency-response
+model may combine uncertain alarm reliability with logical relationships among
+faults and reports. After observing an alarm, the aim is to bound the probability
+of danger across all distributions compatible with that knowledge.
+
 \emph{Logical Credal Networks} (LCNs) \citep{marinescu2022neurips} express such
 knowledge as bounds on propositional formulas, without requiring acyclicity.
 Their sentences and local Markov condition define a set of distributions over
 which inference seeks tight probability bounds. Existing methods are an exact
 formulation over the full joint distribution and the ARIEL message-passing
 approximation \citep{marinescu2022neurips,marinescu2023lcn}.
+
+The joint formulation preserves the LCN constraints but introduces
+one variable per truth assignment, even when individual constraints involve
+only small groups of atoms. ARIEL provides approximate estimates without a
+general guarantee that they enclose, or lie within, the LCN bounds. Our
+motivation is to exploit local structure while making the relationship between
+the computed intervals and the original LCN explicit.
+
+That relationship determines how an answer can be used. If a valid outer lower
+bound exceeds a risk threshold, every admissible query value exceeds that threshold; a
+narrow approximation without a containment guarantee cannot justify the same
+conclusion. Evidence feasibility must also be checked in the original LCN:
+an approximation may admit observations that the LCN rules out.
+These considerations motivate analyzing both the
+computational cost and the semantic effect of a decomposition.
+
+Chain graphs provide a useful setting for this goal: they combine directed
+dependencies with components of jointly modeled atoms. They include DAGs as a
+special case while allowing undirected interactions within a component.
+This structure suggests representing tightly coupled atoms together and
+reasoning through smaller, overlapping scopes. This can reduce representation
+size when the scopes remain small as the network grows, but depends on how
+logical sentences and independence assertions can be represented.
+Decomposition is not automatic: independence assertions can span several local scopes, and
+independent choices of local distributions can violate constraints coupling
+those scopes. We therefore study both a direct formulation that retains the
+LCN constraints and a compilation whose approximation can be characterized.
 
 Our primary contribution is \emph{Credal Junction Tree} (CJT), a cluster-marginal
 formulation for chain-graph LCNs. Starting from their family scopes
@@ -661,8 +694,11 @@ relaxations and validated compilation-derived bounds are promising next steps.
 
 \label{end-of-main}
 
+% Ancillary statements start after the eight-page main paper.
+\clearpage
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section*{Software and Data}
+\label{sec-software-data}
 
 The supplement includes code, benchmark instances and frozen run records.
 The archived grid and targeted current-implementation measurements are
